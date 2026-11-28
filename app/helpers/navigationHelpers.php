@@ -123,8 +123,6 @@ define('__CA_NAV_ICON_RANDOM__', 85);
 define('__CA_NAV_ICON_SET_ACCESS__', 86);
 define('__CA_NAV_ICON_PACK__', 89);
 define('__CA_NAV_ICON_UNPACK__', 90);
-define('__CA_NAV_ICON_NO_AUTO_DELETE__', 91);
-define('__CA_NAV_ICON_SET_ACCESS__', 92);
 define('__CA_NAV_ICON_EMAIL__', 93);
 define('__CA_NAV_ICON_DISABLE__', 94);
 
