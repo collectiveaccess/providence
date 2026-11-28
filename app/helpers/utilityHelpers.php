@@ -5368,7 +5368,7 @@ function caFileIsIncludable($ps_file) {
 		return sizeof($ttypes) ? $ttypes : [];
 	}
 	# ----------------------------------------
-	/*
+	/**
 	 * Returns list of file extensions that are not allowed for upload, as configured in the 
 	 * media_uploader_exclude_file_extensions list in app.conf. All extensions are returned as
 	 * lowercase, regardless how they are recorded in app.conf.

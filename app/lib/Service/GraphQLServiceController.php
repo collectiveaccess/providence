@@ -190,7 +190,7 @@ class GraphQLServiceController extends \BaseServiceController {
 	 *		throw = Throw exception on authentication failure. [Default is true]
 	 *		allowAnonymous = 
 	 *
-	 * @return mixed Boolean unless returnAs option is set to 'array'
+	 * @return mixed On success ca_users instance unless returnAs option is set to 'array'; on failure bool false.
 	 *
 	 * @throws ServiceException
 	 */
@@ -200,7 +200,6 @@ class GraphQLServiceController extends \BaseServiceController {
 				return (array)$d;
 			} elseif ($u = \ca_users::find(['user_id' => (int)$d->id, 'active' => 1, 'userclass' => ['<>', 255]], ['returnAs' => 'firstModelInstance'])) {
 				// User must have can_use_graphql_services permission to authenticate
-				
 				if($u->canDoAction('can_use_graphql_services') || (defined('__CA_APP_TYPE__') && (__CA_APP_TYPE__ === 'PAWTUCKET'))) {
 					if(is_array($actions = caGetOption('actions', $options, null)) && (sizeof($actions) > 0)) {
 						$require = strtolower(caGetOption('requireActions', $options, 'all'));

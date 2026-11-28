@@ -240,7 +240,10 @@ class historyMenuPlugin extends BaseApplicationPlugin {
 							$priv_name = 'can_edit_'.$table_name;
 							break;
 					}
+<<<<<<< HEAD
 				
+=======
+>>>>>>> dev/2.1
 					if (in_array($table_name, $breakout_by_type ?? [], true)) {
 						// Output grouped by type with types as top-level menu items
 						$types = $t_instance->getTypeList();
@@ -320,7 +323,7 @@ class historyMenuPlugin extends BaseApplicationPlugin {
 					$menu_bar['activity_menu'] = $activity_menu;
 				}
 			}
-		} 
+		}
 		return $menu_bar;
 	}
 	# -------------------------------------------------------
