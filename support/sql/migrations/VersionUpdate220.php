@@ -1,6 +1,6 @@
 <?php
 /** ---------------------------------------------------------------------
- * app/lib/VersionUpdate217.php :
+ * app/lib/VersionUpdate220.php :
  * ----------------------------------------------------------------------
  * CollectiveAccess
  * Open-source collections management software
@@ -31,34 +31,29 @@
  */
 require_once(__CA_LIB_DIR__ . '/BaseVersionUpdater.php');
 
-class VersionUpdate217 extends BaseVersionUpdater {
+class VersionUpdate220 extends BaseVersionUpdater {
 	# -------------------------------------------------------
-	protected $opn_schema_update_to_version_number = 217;
+	protected $opn_schema_update_to_version_number = 220;
 	protected $messages = [];
 	# -------------------------------------------------------
-
 	/**
 	 * @inheritDoc
 	 *
-	 * @return void
+	 * @return bool
 	 */
 	public function applyDatabaseUpdate($options = null) {
-		$t_role = new ca_user_roles();
-		$roles = $t_role->getRoleList();
-		foreach($roles as $role_id => $r) {
-			if($t_role->load($role_id)) {
-				$vars = $t_role->get('vars');
-				foreach(($vars['type_access_settings'] ?? []) as $t => $ri) {
-					if((int)$vars['type_access_settings'][$t] === __CA_BUNDLE_ACCESS_EDIT__) {
-						$vars['type_access_settings'][$t] = __CA_BUNDLE_ACCESS_EDIT_DELETE__;
-					}
-				}
-				$t_role->set('vars', $vars);
-				$t_role->update();
-			}
+		$db = new Db();
+		try {
+			$db->query("ALTER TABLE ca_editor_uis ADD COLUMN settings longtext not null");
+		} catch(Exception $e) {
+			// noop
 		}
-		$ret = parent::applyDatabaseUpdate($options);
-		return $ret;
+		try {
+			$db->query("ALTER TABLE ca_editor_ui_screens ADD COLUMN settings longtext not null");
+		} catch(Exception $e) {
+			// noop
+		}
+		return parent::applyDatabaseUpdate($options);
 	}
 	# -------------------------------------------------------
 
@@ -67,7 +62,7 @@ class VersionUpdate217 extends BaseVersionUpdater {
 	 * @return string HTML to display after update
 	 */
 	public function getPostupdateMessage() {
-		return _t("Type-based access permissions have been updated.");
+		return _t("Verified presence of editor user interface settings field.");
 	}
 	# -------------------------------------------------------
 }
