@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2016-2020 Whirl-i-Gig
+ * Copyright 2016-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,27 +25,22 @@
  *
  * ----------------------------------------------------------------------
  */
- 
-require_once(__CA_MODELS_DIR__."/ca_lists.php");
-
 class QuickSearch {
 	# -------------------------------------------------------
 	/**
 	 * Return array with information about quick-search supported searches
 	 *
-	 * @param array $pa_options No options are supported
+	 * @param array $options No options are supported
 	 * @return array
 	 */ 
-	public static function availableSearches($pa_options=null) {
+	public static function availableSearches(?array $options=null) {
 		$o_config = Configuration::load();
-		
-		# default order is 
-		$va_default_order = $o_config->getList("quicksearch_default_results");
+		$selected = caGetOption('selected', $options, $o_config->getList("quicksearch_default_results"));
 		
 		# list of tables to display by table
-		$va_breakout_by_type = $o_config->getList("quicksearch_breakout_by_type");
+		$breakout_by_type = $o_config->getList("quicksearch_breakout_by_type");
 		
-		$va_searches = [
+		$searches = [
 			'ca_collections' 				=> ['relevance' => '_natural', 'name' => 'ca_collection_labels.name', 'displayidno' => 'ca_collections.idno', 'idno' => 'ca_collections.idno_sort', 'displayname' => _t('Collections'), 'primary_key' => 'collection_id', 'module' => 'editor/collections', 'controller' => 'CollectionEditor', 'searchModule' => 'find', 'searchController' => 'SearchCollections', 'searchAction' => "Index"],
 			'ca_objects' 					=> ['relevance' => '_natural', 'name' => 'ca_object_labels.name', 'displayidno' => 'ca_objects.idno', 'idno' => 'ca_objects.idno_sort', 'displayname' => _t('Objects'), 'primary_key' => 'object_id', 'module' => 'editor/objects', 'controller' => 'ObjectEditor', 'searchModule' => 'find', 'searchController' => 'SearchObjects', 'searchAction' => "Index"],
 			'ca_object_lots'				=> ['relevance' => '_natural', 'name' => 'ca_object_lot_labels.name', 'displayidno' => 'ca_object_lots.idno_stub', 'idno' => 'ca_object_lots.idno_stub_sort', 'displayname' => _t('Object lots'), 'primary_key' => 'lot_id', 'module' => 'editor/object_lots', 'controller' => 'ObjectLotEditor', 'searchModule' => 'find', 'searchController' => 'SearchObjectLots', 'searchAction' => "Index"],
@@ -62,55 +57,46 @@ class QuickSearch {
 			
 		$t_list = new ca_lists();
 		
-		$va_searches_sorted = [];
-		foreach($va_default_order as $vs_spec) {
-			list($vs_table, $vs_type) = array_pad(explode('/', $vs_spec), 2, null);
-			if((bool)$o_config->get("{$vs_table}_disable")) { continue; }
-			$va_searches_sorted[$vs_table] = $va_searches[$vs_table];
+		$searches_sorted = [];
+		foreach($selected as $spec) {
+			list($table, $type) = array_pad(explode('/', $spec), 2, null);
+			if((bool)$o_config->get("{$table}_disable")) { continue; }
+			$searches_sorted[$table] = $searches[$table];
 			
-			if (!($t_instance = Datamodel::getInstanceByTableName($vs_table, true))) { continue; }
-				
-			if ($vs_type) {
-				if ($t_type = $t_instance->getTypeInstance($t_instance->getTypeIDForCode($vs_type))) {
-					$va_proto_type = $va_searches_sorted[$vs_table];
-					unset($va_searches_sorted[$vs_table]);
-					$va_searches_sorted["{$vs_table}/".$t_type->get('idno')] = $va_proto_type;
-					$va_searches_sorted["{$vs_table}/".$t_type->get('idno')]['displayname'] = caUcFirstUTF8Safe($t_type->get('ca_list_items.preferred_labels.name_plural'));
+			if (!($t_instance = Datamodel::getInstanceByTableName($table, true))) { continue; }
+			
+			if ($type) {
+				if ($t_type = $t_instance->getTypeInstance($t_instance->getTypeIDForCode($type))) {
+					$proto_type = $searches_sorted[$table];
+					unset($searches_sorted[$table]);
+					$searches_sorted["{$table}/".$t_type->get('idno')] = $proto_type;
+					$searches_sorted["{$table}/".$t_type->get('idno')]['displayname'] = caUcFirstUTF8Safe($t_type->get('ca_list_items.preferred_labels.name_plural'));
 					
 				}
-			} elseif (is_array($va_breakout_by_type) && in_array($vs_table, $va_breakout_by_type)) {
-				if (is_array($va_types = caExtractValuesByUserLocale($t_list->getItemsForList($t_instance->getTypeListCode())))) {
-					$va_proto_type = $va_searches_sorted[$vs_table];
-					unset($va_searches_sorted[$vs_table]);
-					foreach($va_types as $vn_i => $va_type) {
-						$va_searches_sorted["{$vs_table}/".$va_type['idno']] = $va_proto_type;
-						$va_searches_sorted["{$vs_table}/".$va_type['idno']]['displayname'] = caUcFirstUTF8Safe($va_type['name_plural']);
+			} elseif (is_array($breakout_by_type) && in_array($table, $breakout_by_type)) {
+				if (is_array($types = caExtractValuesByUserLocale($t_list->getItemsForList($t_instance->getTypeListCode())))) {
+					$proto_type = $searches_sorted[$table];
+					unset($searches_sorted[$table]);
+					foreach($types as $i => $type) {
+						$searches_sorted["{$table}/".$type['idno']] = $proto_type;
+						$searches_sorted["{$table}/".$type['idno']]['displayname'] = caUcFirstUTF8Safe($type['name_plural']);
 					}
 				}
 			}
 		}
 		
-		return $va_searches_sorted;
+		return $searches_sorted;
 	}
 	# -------------------------------------------------------
 	/**
 	 * Return sorted array with information about quick-search searches configured for display by the current user. 
 	 *
-	 * @param ca_users $pt_user The current user
+	 * @param ca_users $user The current user
 	 * @return array
 	 */
-	public static function getSearches($pt_user) {
-		if (!is_array($va_search_list = $pt_user->getPreference("quicksearch_search_list"))) { $va_search_list = []; }
-		$va_selected_searches = array_filter($va_search_list, "strlen");
-		if (!is_array($va_selected_searches) || !sizeof($va_selected_searches)) { $va_selected_searches = array_keys(QuickSearch::availableSearches(['expandByType' => true])); }
-	
-		$va_available_searches = QuickSearch::availableSearches();
-		$va_searches = [];
-		foreach($va_selected_searches as $vs_table) {
-			$va_searches[$vs_table] = $va_available_searches[$vs_table];
-		}
-	
-		return $va_searches;
+	public static function getSearches(ca_users $user) {
+		if (!is_array($search_list = $user->getPreference("quicksearch_search_list"))) { $search_list = []; }
+		return QuickSearch::availableSearches(['selected' => array_filter($search_list, "strlen")]);
 	}
 	# -------------------------------------------------------
 }
