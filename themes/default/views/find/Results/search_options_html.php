@@ -135,7 +135,7 @@ if($result->numHits() > 0) {
 		}
 		if($this->getVar('show_deleted_display_mode_control')) {
 			print "<div class='col'>";
-			print _t('Deleted').': '.caHTMLSelect('deleted', [_t('show') => 'show', _t('hide') => 'hide'], [], ['value' => $this->getVar('deleted_display_mode')]);
+			print _t('Deleted').': '.caHTMLSelect('deleted', [_t('show') => 'show', _t('show only') => 'showOnly', _t('hide') => 'hide'], [], ['value' => $this->getVar('deleted_display_mode')]);
 			print "</div>";	
 		}
 ?>		
