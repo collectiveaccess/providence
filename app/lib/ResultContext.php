@@ -777,7 +777,7 @@ class ResultContext {
 				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'hide']) ? ($context['deleted_display_mode'] ?? false) : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "alwaysShow"));
 			}
 		} else {
-			$this->setContextValue('deleteed_display_mode', $deleted_display_mode);
+			$this->setContextValue('deleted_display_mode', $deleted_display_mode);
 			return $deleted_display_mode;
 		}
 		return null;
