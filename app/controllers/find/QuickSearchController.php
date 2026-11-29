@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2025 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -33,10 +33,6 @@ class QuickSearchController extends BaseFindController {
 	private $opn_num_results_per_item_type = 100;
 	
 	# -------------------------------------------------------
-	public function __construct(&$request, &$response, $view_paths=null) {
-		parent::__construct($request, $response, $view_paths);
-	}
-	# -------------------------------------------------------
 	/**
 	 *
 	 */ 
@@ -54,7 +50,6 @@ class QuickSearchController extends BaseFindController {
 		MetaTagManager::setWindowTitle(_t('Quick search'));
 		
 		$o_config = Configuration::load();
-
 		$searches = QuickSearch::getSearches($this->request->user);
 		
 		$t_list = new ca_lists();
@@ -139,6 +134,9 @@ class QuickSearchController extends BaseFindController {
 		$this->render('Results/quick_search_results_html.php');
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	private function _doSearch(string $target, string $search, ?string $sort, ?string $type=null, ?ResultContext $result_context=null) {
 		$access_values = caGetUserAccessValues($this->request);
 		$no_cache = (bool)$this->request->getParameter('no_cache', pInteger);
