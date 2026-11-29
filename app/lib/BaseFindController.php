@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2025 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -400,6 +400,19 @@ class BaseFindController extends ActionController {
 			$this->view->setVar('show_deaccession_display_mode_control', !in_array(strtolower($vs_deaccession_display_mode_default), ['alwaysshow', 'alwayshide']));
 		}
 		$this->opo_result_context->setCurrentDeaccessionDisplayMode($ps_deaccession_display_mode);
+		
+		// 
+		// Handle deleted display mode
+		//			
+		$this->view->setVar('deleted_display_mode_default', 'hide');
+		
+		$deleted_display_mode = $this->opo_result_context->getCurrentDeletedDisplayMode();
+		
+		$this->view->setVar('deleted_display_mode', $deleted_display_mode);				
+		$this->view->setVar('show_deleted', in_array(strtolower($deleted_display_mode), ['show']));			
+		$this->view->setVar('show_deleted_display_mode_control', $this->request->user->canDoAction('can_undelete'));
+		
+		$this->opo_result_context->setCurrentDeletedDisplayMode($deleted_display_mode);
 		
 		$this->opo_result_context->saveContext();
 		// -----

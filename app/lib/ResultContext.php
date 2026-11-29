@@ -748,6 +748,42 @@ class ResultContext {
 	}
 	# ------------------------------------------------------------------
 	/**
+	 * Sets the currently selected deleted display mode. The value can be one of the following:
+	 * 		"show", "hide",
+	 *
+	 * The deleted display mode determines whether deleted records in a result set are displayed
+	 *
+	 * @param string $deleted_display_mode 
+	 * 
+	 * @return string Display mode (one of: "show", "hide", "alwaysShow", "alwaysHide")
+	 */
+	public function setCurrentDeletedDisplayMode($deleted_display_mode) {
+		if (!in_array($deleted_display_mode, ['show', 'hide'])) { 
+			$o_config = Configuration::load();
+			$deleted_display_mode = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results"); 
+		}
+		return $this->setContextValue('deleted_display_mode', $deleted_display_mode);
+	}
+	# ------------------------------------------------------------------
+	/**
+	 * Gets the currently selected deleted display mode.
+	 *
+	 * @return string Display mode (one of: "show", "hide")
+	 */
+	public function getCurrentDeletedDisplayMode() {
+		if (!($deleted_display_mode = $this->opo_request->getParameter('deleted', pString, ['forcePurify' => true]))) {
+			if ($context = $this->getContext()) {
+				$o_config = Configuration::load();
+				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'hide']) ? ($context['deleted_display_mode'] ?? false) : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "alwaysShow"));
+			}
+		} else {
+			$this->setContextValue('deleteed_display_mode', $deleted_display_mode);
+			return $deleted_display_mode;
+		}
+		return null;
+	}
+	# ------------------------------------------------------------------
+	/**
 	 * Returns the named parameter, either from the current request, or if it is not present in the
 	 * request, then from the current context. Returns null if the parameter is not set in either.
 	 * The value passed in the request will be used in preference to the context value, and if the 

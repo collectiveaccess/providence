@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2010-2021 Whirl-i-Gig
+ * Copyright 2010-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,17 +25,16 @@
  *
  * ----------------------------------------------------------------------
  */
+$result 			= $this->getVar('result');
+$result_context 	= $this->getVar('result_context');
+$t_subject 			= $this->getVar('t_subject');
+$table 				= $t_subject->tableName();
 
-	$vo_result 				= $this->getVar('result');
- 	$vo_result_context 		= $this->getVar('result_context');
- 	$t_subject 				= $this->getVar('t_subject');
- 	$vs_table 				= $t_subject->tableName();
 
-
-if($vo_result->numHits() > 0) {
+if($result->numHits() > 0) {
 	print $this->render('Search/search_tools_html.php');
 
-	if(($this->getVar('mode') === 'search') && ($this->request->user->canDoAction('can_browse_'.$vs_table)) && !($this->getVar('noRefine'))) {
+	if(($this->getVar('mode') === 'search') && ($this->request->user->canDoAction('can_browse_'.$table)) && !($this->getVar('noRefine'))) {
 		print $this->render('Search/search_refine_html.php');
 	}
 }
@@ -43,7 +42,7 @@ if($vo_result->numHits() > 0) {
 <div style="clear: both;"><!-- empty --></div>
 
 <?php
-	if(($vo_result->numHits() > 0) && $this->request->user->canDoAction('can_use_spreadsheet_editor_'.$vs_table)) {
+	if(($result->numHits() > 0) && $this->request->user->canDoAction('can_use_spreadsheet_editor_'.$table)) {
 ?>
 <a href='#' id='showResultsEditor' onclick='caResultsEditorPanel.showPanel("<?= caNavUrl($this->request, '*', '*', 'resultsEditor'); ?>"); return false;'><?= caNavIcon(__CA_NAV_ICON_SPREADSHEET__, "24px"); ?></a> 
 <?php
@@ -52,8 +51,8 @@ if($vo_result->numHits() > 0) {
 <a href='#' id='showOptions' onclick='return caHandleResultsUIBoxes("display", "show");'><?= caNavIcon(__CA_NAV_ICON_SETTINGS__, "24px"); ?></a>
 
 <?php
-	if($vo_result->numHits() > 0) {
-		if(($this->getVar('mode') === 'search') && ($this->request->user->canDoAction('can_browse_'.$vs_table)) && (!$this->getVar('noRefine') && !$this->getVar('noRefineControls'))) {
+	if($result->numHits() > 0) {
+		if(($this->getVar('mode') === 'search') && ($this->request->user->canDoAction('can_browse_'.$table)) && (!$this->getVar('noRefine') && !$this->getVar('noRefineControls'))) {
 ?>
 			<a href='#' id='showRefine' onclick='return caHandleResultsUIBoxes("refine", "show");'><?= caNavIcon(__CA_NAV_ICON_FILTER__, "24px"); ?></a>
 <?php
@@ -72,11 +71,11 @@ if($vo_result->numHits() > 0) {
 		print "<div class='col'>";
 		print _t("Sort").": <select name='sort' style='width: 220px;'>\n";
 		
-		$vs_current_sort = $vo_result_context->getCurrentSort();
-		$vs_current_sort_direction = $vo_result_context->getCurrentSortDirection();
+		$current_sort = $result_context->getCurrentSort();
+		$current_sort_direction = $result_context->getCurrentSortDirection();
 		if(is_array($this->getVar("sorts")) && (sizeof($this->getVar("sorts")) > 0)){
-			foreach($this->getVar("sorts") as $vs_sort => $vs_option){
-				print "<option value='".$vs_sort."'".(($vs_current_sort == $vs_sort) ? " SELECTED" : "").">".$vs_option."</option>";
+			foreach($this->getVar("sorts") as $sort => $option){
+				print "<option value='".$sort."'".(($current_sort == $sort) ? " SELECTED" : "").">".$option."</option>";
 			}
 		}
 		print "</select>\n";
@@ -84,13 +83,13 @@ if($vo_result->numHits() > 0) {
 		print caHTMLSelect('direction', array(
 			'↑' => 'asc',
 			'↓' => 'desc'
-		), null, array('value' => $vs_current_sort_direction));
+		), null, array('value' => $current_sort_direction));
 		
 		print "</div>";
 		
 		print "<div class='col'>";
 		$va_items_per_page = $this->getVar("items_per_page");
-		$vn_current_items_per_page = (int)$vo_result_context->getItemsPerPage();
+		$vn_current_items_per_page = (int)$result_context->getItemsPerPage();
 		print _t("#/page").": <select name='n' style='width: 50px;'>\n";
 		if(is_array($va_items_per_page) && sizeof($va_items_per_page) > 0){
 			foreach($va_items_per_page as $vn_items_per_p){
@@ -102,11 +101,11 @@ if($vo_result->numHits() > 0) {
 
 		print "<div class='col'>";
 		$va_views = $this->getVar("views");
-		$vs_current_view = $vo_result_context->getCurrentView();
+		$current_view = $result_context->getCurrentView();
 		print _t("Layout").": <select id='view_select' name='view' style='width: 100px;' onchange='caUpdateDisplayList();'>\n";
 		if(is_array($va_views) && sizeof($va_views) > 0){
-			foreach($va_views as $vs_view => $vs_name){
-				print "<option value='".$vs_view."' ".(($vs_view == $vs_current_view) ? "SELECTED='1'" : "").">{$vs_name}</option>\n";
+			foreach($va_views as $view => $name){
+				print "<option value='".$view."' ".(($view == $current_view) ? "SELECTED='1'" : "").">{$name}</option>\n";
 			}
 		}
 		print "</select>\n";
@@ -132,6 +131,11 @@ if($vo_result->numHits() > 0) {
 		if($this->getVar('show_deaccession_display_mode_control')) {
 			print "<div class='col'>";
 			print _t('Deaccessioned').': '.caHTMLSelect('deaccession', [_t('show') => 'show', _t('hide') => 'hide'], [], ['value' => $this->getVar('deaccession_display_mode')]);
+			print "</div>";	
+		}
+		if($this->getVar('show_deleted_display_mode_control')) {
+			print "<div class='col'>";
+			print _t('Deleted').': '.caHTMLSelect('deleted', [_t('show') => 'show', _t('hide') => 'hide'], [], ['value' => $this->getVar('deleted_display_mode')]);
 			print "</div>";	
 		}
 ?>		
