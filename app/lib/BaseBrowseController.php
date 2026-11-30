@@ -257,6 +257,7 @@ class BaseBrowseController extends BaseFindController {
 		
 		// Only prefetch what we need
 		$vo_result->setOption('prefetch', $vn_items_per_page);
+		$vo_result->setOption('returnDeleted', !$this->view->getVar('hide_deleted'));
 		
 		if ($vo_result) {
 			if ($vb_criteria_have_changed || $vb_sort_has_changed || $this->type_restriction_has_changed) {

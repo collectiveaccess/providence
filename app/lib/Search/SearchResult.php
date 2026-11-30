@@ -240,7 +240,8 @@ class SearchResult extends BaseObject {
 				// when a large number of ids are specified. The default for this is 50.
 				// 
 				'prefetch' => 50,
-				'prefetchAttributes' => null
+				'prefetchAttributes' => null,
+				'returnDeleted' => false,
 		);
 		
 		
@@ -473,7 +474,7 @@ class SearchResult extends BaseObject {
 			FROM {$ps_tablename} t
 			INNER JOIN {$ps_tablename} AS p ON p.{$vs_pk} = t.{$vs_parent_id_fld}
 			WHERE
-				t.{$vs_pk} IN (?)".($t_rel_instance->hasField('deleted') ? " AND (t.deleted = 0)" : "")."
+				t.{$vs_pk} IN (?)".(($t_rel_instance->hasField('deleted') && !$this->getOption('returnDeleted')) ? " AND (t.deleted = 0)" : '')."
 				{$vs_type_sql} {$source_sql}
 		";
 
@@ -562,7 +563,7 @@ class SearchResult extends BaseObject {
 			SELECT {$vs_pk}, {$vs_parent_id_fld}
 			FROM {$ps_tablename}
 			WHERE
-				 {$vs_parent_id_fld} IN (?)".($t_rel_instance->hasField('deleted') ? " AND (deleted = 0)" : "")."
+				 {$vs_parent_id_fld} IN (?)".(($t_rel_instance->hasField('deleted') && !$this->getOption('returnDeleted')) ? " AND (deleted = 0)" : '')."
 				 {$vs_type_sql}
 				 {$vs_access_sql}
 				 {$source_sql}
@@ -655,7 +656,7 @@ class SearchResult extends BaseObject {
 			FROM {$ps_tablename} t
 			INNER JOIN {$ps_tablename} AS p ON t.{$vs_parent_id_fld} = p.{$vs_parent_id_fld}
 			WHERE
-				 t.{$vs_pk} IN (?)".($t_rel_instance->hasField('deleted') ? " AND (t.deleted = 0) AND (p.deleted = 0)" : "")."
+				 t.{$vs_pk} IN (?)".(($t_rel_instance->hasField('deleted') && !$this->getOption('returnDeleted')) ? " AND (t.deleted = 0) AND (p.deleted = 0)" : '')."
 				 {$vs_type_sql} {$vs_access_sql} {$source_sql}
 		";
 		
@@ -821,7 +822,7 @@ class SearchResult extends BaseObject {
 	
 		$vs_deleted_sql = '';
 		$vs_rel_pk = $t_rel_instance->primaryKey();
-		if ($t_rel_instance->hasField('deleted')) {
+		if ($t_rel_instance->hasField('deleted') && !$this->getOption('returnDeleted')) {
 			$vs_deleted_sql = " AND (".$t_rel_instance->tableName().".deleted = 0)";
 		}
 		

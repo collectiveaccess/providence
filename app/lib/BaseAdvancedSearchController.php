@@ -189,6 +189,7 @@ class BaseAdvancedSearchController extends BaseRefineableSearchController {
 
 			// Only prefetch what we need
 			$vo_result->setOption('prefetch', $vn_items_per_page);
+			$vo_result->setOption('returnDeleted', !$this->view->getVar('hide_deleted'));
 
 			$this->opo_result_context->setParameter('form_data', $va_form_data);
 			$this->opo_result_context->setSearchExpression($vs_search);

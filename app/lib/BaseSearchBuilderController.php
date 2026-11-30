@@ -224,6 +224,7 @@ class BaseSearchBuilderController extends BaseRefineableSearchController {
 			
 			// Only prefetch what we need
 			$vo_result->setOption('prefetch', $vn_items_per_page);
+			$vo_result->setOption('returnDeleted', !$this->view->getVar('hide_deleted'));
 			
 			//
 			// Handle details of partitioning search results by type, if required
