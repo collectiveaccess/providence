@@ -190,7 +190,9 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 				'restrictSearchToFields' => null,
 				'omitSelfRelationships' => false,							// exclude hits on records related by self-relationships
 				'strictPhraseSearching' => true,							// strict phrase searching finds only records with the precise phrase; non-strict will find fields with all of the words, in any order
-				'useAsync' => true
+				'useAsync' => true,
+				'deletedOnly' => false,
+				'showDeleted' => false
 		);
 		
 		// Defines specific capabilities of this engine and plug-in
@@ -347,14 +349,14 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 	 					// 		 Without anything to diff this with we have to invert the result set, which can potentially 
 	 					//		 return a very large result set
 	 					if (!sizeof($hits)) { 
-	 						$deleted_sql = Datamodel::getFieldNum($subject_tablenum, 'deleted') ? 'deleted = 0 ' : '';
+	 						$deleted_sql = is_null($deleted_value = $this->_deletedValue($subject_tablenum)) ? '' : " WHERE deleted = {$deleted_value}";
 							$qr_res = $this->db->query("
 								SELECT {$pk} 
 								FROM {$subject_table} 
-								WHERE {$deleted_sql}
+								{$deleted_sql}
 							");
 	 					} else {
-	 						$deleted_sql = Datamodel::getFieldNum($subject_tablenum, 'deleted') ? 'deleted = 0 AND ' : '';
+	 						$deleted_sql = is_null($deleted_value = $this->_deletedValue($subject_tablenum)) ? '' : " (deleted = {$deleted_value}) AND ";
 							$qr_res = $this->db->query("
 								SELECT {$pk} 
 								FROM {$subject_table} 
@@ -631,9 +633,10 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 						$pk = $t->primaryKey();
 						$table = $t->tableName();
 					
+	 					$deleted_sql = is_null($deleted_value = $this->_deletedValue($table)) ? '' : " WHERE (deleted = {$deleted_value}) ";
 						$qr_res = $this->db->query("
 							SELECT 0 index_id, {$pk} row_id, 100 boost
-							FROM {$table}".($t->hasField('deleted') ? " WHERE deleted = 0" : "")."
+							FROM {$table} {$deleted_sql}
 						", []);
 					} elseif($use_boost) {
 						$qr_res = $this->db->query("
@@ -2275,15 +2278,16 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 		}
 		
 		$join_sql = $deleted_sql = '';
-		if($t_subject->hasField('deleted')) {
+		
+		if(!is_null($deleted_value = $this->_deletedValue($table))) {
 			$t = $t_subject->tableName();
 			$t_pk = $t_subject->primaryKey();
 			$join_sql = " INNER JOIN {$t} AS t ON t.{$t_pk} = ca.row_id";
-			$deleted_sql = " AND (t.deleted = 0)";
+			$deleted_sql = " AND (t.deleted = {$deleted_value})";
 		}
 		
 		if($ap['type'] === 'INTRINSIC') {
-			if($deleted_sql) { $deleted_sql = " AND (deleted = 0)"; }
+			if($deleted_sql) { $deleted_sql = " AND (deleted = {$deleted_value}) "; }
 			$sql = "
 				SELECT {$pk} row_id, 1 boost
 				FROM {$table}
@@ -2357,11 +2361,11 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 		}
 		
 		$join_sql = $deleted_sql = '';
-		if($t_subject->hasField('deleted')) {
+		if(!is_null($deleted_value = $this->_deletedValue($t_subject->tableNum()))) {
 			$t = $t_subject->tableName();
 			$t_pk = $t_subject->primaryKey();
 			$join_sql = " INNER JOIN {$t} AS t ON t.{$t_pk} = ca.row_id";
-			$deleted_sql = " AND (t.deleted = 0)";
+			$deleted_sql = " AND (t.deleted = {$deleted_value})";
 		}
 
 		$sql = "
@@ -2519,11 +2523,11 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 		}
 		
 		$join_sql = $deleted_sql = '';
-		if($t_subject->hasField('deleted')) {
+		if(!is_null($deleted_value = $this->_deletedValue($t_subject->tableNum()))) {
 			$t = $t_subject->tableName();
 			$t_pk = $t_subject->primaryKey();
 			$join_sql = " INNER JOIN {$t} AS t ON t.{$t_pk} = ca.row_id";
-			$deleted_sql = " AND (t.deleted = 0)";
+			$deleted_sql = " AND (t.deleted = {$deleted_value})";
 		}
 		
 		$sql = "
@@ -2623,15 +2627,15 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 		}
 		
 		$join_sql = $deleted_sql = '';
-		if($t_subject->hasField('deleted')) {
+		if(!is_null($deleted_value = $this->_deletedValue($t_subject->tableNum()))) {
 			$t = $t_subject->tableName();
 			$t_pk = $t_subject->primaryKey();
 			$join_sql = " INNER JOIN {$t} AS t ON t.{$t_pk} = ca.row_id";
-			$deleted_sql = " AND (t.deleted = 0)";
+			$deleted_sql = " AND (t.deleted = {$deleted_value})";
 		}
 		
 		if($ap['type'] === 'INTRINSIC') {
-			if($delete_sql) { $deleted_sql = " AND (deleted = 0)"; }
+			if($deleted_sql) { $deleted_sql = " AND (deleted = {$deleted_value})"; }
 			$sql = "
 				SELECT {$pk} row_id, 1 boost
 				FROM {$table}
@@ -2748,6 +2752,22 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 			CompositeCache::save($key, $dict, 'SqlSearch2SearchExpansionDict', $cache_timeout);
 			return $dict;
 		}
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	private function _deletedValue($table) : ?int {
+		if(Datamodel::getFieldNum($table, 'deleted')) {
+			if($this->getOption('deletedOnly')) { 
+				return 1;
+			}
+			if($this->getOption('showDeleted')) { 
+				return null;
+			}
+			return 0;
+		}
+		return null;
 	}
 	# -------------------------------------------------------
 }

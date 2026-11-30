@@ -156,6 +156,8 @@ class BaseSearchBuilderController extends BaseRefineableSearchController {
 				'filterNonPrimaryRepresentations' => true,
 				'rootRecordsOnly' => $this->view->getVar('hide_children'),
 				'filterDeaccessionedRecords' => $this->view->getVar('hide_deaccession'),
+				'deletedOnly' => $this->view->getVar('show_only_deleted'),
+				'showDeleted' => $this->view->getVar('show_deleted'),
 				'throwExceptions' => !caGetOption('error', $pa_options, false)
 			);
 

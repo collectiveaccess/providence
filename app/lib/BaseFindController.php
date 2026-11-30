@@ -407,9 +407,10 @@ class BaseFindController extends ActionController {
 		$this->view->setVar('deleted_display_mode_default', 'hide');
 		
 		$deleted_display_mode = $this->opo_result_context->getCurrentDeletedDisplayMode();
-		
 		$this->view->setVar('deleted_display_mode', $deleted_display_mode);				
-		$this->view->setVar('show_deleted', in_array(strtolower($deleted_display_mode), ['show']));			
+		$this->view->setVar('show_deleted', in_array(strtolower($deleted_display_mode), ['show']));		
+		$this->view->setVar('show_only_deleted', in_array(strtolower($deleted_display_mode), ['showonly']));		
+		$this->view->setVar('hide_deleted', in_array(strtolower($deleted_display_mode), ['hide']));			
 		$this->view->setVar('show_deleted_display_mode_control', $this->request->user->canDoAction('can_undelete'));
 		
 		$this->opo_result_context->setCurrentDeletedDisplayMode($deleted_display_mode);

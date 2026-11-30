@@ -2773,6 +2773,7 @@ class BrowseEngine extends BaseFindEngine {
 										$o_search->setSourceRestrictions($va_source_ids);
 									}
 									$va_options = $pa_options;
+								
 									unset($va_options['sort']);					// browse engine takes care of sort so there is no reason to waste time having the search engine do so
 									$va_options['filterNonPrimaryRepresentations'] = true;	// filter out non-primary representations in ca_objects results to save (a bit) of time
 
@@ -2895,8 +2896,13 @@ class BrowseEngine extends BaseFindEngine {
 						$va_wheres[] = "(".$this->ops_browse_table_name.".access IN (".join(',', $pa_options['checkAccess'])."))";
 					}
 
-					if ((!isset($pa_options['showDeleted']) || !$pa_options['showDeleted']) && $t_item->hasField('deleted')) {
-						$va_wheres[] = "(".$this->ops_browse_table_name.".deleted = 0)";
+					
+					if($t_item->hasField('deleted')) {
+						if (($pa_options['deletedOnly'] ?? false)) {
+							$va_wheres[] = "(".$this->ops_browse_table_name.".deleted = 1)";
+						} elseif (!($pa_options['showDeleted'] ?? false)) {
+							$va_wheres[] = "(".$this->ops_browse_table_name.".deleted = 0)";
+						}
 					}
 					
 					if ((isset($pa_options['omitChildRecords']) && $pa_options['omitChildRecords']) && $t_item->hasField('parent_id')) {
@@ -2980,8 +2986,12 @@ class BrowseEngine extends BaseFindEngine {
 					$va_wheres[] = "(".$this->ops_browse_table_name.".access IN (".join(',', $pa_options['checkAccess'])."))";
 				}
 
-				if ((!isset($pa_options['showDeleted']) || !$pa_options['showDeleted']) && $t_item->hasField('deleted')) {
+				if (!($pa_options['showDeleted'] ?? false) && $t_item->hasField('deleted')) {
 					$va_wheres[] = "(".$this->ops_browse_table_name.".deleted = 0)";
+				}
+				
+				if (($pa_options['deletedOnly'] ?? false) && $t_item->hasField('deleted')) {
+					$va_wheres[] = "(".$this->ops_browse_table_name.".deleted = 1)";
 				}
 				if ((isset($pa_options['omitChildRecords']) && $pa_options['omitChildRecords']) && $t_item->hasField('parent_id')) {
 					$va_wheres[] = "(".$this->ops_browse_table_name.".parent_id IS NULL)";

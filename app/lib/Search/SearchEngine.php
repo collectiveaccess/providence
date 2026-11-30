@@ -243,7 +243,7 @@ class SearchEngine extends SearchBase {
 				$o_cache->remove();
 			}
 		}
-
+		
 		if(!$vb_from_cache) {
 			$o_query_parser = new LuceneSyntaxParser();
 			$o_query_parser->setEncoding('UTF-8');
@@ -272,12 +272,12 @@ class SearchEngine extends SearchBase {
 			$vs_search = $this->_queryToString($o_rewritten_query);
 
 			// Filter deleted records out of final result
-			if ((isset($options['deletedOnly']) && $options['deletedOnly']) && $t_table->hasField('deleted')) {
-				$this->addResultFilter($this->ops_tablename.'.deleted', '=', '1');
-			} else {
-				if ((!isset($options['showDeleted']) || !$options['showDeleted']) && $t_table->hasField('deleted')) {
-					$this->addResultFilter($this->ops_tablename.'.deleted', '=', '0');
-				}
+			if (($options['deletedOnly'] ?? false) && $t_table->hasField('deleted')) {
+				//$this->addResultFilter($this->ops_tablename.'.deleted', '=', '1');
+				$this->opo_engine->setOption('deletedOnly', true);
+			} elseif (!($options['showDeleted'] ?? false) && $t_table->hasField('deleted')) {
+				//$this->addResultFilter($this->ops_tablename.'.deleted', '=', '0');
+				$this->opo_engine->setOption('showDeleted', true);
 			}
 			
 			if (!caACLIsEnabled($t_table, ['forPawtucket' => true]) && isset($options['checkAccess']) && (is_array($options['checkAccess']) && sizeof($options['checkAccess'])) && $t_table->hasField('access')) {
@@ -1176,7 +1176,7 @@ class SearchEngine extends SearchBase {
 		
 		$vs_delete_sql = '';
 		if ($t_instance->hasField('deleted')) {
-			$vs_delete_sql = ' AND (deleted = 0)';
+		//	$vs_delete_sql = ' AND (deleted = 0)';
 		}
 
 		$o_db = new Db();

@@ -191,7 +191,10 @@ class BaseBrowseController extends BaseFindController {
 			'no_cache' => !$this->opo_result_context->cacheIsValid(), 
 			'rootRecordsOnly' => $this->view->getVar('hide_children'),
 			'expandResultsHierarchically' => $browse_config['expandResultsHierarchically'] ?? false,
-			'filterDeaccessionedRecords' => $this->view->getVar('hide_deaccession')]);
+			'filterDeaccessionedRecords' => $this->view->getVar('hide_deaccession'),		
+			'deletedOnly' => $this->view->getVar('show_only_deleted'),
+			'showDeleted' => $this->view->getVar('show_deleted'),
+			'throwExceptions' => !caGetOption('error', $pa_options, false)])
 		$this->opo_result_context->validateCache();
 		
 		$this->opo_result_context->setSearchExpression($this->opo_browse->getBrowseID());

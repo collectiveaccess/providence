@@ -703,7 +703,7 @@ class ResultContext {
 	 * @return string Display mode (one of: "show", "hide", "alwaysShow", "alwaysHide")
 	 */
 	public function setCurrentChildrenDisplayMode($ps_children_display_mode) {
-		if (!in_array($ps_children_display_mode, ['show', 'hide', 'alwaysShow', 'alwaysHide'])) { 
+		if (!in_array(strtolower($ps_children_display_mode), ['show', 'hide', 'alwaysshow', 'alwayshide'])) { 
 			$o_config = Configuration::load();
 			$ps_children_display_mode = $o_config->get($this->ops_table_name."_children_display_mode_in_results"); 
 		}
@@ -722,7 +722,7 @@ class ResultContext {
 	 * @return string Display mode (one of: "show", "hide", "alwaysShow", "alwaysHide")
 	 */
 	public function setCurrentDeaccessionDisplayMode($deaccession_display_mode) {
-		if (!in_array($deaccession_display_mode, ['show', 'hide', 'alwaysShow', 'alwaysHide'])) { 
+		if (!in_array(strtolower($deaccession_display_mode), ['show', 'hide', 'alwaysshow', 'alwayshide'])) { 
 			$o_config = Configuration::load();
 			$deaccession_display_mode = $o_config->get($this->ops_table_name."_deaccession_display_mode_in_results"); 
 		}
@@ -758,7 +758,7 @@ class ResultContext {
 	 * @return string Display mode (one of: "show", "showOnly, "hide")
 	 */
 	public function setCurrentDeletedDisplayMode($deleted_display_mode) {
-		if (!in_array($deleted_display_mode, ['show', 'showOnly', 'hide'])) { 
+		if (!in_array(strtolower($deleted_display_mode), ['show', 'showonly', 'hide'])) { 
 			$o_config = Configuration::load();
 			$deleted_display_mode = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results"); 
 		}
@@ -774,7 +774,7 @@ class ResultContext {
 		if (!($deleted_display_mode = $this->opo_request->getParameter('deleted', pString, ['forcePurify' => true]))) {
 			if ($context = $this->getContext()) {
 				$o_config = Configuration::load();
-				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'showOnly', 'hide']) ? ($context['deleted_display_mode'] ?? false) : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "alwaysShow"));
+				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'showonly', 'hide']) ? ($context['deleted_display_mode'] ?? false) : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "hide"));
 			}
 		} else {
 			$this->setContextValue('deleted_display_mode', $deleted_display_mode);

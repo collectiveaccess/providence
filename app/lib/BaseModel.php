@@ -3585,7 +3585,7 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 			if ($table::isHistoryTrackingCriterion($table)) {  $this->updateDependentHistoryTrackingCurrentValues(['row_id' => $vn_id, 'mode' => 'delete']); }
 		}
 		
-		if ($this->hasField('deleted') && (!isset($pa_options['hard']) || !$pa_options['hard'])) {
+		if ($this->hasField('deleted') && !($pa_options['hard'] ?? false)) {
 			$vb_we_set_transaction = false;
 			if (!$this->inTransaction()) {
 				$o_t = new Transaction($this->getDb());
@@ -3593,12 +3593,12 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 				$vb_we_set_transaction = true;
 			}
 			$this->set('deleted', 1);
-			if ($vn_rc = self::update(array('force' => true, 'dontUpdateHistoryCurrentValueTracking' => true))) {
-				if(!defined('__CA_DONT_DO_SEARCH_INDEXING__') || !__CA_DONT_DO_SEARCH_INDEXING__) {
-					$o_indexer = $this->getSearchIndexer();
-					$o_indexer->startRowUnIndexing($this->tableNum(), $vn_id);
-					$o_indexer->commitRowUnIndexing($this->tableNum(), $vn_id, array('queueIndexing' => $pb_queue_indexing));
-				}
+			if ($vn_rc = self::update(['force' => true, 'dontUpdateHistoryCurrentValueTracking' => true])) {
+// 				if(!defined('__CA_DONT_DO_SEARCH_INDEXING__') || !__CA_DONT_DO_SEARCH_INDEXING__) {
+// 					$o_indexer = $this->getSearchIndexer();
+// 					$o_indexer->startRowUnIndexing($this->tableNum(), $vn_id);
+// 					$o_indexer->commitRowUnIndexing($this->tableNum(), $vn_id, array('queueIndexing' => $pb_queue_indexing));
+// 				}
 			}
 			if (!caGetOption('dontLogChange', $pa_options, false)) { $this->logChange("D", null, ['log_id' => caGetOption('log_id', $pa_options, null)]); }
 			
