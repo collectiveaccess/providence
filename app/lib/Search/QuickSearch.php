@@ -95,7 +95,7 @@ class QuickSearch {
 	 * @return array
 	 */
 	public static function getSearches(ca_users $user) {
-		if (!is_array($search_list = $user->getPreference("quicksearch_search_list"))) { $search_list = []; }
+		if (!is_array($search_list = $user->getPreference("quicksearch_search_list"))) { $search_list = Configuration::load()->get('quicksearch_default_results') ?? []; }
 		return QuickSearch::availableSearches(['selected' => array_filter($search_list, "strlen")]);
 	}
 	# -------------------------------------------------------
