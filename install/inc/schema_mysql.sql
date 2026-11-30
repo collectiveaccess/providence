@@ -7933,6 +7933,7 @@ create index i_type_id on ca_history_tracking_current_value_labels(type_id);
 create index i_locale_id on ca_history_tracking_current_value_labels(locale_id);
 create index i_effective_date ON ca_history_tracking_current_value_labels(sdatetime, edatetime);
 
+
 /*==========================================================================*/
 create table ca_persistent_cache (
     cache_key         char(32) not null primary key,
@@ -7947,8 +7948,6 @@ create table ca_persistent_cache (
 
 
 /*==========================================================================*/
-/* Two-factor authentication. Secrets are encrypted at rest; recovery codes are hashed. */
-/* No BaseModel classes on purpose, so this data never ends up in the change log, search or exports */
 create table ca_user_mfa (
    mfa_id                         int unsigned                   not null AUTO_INCREMENT,
    user_id                        int unsigned                   not null,
@@ -7964,6 +7963,8 @@ create table ca_user_mfa (
       references ca_users (user_id) on delete restrict on update restrict
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
+
+/*==========================================================================*/
 create table ca_user_mfa_recovery_codes (
    code_id                        int unsigned                   not null AUTO_INCREMENT,
    user_id                        int unsigned                   not null,
@@ -7978,7 +7979,6 @@ create table ca_user_mfa_recovery_codes (
 
 
 /*==========================================================================*/
-/* Browsers remembered after two-factor authentication. Only a hash of each token is stored. */
 create table ca_user_mfa_devices (
    device_id                      int unsigned                   not null AUTO_INCREMENT,
    user_id                        int unsigned                   not null,
@@ -7997,8 +7997,8 @@ create table ca_user_mfa_devices (
       references ca_users (user_id) on delete restrict on update restrict
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
+
 /*==========================================================================*/
-/* Passkeys (WebAuthn credentials) usable as a second factor */
 create table ca_user_mfa_passkeys (
    passkey_id                     int unsigned                   not null AUTO_INCREMENT,
    user_id                        int unsigned                   not null,
@@ -8018,7 +8018,6 @@ create table ca_user_mfa_passkeys (
 
 
 /*==========================================================================*/
-/* Per-user API keys for scripts and integrations. Only a hash of each key is stored. */
 create table ca_user_api_keys (
    key_id                         int unsigned                   not null AUTO_INCREMENT,
    user_id                        int unsigned                   not null,
@@ -8122,6 +8121,7 @@ create table ca_user_export_downloads (
   index i_user_id (user_id)
 
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
 
 /*==========================================================================*/
 /* Schema update tracking                                                   */
