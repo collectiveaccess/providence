@@ -25,14 +25,15 @@
  *
  * ----------------------------------------------------------------------
  */
-$t_representation_annotation 	= $this->getVar('t_subject');
-$annotation_id 				= $this->getVar('subject_id');
+$t_anno 		= $this->getVar('t_subject');
+$annotation_id 	= $this->getVar('subject_id');
 
 $rel_table		= $this->getVar('rel_table');
 $rel_type_id	= $this->getVar('rel_type_id');
 $rel_id			= $this->getVar('rel_id');
 
 $forced_values 	= $this->getVar('forced_values') ?? [];
+
 $control_box 	= caEditorFormControls($this, 'RepresentationAnnotationEditorForm');
 
 print $control_box
@@ -41,10 +42,11 @@ print $control_box
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/annotation_id/'.$annotation_id, 'RepresentationAnnotationEditorForm', null, 'POST', 'multipart/form-data');
 	
-		$form_elements = $t_representation_annotation->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'RepresentationAnnotationEditorForm',
-								'forcedValues' => $forced_values), $bundle_list);
+		$form_elements = $t_anno->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'RepresentationAnnotationEditorForm',
+			'forcedValues' => $forced_values
+		], $bundle_list);
 								
 		print join("\n", $form_elements);
 		
@@ -67,4 +69,4 @@ print $control_box
 
 <div class="editorBottomPadding"><!-- empty --></div>
 
-<?= caSetupEditorScreenOverlays($this->request, $t_representation_annotation, $bundle_list); ?>
+<?= caSetupEditorScreenOverlays($this->request, $t_anno, $bundle_list); ?>

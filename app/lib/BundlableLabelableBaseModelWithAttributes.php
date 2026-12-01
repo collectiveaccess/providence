@@ -2962,6 +2962,8 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  		$vb_dont_allow_bundle_show_hide = caGetOption('dontAllowBundleShowHide', $pa_options, false);
  		$policy = caGetOption('policy', $pa_options, null);
  		
+ 		$readonly = caGetOption('readonly', $pa_options, false);
+ 		
  		// Get policy info
  		$pinfo = null;
  		if($policy && get_called_class()::historyTrackingPolicyUses($policy, $t = $this->tableName())) {
@@ -3119,7 +3121,7 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 						}
 					}	
 				}
-				if(is_array($force_readonly) && ($force_readonly[$va_bundle['bundle_name']] ?? false)) {
+				if($readonly || $this->readOnly() || (is_array($force_readonly) && ($force_readonly[$va_bundle['bundle_name']] ?? false))) {
 					$va_bundle['settings']['readonly'] = true;	
 				}
 				

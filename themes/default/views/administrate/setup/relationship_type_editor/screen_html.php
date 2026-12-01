@@ -35,15 +35,17 @@ $context_id 	= $this->getVar('_context_id');	// used to restrict idno uniqueness
 $t_ui 			= $this->getVar('t_ui');
 
 $control_box 	= caEditorFormControls($this, 'RelationshipTypeEditorForm');
+
 print $control_box;
 ?>
 <div class="sectionBox">
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/type_id/'.$type_id, 'RelationshipTypeEditorForm', null, 'POST', 'multipart/form-data');
 		
-		$form_elements = $t_item->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'RelationshipTypeEditorForm'), $bundle_list);
+		$form_elements = $t_item->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'RelationshipTypeEditorForm'
+		], $bundle_list);
 		
 		print join("\n", $form_elements);
 		

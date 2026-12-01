@@ -35,6 +35,7 @@ $rel_type_id	= $this->getVar('rel_type_id');
 $rel_id			= $this->getVar('rel_id');
 
 $forced_values 	= $this->getVar('forced_values') ?? [];
+
 $control_box 	= caEditorFormControls($this, 'CollectionEditorForm');
 
 print $control_box;
@@ -44,10 +45,11 @@ print $control_box;
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/collection_id/'.$collection_id, 'CollectionEditorForm', null, 'POST', 'multipart/form-data');
 		
 		$bundle_list = [];
-		$form_elements = $t_collection->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'CollectionEditorForm',
-								'forcedValues' => $forced_values), $bundle_list);
+		$form_elements = $t_collection->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'CollectionEditorForm',
+			'forcedValues' => $forced_values
+		], $bundle_list);
 											
 		print join("\n", $form_elements);
 		

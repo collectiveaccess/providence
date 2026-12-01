@@ -34,6 +34,7 @@ $rel_type_id	= $this->getVar('rel_type_id');
 $rel_id			= $this->getVar('rel_id');
 
 $forced_values 	= $this->getVar('forced_values') ?? [];
+
 $control_box 	= caEditorFormControls($this, 'OccurrenceEditorForm');
 
 print $control_box;
@@ -42,10 +43,11 @@ print $control_box;
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/occurrence_id/'.$occurrence_id, 'OccurrenceEditorForm', null, 'POST', 'multipart/form-data');
 		
-		$form_elements = $t_occurrence->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'OccurrenceEditorForm',
-								'forcedValues' => $forced_values), $bundle_list);
+		$form_elements = $t_occurrence->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'OccurrenceEditorForm',
+			'forcedValues' => $forced_values
+		], $bundle_list);
 		
 		print join("\n", $form_elements);
 		

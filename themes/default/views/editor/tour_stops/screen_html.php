@@ -35,6 +35,7 @@ $rel_type_id	= $this->getVar('rel_type_id');
 $rel_id			= $this->getVar('rel_id');
 
 $forced_values 	= $this->getVar('forced_values') ?? [];
+
 $control_box 	= caEditorFormControls($this, 'TourStopEditorForm');
 
 $t_ui 			= $this->getVar('t_ui');
@@ -46,12 +47,12 @@ print $control_box;
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/stop_id/'.$stop_id, 'TourStopEditorForm', null, 'POST', 'multipart/form-data');
 		
-		$form_elements = $t_stop->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'TourStopEditorForm',
-								'context_id' => $context_id,
-								'forcedValues' => $forced_values
-							), $bundle_list);
+		$form_elements = $t_stop->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'TourStopEditorForm',
+			'context_id' => $context_id,
+			'forcedValues' => $forced_values
+		], $bundle_list);
 		
 		print join("\n", $form_elements);
 		

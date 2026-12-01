@@ -70,6 +70,7 @@
 717 = No relation exists between tables
 720 = Related row does not exist
 750 = Record does not exist
+755 = Record is read-only
 760 = Mandatory values are missing
 765 = Can't save empty object
 770 = Can't delete empty object

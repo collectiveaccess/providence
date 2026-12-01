@@ -37,13 +37,14 @@ $rel_id			= $this->getVar('rel_id');
 $collection_id	= $this->request->getParameter('collection_id', pInteger);
 
 $forced_values 	= $this->getVar('forced_values') ?? [];
+
 $control_box 	= caEditorFormControls($this, 'ObjectEditorForm');
 
 print $control_box;
 ?>
 <div class="sectionBox">
 <?php
-		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/object_id/'.$object_id, 'ObjectEditorForm', null, 'POST', 'multipart/form-data');
+	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/object_id/'.$object_id, 'ObjectEditorForm', null, 'POST', 'multipart/form-data');
 	
 
 		$bundle_list = array();

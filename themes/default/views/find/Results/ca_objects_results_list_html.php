@@ -47,6 +47,14 @@ $vn_start				= (int)$this->getVar('start');
 				<?= ($vs_default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
 			</th>
 <?php
+			if($this->getVar('show_deleted_status')) { 
+?>
+			<th class='list-header-nosort'>
+				<?= _t("Deleted?"); ?>
+			</th>
+<?php
+			}
+			
 			// output headers
 			$vn_id_count = 0;
 			foreach($va_display_list as $va_display_item) {
@@ -96,9 +104,17 @@ $vn_start				= (int)$this->getVar('start');
 						<input type='checkbox' name='add_to_set_ids' value='<?= (int)$vn_object_id; ?>' class="addItemToSetControl" />
 						<div><?= $vn_start + $vn_item_count + 1; ?></div>
 					</td>
+					<td style='width:5%;'>
+						<?= caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_objects', $vn_object_id, [], []); ?>	
+					</td>
 <?php
-					print "<td style='width:5%;'>".caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_objects', $vn_object_id, array(), array())."</td>";
-						
+					if($this->getVar('show_deleted_status')) {
+?>
+					<td style='width:5%;'>
+						<?= (bool)$vo_result->get('deleted') ? _t('Yes') : ''; ?>
+					</td>
+<?php				
+					}
 					foreach($va_display_list as $placement_id => $info) {
                         print "<td><div class='result-content'>".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'] ?? null, array_merge(array('request' => $this->request), is_array($info['settings'] ?? null) ? $info['settings'] : []))."</div></td>";
                     }
@@ -136,3 +152,5 @@ $vn_start				= (int)$this->getVar('start');
 		</table>
 	</form><!--end caFindResultsForm -->
 </div><!--end scrollingResults -->
+
+<?= TooltipManager::add('.isDeletedRecord', _t("Deleted")); ?>

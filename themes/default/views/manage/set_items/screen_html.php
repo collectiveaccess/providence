@@ -39,10 +39,11 @@ print $control_box;
 <?php
 	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/item_id/'.$item_id, 'SetItemEditorForm', null, 'POST', 'multipart/form-data');
 	
-	$form_elements = $t_set_item->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'SetItemEditorForm',
-							'forcedValues' => $forced_values));
+	$form_elements = $t_set_item->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'SetItemEditorForm',
+			'forcedValues' => $forced_values
+	]);
 									
 	print join("\n", $form_elements);
 	
@@ -54,7 +55,3 @@ print $control_box;
 <div class="editorBottomPadding"><!-- empty --></div>
 
 <?= caSetupEditorScreenOverlays($this->request, $t_set_item, $bundle_list); ?>
-
-
-
-

@@ -38,9 +38,10 @@ print $control_box;
 <?php
 	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/screen_id/'.$subject_id, 'InterfaceScreenEditorForm', null, 'POST', 'multipart/form-data');
 	
-	$form_elements = $t_subject->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'InterfaceScreenEditorForm'));
+	$form_elements = $t_subject->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+		'request' => $this->request, 
+		'formName' => 'InterfaceScreenEditorForm'
+	]);
 	
 	print join("\n", $form_elements);
 	

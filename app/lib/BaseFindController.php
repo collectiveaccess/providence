@@ -412,6 +412,8 @@ class BaseFindController extends ActionController {
 		$this->view->setVar('show_only_deleted', in_array(strtolower($deleted_display_mode), ['showonly']));		
 		$this->view->setVar('hide_deleted', in_array(strtolower($deleted_display_mode), ['hide']));			
 		$this->view->setVar('show_deleted_display_mode_control', $this->request->user->canDoAction('can_undelete'));
+					
+		$this->view->setVar('show_deleted_status', $this->request->user->canDoAction('can_undelete') && ($this->view->getVar('show_deleted') || $this->view->getVar('show_only_deleted')));
 		
 		$this->opo_result_context->setCurrentDeletedDisplayMode($deleted_display_mode);
 		

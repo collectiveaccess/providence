@@ -194,7 +194,8 @@ class BaseBrowseController extends BaseFindController {
 			'filterDeaccessionedRecords' => $this->view->getVar('hide_deaccession'),		
 			'deletedOnly' => $this->view->getVar('show_only_deleted'),
 			'showDeleted' => $this->view->getVar('show_deleted'),
-			'throwExceptions' => !caGetOption('error', $pa_options, false)])
+			'throwExceptions' => !caGetOption('error', $pa_options, false)]);
+			
 		$this->opo_result_context->validateCache();
 		
 		$this->opo_result_context->setSearchExpression($this->opo_browse->getBrowseID());

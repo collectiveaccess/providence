@@ -41,10 +41,11 @@ print $control_box;
 <?php	
 	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/set_id/'.$set_id, 'SetEditorForm', null, 'POST', 'multipart/form-data');
 	
-	$form_elements = $t_set->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'SetEditorForm',
-							'forcedValues' => $forced_values));
+	$form_elements = $t_set->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'SetEditorForm',
+			'forcedValues' => $forced_values
+	]);
 							
 	if (!$set_id) {
 		// For new sets, show mandatory fields...

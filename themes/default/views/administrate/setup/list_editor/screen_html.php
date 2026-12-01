@@ -36,9 +36,10 @@ print $control_box;
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/list_id/'.$list_id, 'ListEditorForm', null, 'POST', 'multipart/form-data');
 		
-		$form_elements = $t_list->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-								'request' => $this->request, 
-								'formName' => 'ListEditorForm'), $bundle_list);
+		$form_elements = $t_list->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'ListEditorForm'
+		], $bundle_list);
 		
 		print join("\n", $form_elements);
 		

@@ -1,6 +1,6 @@
 <?php
 /* ----------------------------------------------------------------------
- * views/editor/objects/screen_html.php : 
+ * views/batch/editor/screen_html.php : 
  * ----------------------------------------------------------------------
  * CollectiveAccess
  * Open-source collections management software

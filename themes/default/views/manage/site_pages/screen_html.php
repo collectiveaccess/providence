@@ -59,9 +59,10 @@ print $control_box;
 		}
 	}
 	
-	$form_elements = $t_page->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'SitePageEditorForm'));
+	$form_elements = $t_page->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+		'request' => $this->request, 
+		'formName' => 'SitePageEditorForm'
+	]);
 										
 	print join("\n", $form_elements);
 	

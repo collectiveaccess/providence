@@ -1231,6 +1231,9 @@ class BaseEditorController extends ActionController {
 		$this->view->setVar($t_subject->primaryKey(), $vn_subject_id);
 		$this->view->setVar('subject_id', $vn_subject_id);
 		$this->view->setVar('t_subject', $t_subject);
+		
+		$this->view->setVar('readonly', $is_deleted = (bool)$t_subject->get('deleted'));
+		if($is_deleted) { $t_subject->readOnly(true); }
 
         if ($t_subject->getAppConfig()->get($t_subject->tableName().'_dont_use_labels')) {
             MetaTagManager::setWindowTitle(_t("Editing %1 : %2", ($vs_type = $t_subject->getTypeName()) ? $vs_type : $t_subject->getProperty('NAME_SINGULAR'), ($vn_subject_id) ? $t_subject->get($t_subject->getProperty('ID_NUMBERING_ID_FIELD')) : _t('new %1', $t_subject->getTypeName())));
@@ -1959,7 +1962,7 @@ class BaseEditorController extends ActionController {
 		//
 		// Is record deleted?
 		//
-		if ($t_subject->hasField('deleted') && $t_subject->get('deleted')) {
+		if (!$this->request->user->canDoAction('can_undelete') && $t_subject->hasField('deleted') && $t_subject->get('deleted')) {
 			if (!caGetOption('dontRedirectOnDelete', $options, false)) {
 				$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2550?r='.urlencode($this->request->getFullUrlPath()));
 			}

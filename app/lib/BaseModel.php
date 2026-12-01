@@ -300,6 +300,11 @@ class BaseModel extends BaseObject {
 	 * @access protected
 	 */
 	protected static $s_value_history_user_data = [];
+	
+	/**
+	 * Loaded row is read-only?
+	 */
+	protected $read_only = false;
 
 	/**
 	 *
@@ -2051,23 +2056,38 @@ class BaseModel extends BaseObject {
 	 *
 	 * @return int|string As of version 1.7.7 access modes are deprecated and this method always returns ACCESS_WRITE (or "write" if the "return name" parameter is set.
 	 */
-	public function getMode($pb_return_name=false) {
-		if ($pb_return_name) {
+	public function getMode($return_name=false) {
+		if ($return_name) {
 			return 'write';
 		}
 		return ACCESS_WRITE;
 	}
-
+	# --------------------------------------------------------------------------------
 	/**
 	 * Set current access mode.
 	 *
-	 * As of version 1.7.7 access modes are deprecated and access mode setting are ingored. This method always returns return.
+	 * As of version 1.7.7 access modes are deprecated and access mode setting are ingored. This method always returns true.
 	 
 	 * @param int $pn_mode access mode representation, either ACCESS_READ or ACCESS_WRITE
-	 * @return bool As of version 1.7.7 access modes are deprecated and access mode setting are ingored. This method always returns return.
+	 * @return bool As of version 1.7.7 access modes are deprecated and access mode setting are ingored. This method always returns true.
 	 */
-	public function setMode($pn_mode) {
+	public function setMode($mode) {
 		return true;
+	}
+	# --------------------------------------------------------------------------------
+	/**
+	 * Get, and optionally set, read-only status for instance. If read-only is set insert(), update()
+	 * and delete() calls will be rejected.
+	 *
+	 * @param bool $readonly
+	 *
+	 * @return bool Current read-only status. Default is false.
+	 */
+	public function readOnly(?bool $readonly=null) : bool{
+		if(!is_null($readonly)) {
+			$this->read_only = $readonly;
+		}
+		return $this->read_only;
 	}
 	# --------------------------------------------------------------------------------
 	/**
@@ -2461,6 +2481,11 @@ class BaseModel extends BaseObject {
 	 */
 	public function insert ($pa_options=null) {
 		if (!is_array($pa_options)) { $pa_options = array(); }
+		
+		if($this->readOnly()) { 
+			$this->postError(765, _t("Can't do insert() because record is read-only"),"BaseModel->insert()");
+			return false; 
+		}
 	
 		$we_set_change_log_unit_id = BaseModel::setChangeLogUnitID();
 		
@@ -2996,6 +3021,11 @@ class BaseModel extends BaseObject {
 	public function update($pa_options=null) {
 		global $AUTH_CURRENT_USER_ID;
 		if (!is_array($pa_options)) { $pa_options = array(); }
+		
+		if($this->readOnly()) { 
+			$this->postError(765, _t("Can't do update() because record is read-only"),"BaseModel->update()");
+			return false; 
+		}
 		
 		// Clear any cached display template values for this record
 		MemoryCache::delete($this->tableName()."/".$this->getPrimaryKey(), 'DisplayTemplateParserValues');
@@ -3568,6 +3598,11 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 	public function delete ($pb_delete_related=false, $pa_options=null, $pa_fields=null, $pa_table_list=null) {
 		if(!is_array($pa_options)) { $pa_options = array(); }
 		
+		if($this->readOnly()) { 
+			$this->postError(765, _t("Can't do delete() because record is read-only"),"BaseModel->delete()");
+			return false; 
+		}
+		
 		// Clear any cached display template values for this record
 		MemoryCache::delete($this->tableName()."/".$this->getPrimaryKey(), 'DisplayTemplateParserValues');
 		
@@ -3593,13 +3628,7 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 				$vb_we_set_transaction = true;
 			}
 			$this->set('deleted', 1);
-			if ($vn_rc = self::update(['force' => true, 'dontUpdateHistoryCurrentValueTracking' => true])) {
-// 				if(!defined('__CA_DONT_DO_SEARCH_INDEXING__') || !__CA_DONT_DO_SEARCH_INDEXING__) {
-// 					$o_indexer = $this->getSearchIndexer();
-// 					$o_indexer->startRowUnIndexing($this->tableNum(), $vn_id);
-// 					$o_indexer->commitRowUnIndexing($this->tableNum(), $vn_id, array('queueIndexing' => $pb_queue_indexing));
-// 				}
-			}
+			$vn_rc = self::update(['force' => true, 'dontUpdateHistoryCurrentValueTracking' => true]);
 			if (!caGetOption('dontLogChange', $pa_options, false)) { $this->logChange("D", null, ['log_id' => caGetOption('log_id', $pa_options, null)]); }
 			
 			if ($vb_we_set_transaction) { $this->removeTransaction(true); }
@@ -3671,9 +3700,7 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 				return false;	
 			}
 		}
-
-
-
+		
 		#
 		# --- begin delete search index entries
 		#

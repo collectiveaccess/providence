@@ -39,9 +39,10 @@ print $control_box;
 <?php
 	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/rule_id/'.$rule_id, 'MetadataAlertRuleEditorForm', null, 'POST', 'multipart/form-data');
 	
-	$form_elements = $t_alert->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'MetadataAlertRuleEditorForm'));
+	$form_elements = $t_alert->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+		'request' => $this->request, 
+		'formName' => 'MetadataAlertRuleEditorForm'
+	]);
 	
 	if (!$rule_id) {
 		// For new forms, show mandatory fields...

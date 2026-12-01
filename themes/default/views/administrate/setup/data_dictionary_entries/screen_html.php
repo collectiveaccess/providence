@@ -39,9 +39,11 @@ print $control_box;
 <?php
 	print caFormTag($this->request, 'Save/'.$this->request->getActionExtra().'/entry_id/'.$entry_id, 'DataDictionaryEntryEditorForm', null, 'POST', 'multipart/form-data');
 	
-	$form_elements = $t_alert->getBundleFormHTMLForScreen($this->request->getActionExtra(), array(
-							'request' => $this->request, 
-							'formName' => 'DataDictionaryEntryEditorForm'));
+	$form_elements = $t_alert->getBundleFormHTMLForScreen($this->request->getActionExtra(), [
+			'request' => $this->request, 
+			'formName' => 'DataDictionaryEntryEditorForm'
+		]
+	);
 	
 	if (!$entry_id) {
 		// For new forms, show mandatory fields...
