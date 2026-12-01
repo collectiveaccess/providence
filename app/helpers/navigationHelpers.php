@@ -125,7 +125,6 @@ define('__CA_NAV_ICON_PACK__', 87);
 define('__CA_NAV_ICON_UNPACK__', 88);
 define('__CA_NAV_ICON_EMAIL__', 89);
 define('__CA_NAV_ICON_DISABLE__', 90);
-define('__CA_NAV_ICON_DELETED_RECORD__', 91);
 
 /**
  * Icon position constants
@@ -1003,9 +1002,6 @@ function _caNavIconTypeToName($pn_type) {
 			break;				
 		case __CA_NAV_ICON_DISABLE__:
 			$vs_fa_class = 'fas fa-toggle-off';
-			break;		
-		case __CA_NAV_ICON_DELETED_RECORD__:
-			$vs_fa_class = 'fas fa-recycle';
 			break;		
 		default:
 			print "INVALID CONSTANT {$pn_type}<br>\n";
