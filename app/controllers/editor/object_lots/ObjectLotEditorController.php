@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2025 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -37,29 +37,36 @@ class ObjectLotEditorController extends BaseEditorController {
 	# -------------------------------------------------------
 	# Sidebar info handler
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function info($pa_parameters) {
 		parent::info($pa_parameters);
 		return $this->render('widget_object_lot_info_html.php', true);
 	}
 	# -------------------------------------------------------
-	protected function _beforeDelete($pt_subject) {
-		// Does this lot have any ca_object records associated?
-		if ($vn_c = $pt_subject->numObjects()) {
-			// Yes... we don't want the cascading delete of the lot to delete the objects
-			// so we need to remove them from the lot *before* doing the lot deletion
-			// Since we're going to be doing this in a transaction, if the lot delete fails out
-			// unlinking of the lot's objects will be rolled back
-			
-			$pt_subject->removeAllObjects();
-			
-			if ($pt_subject->numErrors()) {
-				foreach($pt_subject->errors() as $o_e) {
-					$this->notification->addNotification($o_e->getErrorDescription(), __NOTIFICATION_TYPE_ERROR__);	
-				}
-			}
-		}	
-		return true;
-	}
+	/**
+	 * Removed 1 December 2026 to preserve lot-object relationships when lot is deleted
+	 * Preserving these values allows undeleted lots to retain their objects.
+	 */
+// 	protected function _beforeDelete($pt_subject) {
+// 		// Does this lot have any ca_object records associated?
+// 		if ($vn_c = $pt_subject->numObjects()) {
+// 			// Yes... we don't want the cascading delete of the lot to delete the objects
+// 			// so we need to remove them from the lot *before* doing the lot deletion
+// 			// Since we're going to be doing this in a transaction, if the lot delete fails out
+// 			// unlinking of the lot's objects will be rolled back
+// 			
+// 			$pt_subject->removeAllObjects();
+// 			
+// 			if ($pt_subject->numErrors()) {
+// 				foreach($pt_subject->errors() as $o_e) {
+// 					$this->notification->addNotification($o_e->getErrorDescription(), __NOTIFICATION_TYPE_ERROR__);	
+// 				}
+// 			}
+// 		}	
+// 		return true;
+// 	}
 	# -------------------------------------------------------
 	public function renumberObjects() {
 		if ((bool)$this->request->config->get('allow_automated_renumbering_of_objects_in_a_lot')) {
@@ -80,6 +87,9 @@ class ObjectLotEditorController extends BaseEditorController {
 		return $this->Edit();
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function getLotMedia() {
 		set_time_limit(600); // allow a lot of time for this because the sets can be potentially large
 		$t_lot = new ca_object_lots($this->request->getParameter('lot_id', pInteger));
