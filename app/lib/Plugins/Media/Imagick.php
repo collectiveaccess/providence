@@ -310,8 +310,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 	}
 	# ----------------------------------------------------------
 	public function _getMagickImageMimeType($pr_handle) {
-		$va_info = $pr_handle->identifyImage();
-		$ps_format = $va_info['format'] ?? null;
+		// getImageFormat() returns the same format name instantly. identifyImage() also computes
+		// full pixel statistics, which takes several seconds on large images and runs on every read.
+		$ps_format = (string)$pr_handle->getImageFormat();
 		$va_tmp = explode(' ', $ps_format);
 		$ps_format = $va_tmp[0];
 		foreach($this->magick_names as $vs_mimetype => $vs_format) {
