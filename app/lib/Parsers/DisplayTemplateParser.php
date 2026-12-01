@@ -212,7 +212,8 @@ class DisplayTemplateParser {
 			return self::_processLabelTemplate($t_instance, $ps_template, $pa_row_ids, array_merge($pa_options, ['returnAsArray' => true]));
 		}
 
-		$qr_res = caMakeSearchResult($ps_tablename, $pa_row_ids, ['sort' => caGetOption('sort', $pa_options, null), 'sortDirection' => caGetOption('sortDirection', $pa_options, null)]);
+		$return_deleted = caGetOption('returnDeleted', $pa_options, null);
+		$qr_res = caMakeSearchResult($ps_tablename, $pa_row_ids, ['sort' => caGetOption('sort', $pa_options, null), 'sortDirection' => caGetOption('sortDirection', $pa_options, null), 'returnDeleted' => $return_deleted]);
 		if(!$qr_res) { return $pb_return_as_array ? array() : ""; }
 		
 		$qr_res->doHighlighting($do_highlighting);
@@ -223,7 +224,7 @@ class DisplayTemplateParser {
 		$pa_check_access = ($t_instance->hasField('access')) ? caGetOption('checkAccess', $pa_options, null) : null;
 		if (!is_array($pa_check_access) || !sizeof($pa_check_access)) { $pa_check_access = null; }
 		
-		$vb_check_deleted = $t_instance->hasField('deleted');
+		$vb_check_deleted = $t_instance->hasField('deleted') && !$return_deleted;
 		
 		$ps_skip_if_expression = caGetOption('skipIfExpression', $pa_options, false);
 		$va_skip_if_expression_tags = caGetTemplateTags($ps_skip_if_expression);

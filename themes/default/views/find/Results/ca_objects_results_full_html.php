@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2008-2024 Whirl-i-Gig
+ * Copyright 2008-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -79,7 +79,7 @@ $item_count = 0;
 		print "<div class='objectFullText'>";
 
 		$labels = $result->getDisplayLabels( $this->request );
-		print "<div class='objectFullTextTitle'>" . caEditorLink( $this->request, implode( "<br/>", $labels ), '',
+		print "<div class='objectFullTextTitle'>" . caEditorLink( $this->request, implode( "<br/>", $labels ).caGetDeletedDisplayText($result), '',
 				'ca_objects', $object_id, array() ) . "</div>";
 
 		// Output configured fields in display

@@ -25,15 +25,15 @@
  *
  * ----------------------------------------------------------------------
  */
-$t_display				= $this->getVar('t_display');
-$va_display_list 		= $this->getVar('display_list');
-$vo_result 				= $this->getVar('result');
-$vn_items_per_page 		= $this->getVar('current_items_per_page');
-$vs_current_sort 		= $this->getVar('current_sort');
-$vs_default_action		= $this->getVar('default_action');
-$vo_ar					= $this->getVar('access_restrictions');
-$vs_current_sort_dir    = $this->getVar('current_sort_direction');
-$vn_start				= (int)$this->getVar('start');
+$t_display			= $this->getVar('t_display');
+$display_list 		= $this->getVar('display_list');
+$result 			= $this->getVar('result');
+$items_per_page 	= $this->getVar('current_items_per_page');
+$current_sort 		= $this->getVar('current_sort');
+$default_action		= $this->getVar('default_action');
+$ar					= $this->getVar('access_restrictions');
+$current_sort_dir   = $this->getVar('current_sort_direction');
+$start				= (int)$this->getVar('start');
 ?>
 <div id="scrollingResults">
 	<form id="caFindResultsForm">
@@ -44,7 +44,7 @@ $vn_start				= (int)$this->getVar('start');
 				<input type='checkbox' name='record' value='' id='addItemToSetSelectAllControl' class='addItemToSetControl' onchange="jQuery('input.addItemToSetControl').prop('checked', (jQuery('#addItemToSetSelectAllControl').prop('checked') == true));"/>
 			</th>
 			<th class='list-header-nosort'>
-				<?= ($vs_default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
+				<?= ($default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
 			</th>
 <?php
 			if($this->getVar('show_deleted_status')) { 
@@ -54,96 +54,94 @@ $vn_start				= (int)$this->getVar('start');
 			</th>
 <?php
 			}
-			
-			// output headers
-			$vn_id_count = 0;
-			foreach($va_display_list as $va_display_item) {
-				$va_display_item['display'] = $va_display_item['display'] ?? null;
-				$va_display_item['bundle_sort'] = $va_display_item['bundle_sort'] ?? null;
+			$id_count = 0;
+			foreach($display_list as $display_item) {
+				$display_item['display'] = $display_item['display'] ?? null;
+				$display_item['bundle_sort'] = $display_item['bundle_sort'] ?? null;
 				
-				$vs_item_display_str =
-					((mb_strlen($va_display_item['display']) > 30) ? strip_tags(mb_substr($va_display_item['display'], 0, 27))."..." : $va_display_item['display']);
+				$item_display_str =
+					((mb_strlen($display_item['display']) > 30) ? strip_tags(mb_substr($display_item['display'], 0, 27))."..." : $display_item['display']);
 
-				if ($va_display_item['is_sortable'] ?? false) {
-					if ($vs_current_sort == ($va_display_item['bundle_sort'] ?? null)) {
-						if($vs_current_sort_dir == 'desc') {
-							$vs_th_class = 'list-header-sorted-desc';
-							$vs_new_sort_direction = 'asc';
+				if ($display_item['is_sortable'] ?? false) {
+					if ($current_sort == ($display_item['bundle_sort'] ?? null)) {
+						if($current_sort_dir == 'desc') {
+							$th_class = 'list-header-sorted-desc';
+							$new_sort_direction = 'asc';
 						} else {
-							$vs_th_class = 'list-header-sorted-asc';
-							$vs_new_sort_direction = 'desc';
+							$th_class = 'list-header-sorted-asc';
+							$new_sort_direction = 'desc';
 						}
 
-						print "<th class='{$vs_th_class}'><span id='listHeader".$vn_id_count."'><nobr>".
-							caNavLink($this->request, $vs_item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $va_display_item['bundle_sort'] ?? null, 'direction' => $vs_new_sort_direction))
+						print "<th class='{$th_class}'><span id='listHeader".$id_count."'><nobr>".
+							caNavLink($this->request, $item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $display_item['bundle_sort'] ?? null, 'direction' => $new_sort_direction))
 						."</nobr></span></th>";
-						TooltipManager::add('#listHeader'.$vn_id_count , _t("Currently sorting by ").$va_display_item['display']);
+						TooltipManager::add('#listHeader'.$id_count , _t("Currently sorting by ").$display_item['display']);
 					} else {
-						print "<th class='list-header-unsorted'><span id='listHeader1".$vn_id_count."'><nobr>".caNavLink($this->request, $vs_item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $va_display_item['bundle_sort'])) ."</nobr></span></th>";
-						TooltipManager::add('#listHeader1'.$vn_id_count , _t("Click to sort by ").$va_display_item['display']);
+						print "<th class='list-header-unsorted'><span id='listHeader1".$id_count."'><nobr>".caNavLink($this->request, $item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $display_item['bundle_sort'])) ."</nobr></span></th>";
+						TooltipManager::add('#listHeader1'.$id_count , _t("Click to sort by ").$display_item['display']);
 					}
 				} else {
-					print "<th class='list-header-nosort'><span id='listHeader2".$vn_id_count."'><nobr>". $vs_item_display_str ."</nobr></span></th>";
-					TooltipManager::add('#listHeader2'.$vn_id_count , $va_display_item['display']);
+					print "<th class='list-header-nosort'><span id='listHeader2".$id_count."'><nobr>". $item_display_str ."</nobr></span></th>";
+					TooltipManager::add('#listHeader2'.$id_count , $display_item['display']);
 				}
-				$vn_id_count++;
+				$id_count++;
 			}
 ?>
 			</tr></thead><tbody>
 <?php
 			$i = 0;
-			$vn_item_count = 0;
+			$item_count = 0;
 			
-			while(($vn_item_count < $vn_items_per_page) && $vo_result->nextHit()) {
-				$vn_object_id = $vo_result->get('object_id');
+			while(($item_count < $items_per_page) && $result->nextHit()) {
+				$object_id = $result->get('object_id');
 				
 				($i == 2) ? $i = 0 : "";
 ?>
 				<tr <?= ($i ==1) ? "class='odd'" : ""; ?>>
 					<td class="addItemToSetControl">
-						<input type='checkbox' name='add_to_set_ids' value='<?= (int)$vn_object_id; ?>' class="addItemToSetControl" />
-						<div><?= $vn_start + $vn_item_count + 1; ?></div>
+						<input type='checkbox' name='add_to_set_ids' value='<?= (int)$object_id; ?>' class="addItemToSetControl" />
+						<div><?= $start + $item_count + 1; ?></div>
 					</td>
 					<td style='width:5%;'>
-						<?= caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_objects', $vn_object_id, [], []); ?>	
+						<?= caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_objects', $object_id, [], []); ?>	
 					</td>
 <?php
 					if($this->getVar('show_deleted_status')) {
 ?>
 					<td style='width:5%;'>
-						<?= (bool)$vo_result->get('deleted') ? _t('Yes') : ''; ?>
+						<?= (bool)$result->get('deleted') ? _t('Yes') : ''; ?>
 					</td>
 <?php				
 					}
-					foreach($va_display_list as $placement_id => $info) {
-                        print "<td><div class='result-content'>".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'] ?? null, array_merge(array('request' => $this->request), is_array($info['settings'] ?? null) ? $info['settings'] : []))."</div></td>";
+					foreach($display_list as $placement_id => $info) {
+                        print "<td><div class='result-content'>".$t_display->getDisplayValue($result, ($placement_id > 0) ? $placement_id : $info['bundle_name'] ?? null, array_merge(array('request' => $this->request), is_array($info['settings'] ?? null) ? $info['settings'] : []))."</div></td>";
                     }
 ?>	
 				</tr>
 <?php
 				$i++;
-				$vn_item_count++;
+				$item_count++;
 			}
 ?>
 			</tbody>
 			<tfoot>
 <?php
-			if (is_array($va_bottom_line = $this->getVar('bottom_line'))) {
+			if (is_array($bottom_line = $this->getVar('bottom_line'))) {
 ?>
 					<tr>
 						<td colspan="2" class="listtableTotals"><?= _t('Totals'); ?></td>
 <?php
-						foreach($va_bottom_line as $placement_id => $vs_bottom_line_value) {
-							print "<td>{$vs_bottom_line_value}</td>";
+						foreach($bottom_line as $placement_id => $bottom_line_value) {
+							print "<td>{$bottom_line_value}</td>";
 						}
 ?>
 					</tr>
 <?php
 			}
-			if ($vs_bottom_line_totals = $this->getVar('bottom_line_totals')) {
+			if ($bottom_line_totals = $this->getVar('bottom_line_totals')) {
 ?>				
 					<tr>
-						<td colspan="<?= sizeof($va_display_list) + 2; ?>" class="listtableAggregateTotals"><?= $vs_bottom_line_totals; ?></td>
+						<td colspan="<?= sizeof($display_list) + 2; ?>" class="listtableAggregateTotals"><?= $bottom_line_totals; ?></td>
 					</tr>
 <?php		
 			}
@@ -152,5 +150,3 @@ $vn_start				= (int)$this->getVar('start');
 		</table>
 	</form><!--end caFindResultsForm -->
 </div><!--end scrollingResults -->
-
-<?= TooltipManager::add('.isDeletedRecord', _t("Deleted")); ?>

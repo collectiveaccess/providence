@@ -692,7 +692,7 @@ class BaseEditorController extends ActionController {
 			}
 		
 			$vb_rc = false;
-			if ($this->_beforeDelete($t_subject)) {
+			if ($this->_beforeDelete($t_subject, ['hard' => false])) {
 				if ($vb_rc = $t_subject->delete(true)) {
 					$this->_afterDelete($t_subject);
 				}
@@ -748,6 +748,45 @@ class BaseEditorController extends ActionController {
 		$this->view->setVar('subject_name', $t_subject->getLabelForDisplay(false));
 
 		$this->render('delete_html.php');
+	}
+	# -------------------------------------------------------
+	/**
+	 * P
+	 *
+	 * @param array $options Array of options passed through to _initView
+	 */
+	public function Undelete(?array $options=null) {
+		list($subject_id, $t_subject, $t_ui) = $this->_initView($options);
+
+		if(!$subject_id) { return; }
+		if(!$this->request->user->canDoAction('can_undelete')) { 
+			$this->notification->addNotification(_t("Could not restore %1: no access", $type_name), __NOTIFICATION_TYPE_ERROR__);
+			return $this->Edit();
+		}
+
+		if (!$type_name = $t_subject->getTypeName()) {
+			$type_name = $t_subject->getProperty('NAME_SINGULAR');
+		}
+		
+		//
+		// Does user have access to row?
+		//
+		if(!$this->verifyAccess($t_subject, __CA_BUNDLE_ACCESS_EDIT_DELETE__)) { 
+			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2580?r='.urlencode($this->request->getFullUrlPath()));	
+			return; 
+		}
+		
+		$subject_table = $t_subject->tableName();
+		
+		$t_subject->set('deleted', 0);
+		$t_subject->readOnly(false);
+		if($t_subject->update()) {
+			$this->notification->clearNotifications();
+			$this->notification->addNotification(_t("%1 is no longer deleted", caUcFirstUTF8Safe($type_name)), __NOTIFICATION_TYPE_INFO__);
+		} else {
+			$this->notification->addNotification(_t("Could not restore %1: %2", caUcFirstUTF8Safe($type_name), join('; ', $t_subject->getErrors())), __NOTIFICATION_TYPE_ERROR__);
+		}
+		$this->Edit();	
 	}
 	# -------------------------------------------------------
 	/**
@@ -1233,7 +1272,11 @@ class BaseEditorController extends ActionController {
 		$this->view->setVar('t_subject', $t_subject);
 		
 		$this->view->setVar('readonly', $is_deleted = (bool)$t_subject->get('deleted'));
-		if($is_deleted) { $t_subject->readOnly(true); }
+		if($is_deleted) { 
+			$t_subject->readOnly(true); 
+			$this->notification->clearNotifications();
+			$this->notification->addNotification(_t('You are viewing a deleted record (%1)', caNavLink($this->request, _t('restore'), '', '*', '*', 'Undelete', [$t_subject->primaryKey() => $t_subject->getPrimaryKey()])), __NOTIFICATION_TYPE_ERROR__);
+		}
 
         if ($t_subject->getAppConfig()->get($t_subject->tableName().'_dont_use_labels')) {
             MetaTagManager::setWindowTitle(_t("Editing %1 : %2", ($vs_type = $t_subject->getTypeName()) ? $vs_type : $t_subject->getProperty('NAME_SINGULAR'), ($vn_subject_id) ? $t_subject->get($t_subject->getProperty('ID_NUMBERING_ID_FIELD')) : _t('new %1', $t_subject->getTypeName())));

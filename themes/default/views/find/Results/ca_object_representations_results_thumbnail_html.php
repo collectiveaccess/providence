@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2025 Whirl-i-Gig
+ * Copyright 2025-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -48,7 +48,7 @@ $result_desc			= $this->getVar('result_desc');
 			if (!$col) { 
 				print "<tr>";
 			}
-			$caption = $caption_template ? $result->getWithTemplate($caption_template) : caEditorLink($this->request, $result->get('idno'), '', 'ca_object_representations', $representation_id);
+			$caption = (!$result->get('deleted') && $caption_template) ? $result->getWithTemplate($caption_template) : caEditorLink($this->request, $result->get('idno'), '', 'ca_object_representations', $representation_id);
 			
 			
 			# --- get the height of the image so can calculate padding needed to center vertically
@@ -79,7 +79,7 @@ $result_desc			= $this->getVar('result_desc');
 <?php
 	}
 ?>			
-					<?= $caption; ?>
+					<?= $caption.caGetDeletedDisplayText($result); ?>
 				</div>
 			</td>
 <?php

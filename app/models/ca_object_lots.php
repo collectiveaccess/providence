@@ -565,7 +565,6 @@ class ca_object_lots extends RepresentableBaseModel {
 		$vb_errors = false;
 		while($qr_res->nextRow()) {
 			if ($t_object->load($qr_res->get('object_id'))) {
-				$t_object->setMode(ACCESS_WRITE);
 				$t_object->set('lot_id', null);
 				$t_object->update();
 				

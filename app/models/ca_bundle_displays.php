@@ -2521,8 +2521,9 @@ if (!$pb_omit_editing_info) {
 							'relativeToContainer' => $rtc, 
 							'filters'=> $options['filters'] ?? null, 
 							'delimiter' => $options['delimiter'] ?? "; ", 
-							'policy' => $va_settings['policy'] ?? null
-						]		// passed for history tracking current value
+							'policy' => $va_settings['policy'] ?? null,	// passed for history tracking current value
+							'returnDeleted' => true
+						]		
 					);
 				}
 			}

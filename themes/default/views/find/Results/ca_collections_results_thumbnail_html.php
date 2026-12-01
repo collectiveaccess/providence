@@ -48,7 +48,7 @@ $result_desc			= $this->getVar('result_desc');
 			if (!$col) { 
 				print "<tr>";
 			}
-			$caption = $caption_template ? $result->getWithTemplate($caption_template) : caEditorLink($this->request, $result->get('idno'), '', 'ca_collections', $collection_id);
+			$caption = (!$result->get('deleted') && $caption_template) ? $result->getWithTemplate($caption_template) : caEditorLink($this->request, $result->get('idno'), '', 'ca_collections', $collection_id);
 			
 			
 			# --- get the height of the image so can calculate padding needed to center vertically
@@ -79,7 +79,7 @@ $result_desc			= $this->getVar('result_desc');
 <?php
 	}
 ?>			
-					<?= $caption; ?>
+					<?= $caption.caGetDeletedDisplayText($result); ?>
 				</div>
 			</td>
 <?php

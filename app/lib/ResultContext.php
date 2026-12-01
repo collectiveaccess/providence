@@ -762,6 +762,7 @@ class ResultContext {
 			$o_config = Configuration::load();
 			$deleted_display_mode = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results"); 
 		}
+		if(!$deleted_display_mode) { $deleted_display_mode = 'hide'; }
 		return $this->setContextValue('deleted_display_mode', $deleted_display_mode);
 	}
 	# ------------------------------------------------------------------
@@ -774,10 +775,10 @@ class ResultContext {
 		if (!($deleted_display_mode = $this->opo_request->getParameter('deleted', pString, ['forcePurify' => true]))) {
 			if ($context = $this->getContext()) {
 				$o_config = Configuration::load();
-				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'showonly', 'hide']) ? ($context['deleted_display_mode'] ?? false) : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "hide"));
+				return (in_array(strtolower($context['deleted_display_mode'] ?? 'hide'), ['show', 'showonly', 'hide']) ? ($context['deleted_display_mode'] ?? 'hide') : (($vs_deleted_display_mode_default = $o_config->get($this->ops_table_name."_deleted_display_mode_in_results")) ? $vs_deleted_display_mode_default : "hide"));
 			}
 		} else {
-			$this->setContextValue('deleted_display_mode', $deleted_display_mode);
+			$this->setCurrentDeletedDisplayMode($deleted_display_mode);
 			return $deleted_display_mode;
 		}
 		return null;

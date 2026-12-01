@@ -1582,10 +1582,6 @@ function caEditorInspector($view, $options=null) {
 				FooterManager::add($set_access_for_related_tables_view->render("set_access_for_related_html.php"));
 				TooltipManager::add("#inspectorSetAccessForRelated", _t('Set Access For Related'));
 			}
-			
-			if($view->request->user->canDoAction('can_undelete') && $t_item->hasField('deleted') && (bool)$t_item->get('deleted')) {
-				$tools[] = "<div id='inspectorUndeleteRecord' class='inspectorActionButton'><div id='inspectorUndeleteRecordButton'><a href='#' return false;'>".caNavIcon(__CA_NAV_ICON_DELETED_RECORD__, '20px', ['title' => _t('Undelete record')])."</a></div></div>\n";	
-			}
 
 			$creation = $t_item->getCreationTimestamp();
 			$last_change = $t_item->getLastChangeTimestamp();
@@ -6769,6 +6765,10 @@ function caNormalizeBundleLabel(?string $label, ?array $options=null) : ?string 
  */
 function caEditorFormControls(View $view, string $form_id, ?array $options=null) : ?string {
 	$subject = $view->getVar('t_subject');
+	
+	if($subject->hasField('deleted') && (bool)$subject->get('deleted')) {
+		return '';
+	}
 	if($subject->readOnly()) { return ''; }
 	$table = $subject->tableName();
 	$pk = caGetOption('id', $options, $subject ? $subject->primaryKey() : null);
@@ -6798,3 +6798,11 @@ function caEditorFormControls(View $view, string $form_id, ?array $options=null)
 	return $buf;
 }
 # ------------------------------------------------------------------
+/**
+ *
+ */
+function caGetDeletedDisplayText(SearchResult|BaseModel $result) {
+	return ((bool)$result->get('deleted') ? ' ('._t('DELETED').')' : '');
+}
+# ------------------------------------------------------------------
+

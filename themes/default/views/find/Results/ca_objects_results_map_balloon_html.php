@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2020 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,25 +25,23 @@
  *
  * ----------------------------------------------------------------------
  */
- 
-$va_ids 				= $this->getVar('ids');		// this is a search result row
-$va_access_values 		= $this->getVar('access_values');
+$ids 				= $this->getVar('ids');		// this is a search result row
+$access_values 		= $this->getVar('access_values');
 
-foreach($va_ids as $vn_id) {
-	$t_object = new ca_objects($vn_id);
+foreach($ids as $id) {
+	$t_object = new ca_objects($id);
 ?>
 <div id="mapBalloon">
 <?php
-	$va_rep = $t_object->getPrimaryRepresentation(array('thumbnail'), null,  array('checkAccess' => $va_access_values));
-	if($vs_media_tag = $va_rep['tags']['thumbnail']){
-		print caNavLink($this->request, $vs_media_tag, '', 'editor/objects', 'ObjectEditor', 'Edit', array('object_id' => $t_object->get("ca_objects.object_id")));
+	$rep = $t_object->getPrimaryRepresentation(array('thumbnail'), null,  array('checkAccess' => $access_values));
+	if($media_tag = $rep['tags']['thumbnail']){
+		print caNavLink($this->request, $media_tag, '', 'editor/objects', 'ObjectEditor', 'Edit', array('object_id' => $t_object->get("ca_objects.object_id")));
 	}
 ?>
 	<div id="mapBalloonText">
-	<?= caNavLink($this->request, '<b>'.$t_object->get("ca_objects.idno").'</b>: '.$t_object->get("ca_objects.preferred_labels"), '', 'editor/objects', 'ObjectEditor', 'Edit', array('object_id' => $t_object->get("ca_objects.object_id"))); ?>
+	<?= caNavLink($this->request, '<b>'.$t_object->get("ca_objects.idno").'</b>: '.$t_object->get("ca_objects.preferred_labels").caGetDeletedDisplayText($t_object), '', 'editor/objects', 'ObjectEditor', 'Edit', array('object_id' => $t_object->get("ca_objects.object_id"))); ?>
 	</div><!-- end mapBalloonText -->
 </div><!-- end mapBallon -->
 <br/>
 <?php
 }
-?>

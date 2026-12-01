@@ -8186,6 +8186,7 @@ $pa_options["display_form_field_tips"] = true;
 	 *		start = Zero-based index to begin returned items at. [Default is 0]
  	 *		limit = Maximum number of items to return. [Default is null; no limit]
  	 *		dontFilterByACL = do not filter results using item-level access control, if when enabled. [Default is false]
+ 	 *		returnDeleted = Return deleted records. [Default is false]
 	 * @return SearchResult A search result of for the specified table
 	 */
 	public function makeSearchResult($pm_rel_table_name_or_num, $pa_ids, $pa_options=null) {
@@ -8229,6 +8230,10 @@ $pa_options["display_form_field_tips"] = true;
 		/** @var BaseSearchResult $o_res */
 		$o_res = new $vs_search_result_class($t_instance->tableName());	// we pass the table name here so generic multi-table search classes such as InterstitialSearch know what table they're operating over
 		$o_res->init($o_data, [], $pa_options);
+		
+		if(caGetOption('returnDeleted', $pa_options, false)) {
+			$o_res->setOption('returnDeleted', true);
+		}
 
 		if(caGetOption('returnIndex', $pa_options, false)) {
 			return ['result' => $o_res, 'index' => $va_ids];

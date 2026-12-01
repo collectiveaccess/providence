@@ -3585,17 +3585,17 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 	 * Delete record represented by this object. Uses the Datamodel object
 	 * to generate possible dependencies and relationships.
 	 *
-	 * @param bool $pb_delete_related delete stuff related to the record? pass non-zero value if you want to.
+	 * @param bool $pb_delete_related delete records dependent on the record? pass non-zero value if you want to.
 	 * @param array $pa_options Options for delete process. Options are:
 	 *		hard = if true records which can support "soft" delete are really deleted rather than simply being marked as deleted
 	 *		queueIndexing =
 	 *		dontLogChange = don't log change in change log. [Default is false]
 	 * @param array $pa_fields instead of deleting the record represented by this object instance you can
-	 * pass an array of field => value assignments which is used in a SQL-DELETE-WHERE clause.
+	 * 		pass an array of field => value assignments which is used in a SQL-DELETE-WHERE clause.
 	 * @param array $pa_table_list this is your possibility to pass an array of table name => true assignments
-	 * to specify which tables to omit when deleting related stuff
+	 * 		to specify which tables to omit when deleting related stuff
 	 */
-	public function delete ($pb_delete_related=false, $pa_options=null, $pa_fields=null, $pa_table_list=null) {
+	public function delete($pb_delete_related=false, $pa_options=null, $pa_fields=null, $pa_table_list=null) {
 		if(!is_array($pa_options)) { $pa_options = array(); }
 		
 		if($this->readOnly()) { 
@@ -3709,10 +3709,9 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 			$o_indexer->startRowUnIndexing($this->tableNum(), $vn_id); // records dependencies but does not actually delete indexing
 		}
 
-		# --- Check ->many and many<->many relations
+		# --- Check one->many  relations
 		$va_one_to_many_relations = Datamodel::getOneToManyRelations($this->tableName());
-
-
+		
 		#
 		# Note: cascading delete code is very slow when used
 		# on a record with a large number of related records as

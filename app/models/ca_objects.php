@@ -684,6 +684,29 @@ class ca_objects extends RepresentableBaseModel implements IBundleProvider {
 		return parent::set($pm_fields, null, $pa_options);
 	}
 	# ------------------------------------------------------
+	/**
+	 * Override get() to check that lot_id is not pointing to deleted row
+	 *
+	 * @param mixed $field
+	 * @param array $options 
+	 *	
+	 * @return mixed 
+	 */
+	public function get($field, $options=null) {
+		if (in_array($field, ['ca_objects.lot_id', 'lot_id'])) {
+			if($lot_id = parent::get($field, $options)) {
+				if(ca_object_lots::find(['lot_id' => $lot_id, 'deleted' => 0], ['returnAs' => 'firstId'])) {
+					return $lot_id;
+				}
+			}
+			return null;	// return null when lot is deleted
+		}
+		return parent::get($field, $options);
+	}
+	# ------------------------------------------------------
+	/**
+	 *
+	 */
 	public function delete($pb_delete_related=false, $pa_options=null, $pa_fields=null, $pa_table_list=null){
 		// nuke related representations
 		$va_representations = $this->getRepresentations();
