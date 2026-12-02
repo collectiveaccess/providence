@@ -1176,7 +1176,7 @@ class SearchEngine extends SearchBase {
 		
 		$vs_delete_sql = '';
 		if ($t_instance->hasField('deleted')) {
-		//	$vs_delete_sql = ' AND (deleted = 0)';
+			$vs_delete_sql = ' AND (deleted = 0)';
 		}
 
 		$o_db = new Db();
