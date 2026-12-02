@@ -124,7 +124,7 @@ class BaseLookupController extends ActionController {
 				// Get type_ids
 				$ids = [];
 				if (sizeof($restrict_to_types)) {
-					$ids = caMakeTypeIDList($this->ops_table_name, $restrict_to_types, ['dontIncludeSubtypesInTypeRestriction' => false]);
+					$ids = caMakeTypeIDList($this->ops_table_name, $restrict_to_types, ['dontIncludeSubtypesInTypeRestriction' => $no_subtypes]);
 					
 					if (sizeof($ids) > 0) {
 						$t_list = new ca_lists();

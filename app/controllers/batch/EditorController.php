@@ -303,7 +303,7 @@ class EditorController extends ActionController {
 		if (!isset($options['ui']) || !$options['ui']) {
 			$editors_by_type = $this->request->user->getPreference("batch_".$t_subject->tableName()."_editor_ui");
 			$table_num = $t_subject->tableNum();
-			$types_in_set = array_keys($t_set->getTypesForItems());
+			$types_in_set = array_keys($rs->getTypesForItems());
 			
 			if(is_array($editors_by_type)) { 
 				$ui_id = $editors_by_type[$t_subject->getTypeID()] ?? $editors_by_type['__all__'] ?? null;

@@ -171,7 +171,8 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 		}
 
 		$hook = caGetOption('hook', $options, null, ['forceLowercase' => true]);
-		$use = caGetOption('use', $options, null, ['forceLowercase' => true]);
+		$use = caGetOption('use', $options, null);
+		if(!is_null($use)) { $use = strtolower($use); }
 		if($this->used_for["{$id}::{$use}"] ?? false) { return null; }	// already ran
 		$this->used_for["{$id}::{$use}"] = true;
 		
