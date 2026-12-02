@@ -781,8 +781,38 @@ class BaseEditorController extends ActionController {
 		$t_subject->set('deleted', 0);
 		$t_subject->readOnly(false);
 		if($t_subject->update()) {
+			$child_count = $child_update_failures = 0;
+			$qr = $t_subject->getHierarchyChildrenAsQuery($t_subject->getPrimaryKey(), ['returnDeleted' => true]);
+			if($qr && ($qr->numRows() > 0)) {
+				$ids = $qr->getAllFieldValues($t_subject->primaryKey());
+				if($qr_deleted = caMakeSearchResult($subject_table, $ids)) {
+					while($qr_deleted->nextHit()) {
+						$t_child = $qr_deleted->getInstance();
+						$t_child->set('deleted', 0);
+						
+						if($t_child->update()) {
+							$child_count++;
+						} else {
+							$child_update_failures++;
+						}
+					}	
+				}
+			}
 			$this->notification->clearNotifications();
-			$this->notification->addNotification(_t("%1 is no longer deleted", caUcFirstUTF8Safe($type_name)), __NOTIFICATION_TYPE_INFO__);
+			
+			if($child_count > 0) {
+				$this->notification->addNotification(
+					($child_count == 1) ? 
+						_t("%1 is no longer deleted; also restored %2 child record", caUcFirstUTF8Safe($type_name), $child_count)
+						:
+						_t("%1 is no longer deleted; also restored %2 child records", caUcFirstUTF8Safe($type_name), $child_count)
+					, __NOTIFICATION_TYPE_INFO__);
+				if($child_update_failures > 0) {
+					$this->notification->addNotification(_t("%1 child records could not be restored", $child_update_failures), __NOTIFICATION_TYPE_ERROR__);
+				} 
+			} else {
+				$this->notification->addNotification(_t("%1 is no longer deleted", caUcFirstUTF8Safe($type_name)), __NOTIFICATION_TYPE_INFO__);
+			}
 		} else {
 			$this->notification->addNotification(_t("Could not restore %1: %2", caUcFirstUTF8Safe($type_name), join('; ', $t_subject->getErrors())), __NOTIFICATION_TYPE_ERROR__);
 		}
