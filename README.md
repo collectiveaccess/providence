@@ -13,7 +13,7 @@ CollectiveAccess is freely available under the open source GNU Public License ve
 This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.6. It cannot be run with PHP versions prior to 8.4. 
 
 ### What's New in 2.1
-ollectiveAccess version 2.1 offers a wide range of new and improved features and functionality, including: 
+CollectiveAccess version 2.1 offers a wide range of new and improved features and functionality, including: 
 
 * "Exit" functionality to export all system data and media as a set of self-documenting XML files and associated media files.
 * Ability for privileged users to revert deletion of records.
