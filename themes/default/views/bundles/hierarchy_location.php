@@ -29,6 +29,7 @@ AssetLoadManager::register('hierBrowser');
 AssetLoadManager::register('tabUI');
 
 $t_subject 		= $this->getVar('t_subject');
+if($t_subject->get('deleted')) { return ''; }
 $subject_label	= $t_subject->getLabelForDisplay();
 $subject_table 	= $t_subject->tableName();
 

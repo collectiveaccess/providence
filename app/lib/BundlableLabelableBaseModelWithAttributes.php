@@ -4164,6 +4164,11 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 	    global $g_ui_locale_id;
 	    $table = $this->tableName();
 	    
+	    if((bool)$this->get('deleted')) { 
+	    	$this->postError(799, _t('Cannot edit a deleted record.'), "BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()");				
+			return false;
+	    }
+	    
 	    $vn_new_label_locale_id = null;
 										
 		$vb_we_set_transaction = false;
@@ -4178,7 +4183,6 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 		} else {
 			if ($vb_dryrun) {
 				$this->postError(799, _t('Cannot do dry run save when in transaction. Try again without setting a transaction.'), "BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()");				
-				
 				return false;
 			}
 		}

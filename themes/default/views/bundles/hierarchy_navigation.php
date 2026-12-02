@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2025 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -28,9 +28,10 @@
 AssetLoadManager::register('hierBrowser');
 AssetLoadManager::register('tabUI');
 
-$t_subject 			= $this->getVar('t_subject');
+$t_subject 		= $this->getVar('t_subject');
+if($t_subject->get('deleted')) { return ''; }
 $ancestors 		= $this->getVar('ancestors');
-$id 				= $this->getVar('id');
+$id 			= $this->getVar('id');
 $id_prefix 		= $this->getVar('placement_code').$this->getVar('id_prefix');
 $lookup_urls 	= caJSONLookupServiceUrl($this->request, $t_subject->tableName(), array('noInline' => 1));
 $items_in_hier 	= $t_subject->getHierarchySize();
@@ -178,3 +179,4 @@ if ($id > 0) {
 </script>
 <?php
 }
+
