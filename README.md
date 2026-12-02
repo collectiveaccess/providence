@@ -22,6 +22,8 @@ ollectiveAccess version 2.1 offers a wide range of new and improved features and
 * Support for multifactor authentication when using standalone logins (Eg. without a single-sign-on system).
 * Modular system for transcription of audio and video files, supporting local transcription and transcription via commercial service providers.
 * Expanded batch editing capabilities.
+* Improved support for logical expressions in display templates, imports and reports.
+* Support for restriction of delete privileges by record type.
 
 * ... and many many bug fixes and improvements ...
 
