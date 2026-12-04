@@ -120,7 +120,7 @@ class BaseModelWithAttributes extends BaseModel implements ITakesAttributes {
 			return false;
 		}
 		if (($min > 0) && ($count < $min)) { 
-			if($post_errors) { $this->postError(1992, ($min == 1) ? _t('A value is required') : _t('At least %1 values are required but only %2 are set', $min, $count), 'BaseModelWithAttributes->checkAttributeRepeatCounts()', $error_source); }
+			if($post_errors) { $this->postError(1992, ($min == 1) ? _t('A value is required for %1', $element_code_or_id) : _t('At least %1 values are required for %3 but only %2 are set', $min, $count, $element_code_or_id), 'BaseModelWithAttributes->checkAttributeRepeatCounts()', $error_source); }
 			return false;
 		}
 		return true;
