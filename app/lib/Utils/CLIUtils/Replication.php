@@ -227,7 +227,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function create_records_for_consortium_sourceShortHelp() {
-		return _t("Force replication of last change to specific record");
+		return _t("Create records for consortium source.");
 	}
 	# -------------------------------------------------------
 	/**
@@ -425,7 +425,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function align_guids_for_consortium_sourceShortHelp() {
-		return _t("Force replication of last change to specific record");
+		return _t("Align guids for consortium source");
 	}
 	# -------------------------------------------------------
 	/**
@@ -559,7 +559,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function sync_public_for_sourceShortHelp() {
-		return _t("Force replication of last change to specific record");
+		return _t("Sync public for source");
 	}
 	# -------------------------------------------------------
 	/**
@@ -618,7 +618,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function add_set_items_to_sets_in_logShortHelp() {
-		return _t("Add missing change log subject records for set items");
+		return _t("Add set items to sets");
 	}
 	# -------------------------------------------------------
 	/**
@@ -672,7 +672,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function copy_data_for_public_for_sourceShortHelp() {
-		return _t("Force replication of last change to specific record");
+		return _t("Copy data for public for source");
 	}
 	# -------------------------------------------------------
 	/**
