@@ -618,7 +618,7 @@ trait CLIUtilsReplication {
 	 *
 	 */
 	public static function add_set_items_to_sets_in_logShortHelp() {
-		return _t("Add set items to sets");
+		return _t("Add missing change log subject records for set items");
 	}
 	# -------------------------------------------------------
 	/**
