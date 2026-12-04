@@ -1827,9 +1827,10 @@ class Installer {
 			$code = $placement["code"];
 			$bundle = (string)$placement['bundle'];
 
+			$tbundle = preg_replace("!\.related$!i", "", $bundle);
 			$settings = $this->_processSettings(null, $placement['settings'], [
 				'source' => "Display:{$display_code}:Placement {$code}",
-				'leftTable' => \Datamodel::tableExists($bundle) ? $bundle : null,
+				'leftTable' => \Datamodel::tableExists($tbundle) ? $tbundle : null,
 				'rightTable' => $table, 
 			]);
 			$t_display->addPlacement($bundle, $settings, $i, ['additional_settings' => $available_bundles[$bundle]['settings']]);
@@ -1849,7 +1850,6 @@ class Installer {
 	 *
 	 */
 	public function processSearchForms() {
-		
 		$forms = $this->parsed_data['searchForms'];
 
 		if(sizeof($forms) == 0) { return true; }
