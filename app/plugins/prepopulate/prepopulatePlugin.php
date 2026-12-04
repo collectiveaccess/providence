@@ -151,6 +151,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 	 */
 	public function prepopulateFields(&$params, $options=null) {
 		global $g_ui_locale_id;
+		$locale_id = $g_ui_locale_id ?? (defined('__CA_DEFAULT_LOCALE__') ? ca_locales::codeToID(__CA_DEFAULT_LOCALE__) : 1);
 		if(!($t_instance = caGetOption('instance', $params, null))) { 
 			$this->log->logDebug("[prepopulateFields()] aborting because no instance was passed");
 			return false; 
@@ -574,7 +575,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 						}
 						$attr = [
 							$va_parts[1] => $vs_value,
-							'locale_id' => $g_ui_locale_id
+							'locale_id' => $locale_id
 						];
 						switch($vs_mode) {
 							case 'overwrite': // always replace first value we find
@@ -681,7 +682,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 						case 0: // if no container value exists, always add it (ignoring mode)
 							$t_instance->addAttribute(array(
 								$va_parts[2] => $vs_value,
-								'locale_id' => $g_ui_locale_id
+								'locale_id' => $locale_id
 							), $va_parts[1]);
 							break;
 						default:
@@ -694,15 +695,15 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 					if (!($t_label = Datamodel::getInstanceByTableName($t_instance->getLabelTableName(), true))) { continue; }
 					if(!$t_label->hasField($va_parts[2])) { continue; }
 
-					$c = $t_instance->getLabelCount($vb_preferred, $g_ui_locale_id, ['omitBlanks' => true]);
+					$c = $t_instance->getLabelCount($vb_preferred, $locale_id, ['omitBlanks' => true]);
 					switch($c) {
 						case 0: // if no value exists, always add it (ignoring mode)
 							if($force_values) {
-								$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $g_ui_locale_id];
+								$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $locale_id];
 							} else {
 								$t_instance->replaceLabel(array(	// use replaceLabel() in case a blank label exists
 									$va_parts[2] => $vs_value,
-								), $g_ui_locale_id, null, $vb_preferred);
+								), $locale_id, null, $vb_preferred);
 							}
 							break;
 						case 1:
@@ -737,15 +738,15 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 										if($vb_update) {
 											unset($va_label['source_info']);
 											$t_instance->editLabel(
-												$va_label['label_id'], $va_label, $g_ui_locale_id, null, $vb_preferred
+												$va_label['label_id'], $va_label, $locale_id, null, $vb_preferred
 											);
 										}
 									} elseif($force_values) {
-										$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $g_ui_locale_id];
+										$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $locale_id];
 									} elseif (($vs_mode !== 'overwriteifset') || (strlen($vs_value) > 0)) {
 										$t_instance->addLabel(array(
 											$va_parts[2] => $vs_value,
-										), $g_ui_locale_id, null, $vb_preferred);
+										), $locale_id, null, $vb_preferred);
 									}
 									break;
 								default:
