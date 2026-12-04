@@ -232,6 +232,13 @@ class Replicator {
 	/**
 	 *
 	 */
+	protected function getReplicationTargets(?array $options=null) {
+		return $this->opo_replication_conf->get('targets');
+	}
+	# --------------------------------------------------------------------------------------------------------------
+	/**
+	 *
+	 */
 	private function getConfigAsServiceClients(array $config) {
 		$return = [];
 		foreach($config as $key => $conf) {
@@ -326,7 +333,7 @@ class Replicator {
 	 * 
 	 */
 	public function setErrorForSourceOnSyncList(string $source_key, ?string $target_key, array $error, ?bool $is_fatal=false) : ?bool {
-		$this->setSyncList($sync_list);
+		$sync_list = $this->getSyncList();
 		if(!isset($sync_list['sources'][$source_key][$target_key])) { return null;  }
 		if($is_fatal) {
 			$sync_list['sources'][$source_key][$target_key]['end'] = time();
@@ -408,7 +415,7 @@ class Replicator {
 		
 		$process_count = caGetOption('processes', $options, 2);
 		$sources = $this->getSourcesToReplicate($options);
-		
+		$targets = $this->getReplicationTargets($options);
 		$quiet = caGetOption('quiet', $options, false);;
 		$skip_email = caGetOption('skipEmail', $options, false);
 		
@@ -437,73 +444,80 @@ class Replicator {
 		$mprogress->start();
 		
 		$spin_index = 0;
-		while(sizeof($source_codes) || sizeof(array_filter($procs, function($p) { return (isset($p['process']) && $p['process']); } ))) {
-			foreach($procs as $pc => $proc) {
-				if(!($proc['process'] ?? null) || !$proc['process']->isRunning()) {
-					if($proc['process'] ?? null) {
-						$output = $proc['process']->getOutput();
-						$error = $proc['process']->getErrorOutput();
-						$s = $proc['name'];
-						$progress_bars[$pc]->setMessage('['._t('Finished').']');
-						$progress_bars[$pc]->start();
-						$progress_bars[$pc]->finish();
-					}
-					$spin_index = $procs[$pc]['spin_index'] ?? 0;
-					unset($procs[$pc]);
-					$procs[$pc]['spin_index'] = $spin_index;
-					
-					if($progress_bars[$pc]) { $progress_bars[$pc]->finish(); }
-					
-					if($s = array_shift($source_codes)) {
-						$csections[$pc]->clear();
-						$progress_bars[$pc] = new ProgressBar($csections[$pc]);
-						$progress_bars[$pc]->setFormat('replicationMonitor');
-						$mprogress->advance();
-						if(!($procs[$pc]['process'] = $cli->execute(__CA_BASE_DIR__.'/support/bin/caUtils', ['replicate-data', "--source={$s}", "--quiet", "--multiple=1", "--hostname=public.malhm.org"], ['background' => true, 'enableOutput' => true]))) {
-							$progress_bars[$pc]->setMessage(_t('[ERROR] Could not start process for %1', $s));
-							$progress_bars[$pc]->start();
-							sleep(10);
-							unset($procs[$pc]);
+		foreach($targets as $target_code => $target_info) {
+			if(!($target_info['url'] ?? null)) { continue; }
+			$target_url = parse_url($target_info['url']);
+			$target_host = $target_url['host'] ?? null;
+			if(!$target_host) { continue; }
+			
+			while(sizeof($source_codes) || sizeof(array_filter($procs, function($p) { return (isset($p['process']) && $p['process']); } ))) {
+				foreach($procs as $pc => $proc) {
+					if(!($proc['process'] ?? null) || !$proc['process']->isRunning()) {
+						if($proc['process'] ?? null) {
+							$output = $proc['process']->getOutput();
+							$error = $proc['process']->getErrorOutput();
+							$s = $proc['name'];
 							$progress_bars[$pc]->setMessage('['._t('Finished').']');
 							$progress_bars[$pc]->start();
 							$progress_bars[$pc]->finish();
-						} else {
-							$procs[$pc]['name'] = $s;
-							
-							$d = $s;
-							if($sinfo = $sources[$s] ?? null) {
-								$host = parse_url($sinfo['url'], PHP_URL_HOST);
-								if(is_array($g_systems)) {
-									$d = $g_systems[$host]['app_name_display'] ?? $s;
-								} elseif(defined('__CA_APP_DISPLAY_NAME__')) {
-									$d = __CA_APP_DISPLAY_NAME__;
-								}
-							}
-							
-							$procs[$pc]['displayname'] = $d;
-							if(!isset($procs[$pc]['spin_index'])) { $procs[$pc]['spin_index'] = 0; }
-							$spin_index = $procs[$pc]['spin_index'];
-							$spin = self::_spinner($pc + $spin_index);
-							$procs[$pc]['spin_index']++;
-							
-							$progress_bars[$pc]->setMessage("[{$spin}] [{$d}] "._t("Looking for updates"));
-							$progress_bars[$pc]->start();
 						}
-					}
-				} else {
-					$targets = $this->getSyncInformation($procs[$pc]['name']);
-					foreach($targets as $target => $sinfo) {
-						if($m = ($sinfo['status'] ?? null)) {
-							$spin_index = $procs[$pc]['spin_index'];
-							$procs[$pc]['spin_index']++;
-							$spin = self::_spinner($pc + $spin_index);
-							$progress_bars[$pc]->setMessage("[{$spin}] [".$procs[$pc]['displayname']."] {$m}");
-							$progress_bars[$pc]->start();
+						$spin_index = $procs[$pc]['spin_index'] ?? 0;
+						unset($procs[$pc]);
+						$procs[$pc]['spin_index'] = $spin_index;
+						
+						if($progress_bars[$pc]) { $progress_bars[$pc]->finish(); }
+						
+						if($s = array_shift($source_codes)) {
+							$csections[$pc]->clear();
+							$progress_bars[$pc] = new ProgressBar($csections[$pc]);
+							$progress_bars[$pc]->setFormat('replicationMonitor');
+							$mprogress->advance();
+							if(!($procs[$pc]['process'] = $cli->execute(__CA_BASE_DIR__.'/support/bin/caUtils', ['replicate-data', "--source={$s}", "--quiet", "--multiple=1", "--hostname={$target_host}"], ['background' => true, 'enableOutput' => true]))) {
+								$progress_bars[$pc]->setMessage(_t('[ERROR] Could not start process for %1', $s));
+								$progress_bars[$pc]->start();
+								sleep(10);
+								unset($procs[$pc]);
+								$progress_bars[$pc]->setMessage('['._t('Finished').']');
+								$progress_bars[$pc]->start();
+								$progress_bars[$pc]->finish();
+							} else {
+								$procs[$pc]['name'] = $s;
+								
+								$d = $s;
+								if($sinfo = $sources[$s] ?? null) {
+									$host = parse_url($sinfo['url'], PHP_URL_HOST);
+									if(is_array($g_systems)) {
+										$d = $g_systems[$host]['app_name_display'] ?? $s;
+									} elseif(defined('__CA_APP_DISPLAY_NAME__')) {
+										$d = __CA_APP_DISPLAY_NAME__;
+									}
+								}
+								
+								$procs[$pc]['displayname'] = $d;
+								if(!isset($procs[$pc]['spin_index'])) { $procs[$pc]['spin_index'] = 0; }
+								$spin_index = $procs[$pc]['spin_index'];
+								$spin = self::_spinner($pc + $spin_index);
+								$procs[$pc]['spin_index']++;
+								
+								$progress_bars[$pc]->setMessage("[{$spin}] [{$d}] "._t("Looking for updates"));
+								$progress_bars[$pc]->start();
+							}
+						}
+					} else {
+						$targets = $this->getSyncInformation($procs[$pc]['name']);
+						foreach($targets as $target => $sinfo) {
+							if($m = ($sinfo['status'] ?? null)) {
+								$spin_index = $procs[$pc]['spin_index'];
+								$procs[$pc]['spin_index']++;
+								$spin = self::_spinner($pc + $spin_index);
+								$progress_bars[$pc]->setMessage("[{$spin}] [".$procs[$pc]['displayname']."] {$m}");
+								$progress_bars[$pc]->start();
+							}
 						}
 					}
 				}
+				sleep(1);
 			}
-			sleep(1);
 		}
 		$mprogress->finish();
 		
@@ -1609,7 +1623,7 @@ class Replicator {
 			$this->log(_t("[%1] There are %2 public records for source.", $source, sizeof($guids)), PriorityLog::INFO);
 			
 			$targets = $this->getTargetsAsServiceClients();
-			
+
 			foreach($targets as $o_target) {
 				$i = 0;
 				$guids_to_sync = [];

@@ -6988,8 +6988,15 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 				$subject_tablename = $t->tableName();
 			}
 		}
+		
+		if(is_array($map = $this->getAppConfig()->getAssoc('change_logging_map'))) {
+			if(is_array($map[$subject_tablename] ?? null)) {
+				$subject_config = array_merge($subject_config, $map[$subject_tablename]);
+			}
+		}
+		
 		if (is_array($subject_config)) {
-				if(is_array($subject_config['FOREIGN_KEYS']) && $subject_tablename) {
+				if(is_array($subject_config['FOREIGN_KEYS']) && $subject_tablename && Datamodel::tableExists($subject_tablename)) {
 					foreach($subject_config['FOREIGN_KEYS'] as $field) {
 						$relationships = Datamodel::getManyToOneRelations($subject_tablename, $field);
 						if ($relationships['one_table']) {
@@ -7023,9 +7030,10 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 					}
 					
 					foreach($subject_config['RELATED_TABLES'] as $dest_table => $path_to_dest) {
-
 						if(!($t_dest = Datamodel::getInstance($dest_table))) { continue; }
-
+						foreach($path_to_dest as $pd) {
+							if(!Datamodel::tableExists($pd)) { continue(2); }
+						}
 						$dest_table_num = $t_dest->tableNum();
 						$dest_primary_key = $t_dest->primaryKey();
 
