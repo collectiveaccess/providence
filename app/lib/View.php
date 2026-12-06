@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2007-2024 Whirl-i-Gig
+ * Copyright 2007-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -188,6 +188,7 @@ class View extends BaseObject {
 	 *
 	 */
 	public function compile($ps_filepath, $pb_force_recompile=false, $pa_options=null) {
+		global $g_ui_locale;
 		if (!$pb_force_recompile && ($vs_compiled_path = $this->isCompiled($ps_filepath))) { 
 			$va_tags = json_decode(file_get_contents($vs_compiled_path), true);
 			if (is_array($va_tags)) { return $va_tags; }
@@ -197,7 +198,7 @@ class View extends BaseObject {
 		
 		$vs_buf = $this->_render($ps_filepath);
 		
-		$vs_compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($ps_filepath);
+		$vs_compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($ps_filepath.$g_ui_locale);
 		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $vs_buf, $va_matches);
 		
 		$va_tags = $va_matches[1];
