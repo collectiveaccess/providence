@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -36,18 +36,18 @@ class MemoryCache {
 	# ------------------------------------------------
 	/**
 	 * Fetches an entry from the cache.
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return mixed The cached data or FALSE, if no cache entry exists for the given key.
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function fetch($ps_key, $ps_namespace='default') {
-		if(!$ps_namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
+	public static function fetch($key, $namespace='default') {
+		if(!$namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
 
-		if(!strlen($ps_key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
+		if(!strlen($key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
 
-		if(isset(self::$opa_caches[$ps_namespace][$ps_key])) {
-			return self::$opa_caches[$ps_namespace][$ps_key];
+		if(isset(self::$opa_caches[$namespace][$key])) {
+			return self::$opa_caches[$namespace][$key];
 		} else {
 			return null;
 		}
@@ -55,51 +55,51 @@ class MemoryCache {
 	# ------------------------------------------------
 	/**
 	 * Puts data into the cache. Overwrites existing items!
-	 * @param string $ps_key
-	 * @param mixed $pm_data
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param mixed $data
+	 * @param string $namespace
 	 * @return bool success state
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function save($ps_key, $pm_data, $ps_namespace='default') {
-		if(!$ps_namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
+	public static function save($key, $data, $namespace='default') {
+		if(!$namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
 
-		if(!strlen($ps_key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
+		if(!strlen($key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
 
-		self::$opa_caches[$ps_namespace][$ps_key] = $pm_data;
+		self::$opa_caches[$namespace][$key] = $data;
 		return true;
 	}
 	# ------------------------------------------------
 	/**
 	 * Test if an entry exists in the cache.
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function contains($ps_key, $ps_namespace='default') {
-		if(!$ps_namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
+	public static function contains($key, $namespace='default') {
+		if(!$namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
 
-		if(!strlen($ps_key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
+		if(!strlen($key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
 
-		return (isset(self::$opa_caches[$ps_namespace]) && array_key_exists($ps_key, self::$opa_caches[$ps_namespace]));
+		return (isset(self::$opa_caches[$namespace]) && array_key_exists($key, self::$opa_caches[$namespace]));
 	}
 	# ------------------------------------------------
 	/**
 	 * Remove a given key from cache
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool success state
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function delete($ps_key, $ps_namespace='default') {
-		if(!$ps_namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
-		if(!strlen($ps_key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
+	public static function delete($key, $namespace='default') {
+		if(!$namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
+		if(!strlen($key)) { throw new MemoryCacheInvalidParameterException('Key cannot be empty'); }
 
-		if(!isset(self::$opa_caches[$ps_namespace])) { return false; }
+		if(!isset(self::$opa_caches[$namespace])) { return false; }
 
-		if(array_key_exists($ps_key, self::$opa_caches[$ps_namespace])) {
-			unset(self::$opa_caches[$ps_namespace][$ps_key]);
+		if(array_key_exists($key, self::$opa_caches[$namespace])) {
+			unset(self::$opa_caches[$namespace][$key]);
 			return true;
 		} else {
 			return false;
@@ -108,15 +108,15 @@ class MemoryCache {
 	# ------------------------------------------------
 	/**
 	 * Get number of items for a given namespace. Compared to other cache operations this is very slow so use with caution!
-	 * @param string $ps_namespace
+	 * @param string $namespace
 	 * @return int
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function itemCountForNamespace($ps_namespace='default') {
-		if(!$ps_namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
+	public static function itemCountForNamespace($namespace='default') {
+		if(!$namespace) { throw new MemoryCacheInvalidParameterException('Namespace cannot be empty'); }
 
-		if(is_array(self::$opa_caches[$ps_namespace] ?? null)) {
-			return sizeof(self::$opa_caches[$ps_namespace]);
+		if(is_array(self::$opa_caches[$namespace] ?? null)) {
+			return sizeof(self::$opa_caches[$namespace]);
 		} else {
 			return 0;
 		}
@@ -124,15 +124,15 @@ class MemoryCache {
 	# ------------------------------------------------
 	/**
 	 * Flush cache
-	 * @param string|null $ps_namespace Optional namespace definition. If given, only this namespace is wiped.
+	 * @param string|null $namespace Optional namespace definition. If given, only this namespace is wiped.
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function flush($ps_namespace=null) {
-		if(!$ps_namespace) {
+	public static function flush($namespace=null) {
+		if(!$namespace) {
 			self::$opa_caches = array();
 		} else {
-			if(!is_string($ps_namespace)) { throw new MemoryCacheInvalidParameterException('Namespace has to be a string'); }
-			self::$opa_caches[$ps_namespace] = array();
+			if(!is_string($namespace)) { throw new MemoryCacheInvalidParameterException('Namespace has to be a string'); }
+			self::$opa_caches[$namespace] = array();
 		}
 	}
 	# ------------------------------------------------
