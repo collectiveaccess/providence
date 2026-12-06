@@ -1251,23 +1251,76 @@ class RequestHTTP extends Request {
 		);
 	}
 	# ----------------------------------------
-	/** 
+	/**
 	 * Return IP address for current requestor
 	 *
-	 * @return string
+	 * Headers listed in the "request_ip_headers" app.conf directive (Eg. X-Forwarded-For) are only used when the request
+	 * arrives directly from a proxy listed in "request_ip_trusted_proxies". Otherwise clients could claim any address
+	 * by sending the header themselves. Header values may be a comma-separated chain of addresses (one per proxy hop);
+	 * the right-most address not belonging to a trusted proxy is used, as entries to the left of it are client-supplied.
+	 *
+	 * @return string|null
 	 */
 	static public function ip() {
-		if(is_array($headers = Configuration::load()->getList('request_ip_headers'))) {
-			foreach($headers as $h) {
-				if (isset($_SERVER[$h]) && $_SERVER[$h]) { return $_SERVER[$h]; }
+		$remote_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+		if(!filter_var($remote_ip, FILTER_VALIDATE_IP)) { return null; }
+
+		$config = Configuration::load();
+		$headers = $config->getList('request_ip_headers');
+		$trusted_proxies = $config->getList('request_ip_trusted_proxies');
+		if(!is_array($headers) || !sizeof($headers) || !is_array($trusted_proxies) || !sizeof($trusted_proxies)) { return $remote_ip; }
+		if(!self::ipIsInRanges($remote_ip, $trusted_proxies)) { return $remote_ip; }
+
+		foreach($headers as $h) {
+			if (!isset($_SERVER[$h]) || !strlen(trim((string)$_SERVER[$h]))) { continue; }
+
+			$chain = array_map('trim', explode(',', (string)$_SERVER[$h]));
+			$candidate = null;
+			for($i = sizeof($chain) - 1; $i >= 0; $i--) {
+				if (!filter_var($chain[$i], FILTER_VALIDATE_IP)) { break; }	// malformed entry; don't trust anything to the left of it
+				$candidate = $chain[$i];
+				if (!self::ipIsInRanges($candidate, $trusted_proxies)) { return $candidate; }
 			}
+			// Every address in the chain is a trusted proxy; use the left-most valid one
+			if ($candidate) { return $candidate; }
 		}
-		$ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-		
-		if(filter_var($ip, FILTER_VALIDATE_IP)) {
-			return $ip;
+		return $remote_ip;
+	}
+	# ----------------------------------------
+	/**
+	 * Check if an IP address falls within any of a list of addresses or CIDR ranges (Eg. 10.0.0.0/8, 2001:db8::/32).
+	 *
+	 * @param string $ip
+	 * @param array $ranges
+	 *
+	 * @return bool
+	 */
+	static public function ipIsInRanges(string $ip, array $ranges) : bool {
+		if (($ip_bin = @inet_pton($ip)) === false) { return false; }
+		foreach($ranges as $range) {
+			$range = trim((string)$range);
+			$bits = null;
+			if (strpos($range, '/') !== false) {
+				list($range, $bits) = explode('/', $range, 2);
+				if (!ctype_digit($bits)) { continue; }
+				$bits = (int)$bits;
+			}
+			if ((($range_bin = @inet_pton($range)) === false) || (strlen($range_bin) !== strlen($ip_bin))) { continue; }
+			if (is_null($bits)) {
+				if ($range_bin === $ip_bin) { return true; }
+				continue;
+			}
+			if ($bits > (strlen($ip_bin) * 8)) { continue; }
+
+			$full_bytes = intdiv($bits, 8);
+			if (substr($ip_bin, 0, $full_bytes) !== substr($range_bin, 0, $full_bytes)) { continue; }
+			if ($rem = $bits % 8) {
+				$mask = (0xff << (8 - $rem)) & 0xff;
+				if ((ord($ip_bin[$full_bytes]) & $mask) !== (ord($range_bin[$full_bytes]) & $mask)) { continue; }
+			}
+			return true;
 		}
-		return null;
+		return false;
 	}
 	# ----------------------------------------
 }
