@@ -35,8 +35,8 @@ class QuickSearch {
 	 */ 
 	public static function availableSearches(?array $options=null) {
 		$o_config = Configuration::load();
-		$selected = caGetOption('selected', $options, $o_config->getList("quicksearch_default_results"));
-		
+		$selected = caGetOption('selected', $options, null);
+		if($selected || !is_array($selected) || !sizeof($selected)) { $selected = $o_config->getList("quicksearch_default_results"); }
 		# list of tables to display by table
 		$breakout_by_type = $o_config->getList("quicksearch_breakout_by_type");
 		

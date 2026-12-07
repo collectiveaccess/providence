@@ -5505,9 +5505,9 @@ class BrowseEngine extends BaseFindEngine {
 					);
 				}
 
-				if (is_array($va_restrict_to_types) && (sizeof($va_restrict_to_types) > 0) && method_exists($t_rel_item, "getTypeList")) {
-					$va_wheres[] = "{$va_restrict_to_types_expanded}.type_id IN (".join(',', caGetOption('dont_include_subtypes', $va_facet_info, false) ? $va_restrict_to_types : $va_restrict_to_types_expanded).")";
-					$va_selects[] = "{$va_restrict_to_types_expanded}.type_id";
+				if (is_array($va_restrict_to_types) && (sizeof($va_restrict_to_types) > 0) && method_exists($t_item, "getTypeList")) {
+					$va_wheres[] = "{$vs_browse_table_name}.type_id IN (".join(',', caGetOption('dont_include_subtypes', $va_facet_info, false) ? $va_restrict_to_types : $va_restrict_to_types_expanded).")";
+					$va_selects[] = "{$vs_browse_table_name}.type_id";
 				}
 
 				if (is_array($va_results) && sizeof($va_results) && ($this->numCriteria() > 0)) {
