@@ -4721,6 +4721,9 @@ class BrowseEngine extends BaseFindEngine {
 					}
 
 					ksort($va_values);
+					if(strtolower($va_facet_info['sort_direction'] ?? null) == 'desc') {
+						$va_values = array_reverse($va_values);
+					}
 					return $va_values;
 				}
 				break;

@@ -1827,9 +1827,10 @@ class Installer {
 			$code = $placement["code"];
 			$bundle = (string)$placement['bundle'];
 
+			$tbundle = preg_replace("!\.related$!i", "", $bundle);
 			$settings = $this->_processSettings(null, $placement['settings'], [
 				'source' => "Display:{$display_code}:Placement {$code}",
-				'leftTable' => \Datamodel::tableExists($bundle) ? $bundle : null,
+				'leftTable' => \Datamodel::tableExists($tbundle) ? $tbundle : null,
 				'rightTable' => $table, 
 			]);
 			$t_display->addPlacement($bundle, $settings, $i, ['additional_settings' => $available_bundles[$bundle]['settings']]);
@@ -1849,7 +1850,6 @@ class Installer {
 	 *
 	 */
 	public function processSearchForms() {
-		
 		$forms = $this->parsed_data['searchForms'];
 
 		if(sizeof($forms) == 0) { return true; }
@@ -2459,7 +2459,7 @@ class Installer {
 											$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no types are defined; set in relationship type restriction setting %3 for %4', $bad_type, $table, $setting_value, $source));
 										}
 									} else {
-										$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no relationship table was set; set in relationship type restriction setting %3 for %4', join('; ', $ret), $table, $setting_value, $source));
+										$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no relationship table was set; set in relationship type restriction setting %3 for %4', $setting_value, $table, $setting_value, $source));
 									}
 									$setting_name = 'restrict_to_relationship_types';
 									break;
