@@ -3785,8 +3785,8 @@ function caFileIsIncludable($ps_file) {
             $token = md5(uniqid(rand(), TRUE));   // this is not very good, and is only used if one of the more secure options above is available (one of them should be in almost all cases)
 	    }
 	    if ($request) {
-	        if (!is_array($tokens = PersistentCache::fetch("csrf_tokens_{$session_id}", "csrf_tokens"))) { $tokens = []; }
-	        if (!is_array($used_tokens = PersistentCache::fetch("csrf_used_tokens_{$session_id}", "csrf_tokens"))) { $used_tokens = []; }
+	        if (!is_array($tokens = ExternalCache::fetch("csrf_tokens_{$session_id}", "csrf_tokens"))) { $tokens = []; }
+	        if (!is_array($used_tokens = ExternalCache::fetch("csrf_used_tokens_{$session_id}", "csrf_tokens"))) { $used_tokens = []; }
 	    
 	    	if(caGetOption('removeUsedTokens', $options, false)) {
 				foreach($used_tokens as $ut => $t) {
@@ -3800,11 +3800,11 @@ function caFileIsIncludable($ps_file) {
 	    
 	        $tokens[$token] = time();
 	        
-	        PersistentCache::save("csrf_tokens_{$session_id}", $tokens, "csrf_tokens");
+	        ExternalCache::save("csrf_tokens_{$session_id}", $tokens, "csrf_tokens", null);
 	        
 	         if (sizeof($used_tokens) > 1024) { 
 	        	$used_tokens = array_filter($used_tokens, function($v) { return ($v > (time() - 86400)); });	// delete any token older than eight hours
-	    		PersistentCache::save("csrf_used_tokens_{$session_id}", $used_tokens, "csrf_tokens");
+	    		ExternalCache::save("csrf_used_tokens_{$session_id}", $used_tokens, "csrf_tokens", null);
 	    	}
 	    }
 	    return $token;
@@ -3826,19 +3826,19 @@ function caFileIsIncludable($ps_file) {
 		$session_id = $request ? $request->getSessionID() : 'none';
 	    if(!$token) { $token = $request->getParameter('csrfToken', pString); }
 	    
-		if (!is_array($used_tokens = PersistentCache::fetch("csrf_used_tokens_{$session_id}", "csrf_tokens"))) { $used_tokens = []; }
+		if (!is_array($used_tokens = ExternalCache::fetch("csrf_used_tokens_{$session_id}", "csrf_tokens"))) { $used_tokens = []; }
 	   // if(isset($used_tokens[$token])) { return null; }	// ignore - token has already been used
 		
-	    if (!is_array($tokens = PersistentCache::fetch("csrf_tokens_{$session_id}", "csrf_tokens"))) { $tokens = []; }
+	    if (!is_array($tokens = ExternalCache::fetch("csrf_tokens_{$session_id}", "csrf_tokens"))) { $tokens = []; }
 	    
 	    if (isset($tokens[$token])) { 
 	        if (caGetOption('remove', $options, false)) {
 	            unset($tokens[$token]);
-	        	PersistentCache::save("csrf_tokens_{$session_id}", $tokens, "csrf_tokens");
+	        	ExternalCache::save("csrf_tokens_{$session_id}", $tokens, "csrf_tokens");
 	        }
 	        
 	   		$used_tokens[$token] = time();
-	        PersistentCache::save("csrf_used_tokens_{$session_id}", $used_tokens, "csrf_tokens");
+	        ExternalCache::save("csrf_used_tokens_{$session_id}", $used_tokens, "csrf_tokens", null);
 	        return true;
 	    }
 	    
