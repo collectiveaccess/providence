@@ -91,6 +91,11 @@ abstract class BaseGettyLODServicePlugin extends BaseInformationServicePlugin {
 	 * @return array The decoded JSON result
 	 */
 	public static function queryGetty( $ps_query, $pa_options = null ) {
+		$ps_query = trim($ps_query);
+		$key = md5($ps_query.'-'.get_called_class());
+		if(CompositeCache::contains($key, 'gettyLOD')) { 
+			return CompositeCache::fetch($key, 'gettyLOD');
+		}
 		$o_curl = curl_init();
 		if ( ! isset( $pa_options ) || ! is_array( $pa_options ) ) {
 			$pa_options = [];
@@ -120,8 +125,10 @@ abstract class BaseGettyLODServicePlugin extends BaseInformationServicePlugin {
 		if ( ! isset( $va_result['results']['bindings'] ) || ! is_array( $va_result['results']['bindings'] ) ) {
 			return null;
 		}
-
-		return $va_result['results']['bindings'];
+		
+		$res = $va_result['results']['bindings'];
+		CompositeCache::save($key, $res, 'gettyLOD');
+		return $res;
 	}
 	# ------------------------------------------------
 
