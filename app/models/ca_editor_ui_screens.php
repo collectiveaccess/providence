@@ -2991,7 +2991,6 @@ class ca_editor_ui_screens extends BundlableLabelableBaseModelWithAttributes {
 		return $this->setTypeRestrictions($po_request->getParameter('type_restrictions', pArray), ['includeSubtypes' => $po_request->getParameter('type_restriction_include_subtypes', pInteger)]);
 	}
 	# ----------------------------------------
-
 	/**
 	 * Override parent method.
 	 *
@@ -3009,4 +3008,12 @@ class ca_editor_ui_screens extends BundlableLabelableBaseModelWithAttributes {
 		$vn_result = parent::delete($pb_delete_related, $pa_options, $pa_fields, $pa_table_list);
 		return $vn_result;
 	}
+	# ----------------------------------------
+	/**
+	 *
+	 */
+	protected function _checkSetupTableActionsForReadableSaveableDeleteable() {
+		return ['can_configure_user_interfaces'];
+	}
+	# ----------------------------------------
 }
