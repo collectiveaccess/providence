@@ -1280,6 +1280,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  		}
  		if (!$t_user) { return false; }
  		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
+ 		
 		// Check type restrictions
  		if ((bool)$this->getAppConfig()->get('perform_type_access_checking')) {
 			$vn_type_access = $t_user->getTypeAccessLevel($this->tableName(), $this->getTypeID());
@@ -1331,6 +1338,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  			$t_user = $po_request->user;
  		}
  		if (!$t_user) { return false; }
+ 		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
  		
  		// Check type restrictions
  		if ((bool)$this->getAppConfig()->get('perform_type_access_checking')) {
@@ -1393,6 +1407,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  		
  		// Is row loaded?
  		if (!$this->getPrimaryKey()) { return false; }
+ 		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
  		
  		$table = $this->tableName();
  		$config = $this->getAppConfig();

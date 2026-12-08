@@ -679,4 +679,11 @@ class ca_locales extends BaseModel {
 		return array_shift($tmp);
 	}
 	# ------------------------------------------------------
+	/**
+	 *
+	 */
+	protected function _checkSetupTableActionsForReadableSaveableDeleteable() {
+		return ['can_configure_locales'];
+	}
+	# -----------------------------------------
 }
