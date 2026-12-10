@@ -1,4 +1,4 @@
-# README: Providence version 2.0.12
+# README: Providence version 2.0.13
 
 ### About CollectiveAccess
 
@@ -8,11 +8,11 @@ A web-based suite of applications providing a framework for management, descript
 
 CollectiveAccess is freely available under the open source GNU Public License version 3, meaning that it is free to download, use and share without licensing restrictions.
 
-### About CollectiveAccess 2.0.12
+### About CollectiveAccess 2.0.13
 
 This version of CollectiveAccess is compatible with PHP versions 8.2, 8.3, 8.4 and 8.5. It cannot be run with PHP versions prior to 8.2. 
 
-Version 2.0.12 provides many bug fixes, minor improvements and a handful of new features:
+Version 2.0.13 provides many bug fixes, minor improvements and a handful of new features:
 
 * Cleaned up user interface translations and implemented new built-in system for generating GNU GetText-compatible locale files. (Thanks @yelto)
 * Expanded display template system now supports display of previous metadata values and value histories.
@@ -30,9 +30,9 @@ Version 2.0.12 provides many bug fixes, minor improvements and a handful of new 
 * Implemented support for Orbitvu 360 degree image format.
 * Implemented support for Japanese Gengo dates
 
-Thanks to @yelto, @monica-wood, @behnaz-zarriz, @peterjanssens, @mthsps, @mark1ewis and @wrockwood for contributions to version 2.0.12.
+Thanks to @yelto, @monica-wood, @behnaz-zarriz, @peterjanssens, @mthsps, @mark1ewis and @wrockwood for contributions to version 2.0.13.
 
-Please note that updating to 2.0.12 will clear the search index and require a **full reindex**. For very large systems reindexing may take several hours during which search functionality will be degraded. Please plan the timing of your update accordingly.
+Please note that updating to 2.0.13 will clear the search index and require a **full reindex**. For very large systems reindexing may take several hours during which search functionality will be degraded. Please plan the timing of your update accordingly.
 
 Also please note that the REST, GraphQL, replication and "Simple" service APIs are now disabled by default. If you are using any of these service interfaces you must set the relevant option in `app.conf`: `graphql_services_enabled`, `simple_services_enabled`, `replication_services_enabled` and/or `rest_services_enabled`.
 
