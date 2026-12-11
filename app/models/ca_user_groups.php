@@ -229,6 +229,10 @@ class ca_user_groups extends BaseModel {
 				$this->set('code', $code); 
 			} while(self::find(['code' => $code], ['returnAs' => 'count']) > 0);
 		}
+		if(defined('__CA_APP_TYPE__') && (__CA_APP_TYPE__ === 'PAWTUCKET')) {
+			$this->set('for_public_use', 1);
+		}
+		
 		return parent::insert($options);
 	}
 	# ------------------------------------------------------
@@ -237,6 +241,7 @@ class ca_user_groups extends BaseModel {
 	 */
 	public function update($options=null) {
 		if (!$this->get('code')) { $this->set('code', caGenerateRandomPassword(6, ['uppercase' => true])); }
+		
 		return parent::update($options);
 	}
 	# ------------------------------------------------------
