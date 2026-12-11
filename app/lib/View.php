@@ -193,6 +193,7 @@ class View extends BaseObject {
 	 *
 	 */
 	public function compile($ps_filepath, $pb_force_recompile=false, $pa_options=null) {
+		global $g_ui_locale;
 		if (!$pb_force_recompile && ($vs_compiled_path = $this->isCompiled($ps_filepath))) { 
 			$va_tags = json_decode(file_get_contents($vs_compiled_path), true);
 			if (is_array($va_tags)) { return $va_tags; }
@@ -202,7 +203,7 @@ class View extends BaseObject {
 		
 		$vs_buf = $this->_render($ps_filepath);
 		
-		$vs_compiled_path = __CA_APP_DIR__."/tmp/caCompiledView".md5($ps_filepath);
+		$vs_compiled_path = __CA_APP_DIR__."/tmp/caCompiledView".md5($ps_filepath.$g_ui_locale);
 		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $vs_buf, $va_matches);
 		
 		$va_tags = $va_matches[1];
