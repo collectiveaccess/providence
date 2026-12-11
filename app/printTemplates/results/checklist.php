@@ -92,7 +92,7 @@ $num_items				= (int)$result->numHits();
 										$display_value = "&lt;"._t('not defined')."&gt;";
 									} 
 					
-									print "<div class='metadata'><span class='displayHeader'>".$display_item['display']."</span>: <span class='displayValue' >".(strlen($display_value) > 1200 ? strip_tags(substr($display_value, 0, 1197))."..." : strip_tags($display_value))."</span></div>";		
+									print "<div class='metadata'><span class='displayHeader'>".$display_item['display']."</span>: <span class='displayValue' >".$display_value."</span></div>";		
 								}	
 							}						
 ?>

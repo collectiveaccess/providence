@@ -1964,4 +1964,11 @@ class ca_metadata_elements extends LabelableBaseModelWithAttributes implements I
 		}
 	}
 	# ------------------------------------------------------
+	/**
+	 *
+	 */
+	protected function _checkSetupTableActionsForReadableSaveableDeleteable() {
+		return ['can_configure_metadata_elements'];
+	}
+	# ------------------------------------------------------
 }
