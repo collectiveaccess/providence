@@ -799,33 +799,33 @@ function caGetMediaInfoForDisplay($pm_media, $ps_version) {
 /**
  * Formats extracted media metadata for display to user.
  *
- * @param $pa_metadata array - array key'ed by metadata system (eg. EXIF, DPX, IPTC) where values are arrays containing key/value metadata pairs
+ * @param $metadata array - array key'ed by metadata system (eg. EXIF, DPX, IPTC) where values are arrays containing key/value metadata pairs
  *
  * @return string - formated metadata for display to user
  */
-function caFormatMediaMetadata($pa_metadata) {
-	$vs_buf = "<table>\n";
+function caFormatMediaMetadata($metadata) {
+	$buf = "<table>\n";
 
-	$vn_metadata_rows = 0;
-	if (is_array($pa_metadata) && sizeof($pa_metadata)) {
-		foreach($pa_metadata as $vs_metadata_type => $va_metadata_data) {
-			if (isset($va_metadata_data) && is_array($va_metadata_data)) {
-				$vs_buf .= "<tr><th>".preg_replace('!^METADATA_!', '', $vs_metadata_type)."</th><th colspan='2'><!-- empty --></th></tr>\n";
-				foreach($va_metadata_data as $vs_key => $vm_value) {
-					if(!in_array($vs_key, ['FILE', 'IFD0', 'EXIF'])) { continue; }
-					$vs_buf .=  "<tr valign='top'><td><!-- empty --></td><td>{$vs_key}</td><td>"._caFormatMediaMetadataArray($vm_value, 0, $vs_key)."</td></tr>\n";
-					$vn_metadata_rows++;
+	$metadata_rows = 0;
+	if (is_array($metadata) && sizeof($metadata)) {
+		foreach($metadata as $metadata_type => $metadata_data) {
+			if (isset($metadata_data) && is_array($metadata_data) && sizeof($metadata_data)) {
+				if(!in_array(strtoupper($metadata_type), ['FILE', 'IFD0', 'EXIF', 'VIDEO', 'AUDIO', 'GENERAL', 'IPTC', 'XMP'])) { continue; }
+				$buf .= "<tr><th>".preg_replace('!^METADATA_!', '', $metadata_type)."</th><th colspan='2'><!-- empty --></th></tr>\n";
+				foreach($metadata_data as $key => $value) {
+					$buf .=  "<tr valign='top'><td><!-- empty --></td><td>{$key}</td><td>"._caFormatMediaMetadataArray($value, 0, $key)."</td></tr>\n";
+					$metadata_rows++;
 				}
 			}
 		}
 	}
 
-	if (!$vn_metadata_rows) {
-		$vs_buf .=  "<tr valign='top'><td colspan='3'>"._t('No embedded metadata was extracted from the media')."</td></tr>\n";
+	if (!$metadata_rows) {
+		$buf .=  "<tr valign='top'><td colspan='3'>"._t('No embedded metadata was extracted from the media')."</td></tr>\n";
 	}
-	$vs_buf .= "</table>\n";
+	$buf .= "</table>\n";
 
-	return $vs_buf;
+	return $buf;
 }
 # ------------------------------------------------------------------------------------------------
 /**
@@ -3374,7 +3374,7 @@ function caFormatFileSize($pn_bytes) {
  * @return mixed
  */
 function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=null) {
-	$va_initial_values = array();
+	$initial_values = array();
 
 	$vs_hier_fld 					= $pt_rel->getProperty('HIERARCHY_ID_FLD');
 	$vs_idno_fld 					= $pt_rel->getProperty('ID_NUMBERING_ID_FIELD');
@@ -3394,7 +3394,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 	$ps_empty_result_message = 					caGetOption('emptyResultMessage', $pa_options, null);
 	$ps_empty_result_query = 					caGetOption('emptyResultQuery', $pa_options, null);
 
-	$vs_template =								caGetOption('template', $pa_options, null);
+	$template =								caGetOption('template', $pa_options, null);
 
 	$va_exclude = 								caGetOption('exclude', $pa_options, array(), array('castTo' => 'array'));
 	$po_request = 								caGetOption('request', $pa_options, null);
@@ -3404,16 +3404,6 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 	if(!$po_request) { global $g_request; $po_request = $g_request; }
 
 	if($self_id) { $va_exclude[] = $self_id; }
-
-	if (!is_array($va_display_format = $o_config->get("{$vs_rel_table}_lookup_settings"))) {
-		if($va_display_format) {
-			$va_display_format = [$va_display_format];
-		} else {
-			$va_display_format = ['^label'];
-		}
-	}
-	if (!($vs_display_delimiter = $o_config->get("{$vs_rel_table}_lookup_delimiter"))) { $vs_display_delimiter = ''; }
-	if (!$vs_template) { $vs_template = join($vs_display_delimiter, $va_display_format); }
 
 	$va_related_item_info = $va_parent_ids = $va_hierarchy_ids = array();
 	$va_items = array();
@@ -3461,16 +3451,19 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 				if ($vs_type_id_fld) {
 					$va_item['type_id'] = $qr_rel_items->get("{$vs_rel_table}.{$vs_type_id_fld}");
 				}
-
-				$va_item['_display'] = caProcessTemplateForIDs( $vs_template, $vs_table,
-					array( $qr_rel_items->get( "{$vs_table}.{$vs_pk}" ) ),
-					array(
+				
+				$template_info = caProcessRelationshipLookupLabelTemplate($vs_rel_table, $va_item['type_id'] ?? null);
+				$display_delimiter = $template_info['delimiter'] ?? '';
+				$template = $template_info['template'] ?? '^label'; 
+				$va_item['_display'] = caProcessTemplateForIDs( $template, $vs_table,
+					[$qr_rel_items->get( "{$vs_table}.{$vs_pk}" )],
+					[
 						'returnAsArray' => false,
 						'returnAsLink' => false,
-						'delimiter' => caGetOption( 'delimiter', $pa_options, $vs_display_delimiter ),
+						'delimiter' => caGetOption( 'delimiter', $pa_options, $display_delimiter ),
 						'resolveLinksUsing' => $vs_rel_table,
 						'primaryIDs' => $va_primary_ids
-					) );
+					]);
 				$va_item['label'] = mb_strtolower($qr_rel_items->get("{$vs_table}.preferred_labels"));
 				if ($vs_idno_fld) { $va_item['idno'] = mb_strtolower($qr_rel_items->get("{$vs_table}.{$vs_idno_fld}")); }
 
@@ -3487,6 +3480,10 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 	if (isset($pa_options['relatedItems']) && is_array($pa_options['relatedItems']) && sizeof($pa_options['relatedItems'])) {
 		$va_tmp = array();
 		foreach ($pa_options['relatedItems'] as $vn_relation_id => $va_relation) {
+			$template_info = caProcessRelationshipLookupLabelTemplate($vs_rel_table, $va_relation['relationship_type_id'] ?? null);
+			$display_delimiter = $template_info['delimiter'] ?? '';
+			if(!$template) { $template = $template_info['template'] ?? '^label'; }
+			
 			$va_items[$va_relation[$vs_rel_pk]]['relation_id'] = $va_relation['relation_id'] ?? null;
 			$va_items[$va_relation[$vs_rel_pk]]['relationship_type_id'] = $va_items[$va_relation[$vs_rel_pk]]['type_id'] = ($va_relation['relationship_type_id'] ?? null) ? ($va_relation['direction']) ?  $va_relation['direction'].'_'.$va_relation['relationship_type_id'] : $va_relation['relationship_type_id'] : null;
 			$va_items[$va_relation[$vs_rel_pk]]['rel_type_id'] = $va_relation['relationship_type_id'] ?? null;
@@ -3507,9 +3504,9 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 				$va_items[$va_relation[$vs_rel_pk]][$vs_rel_pk] = $va_items[$va_relation[$vs_rel_pk]]['id'] = $va_relation[$vs_rel_pk];
 			}
 
-			if ($vs_template) {
+			if ($template) {
 				$pk = is_object($qr_rel_items) ? $qr_rel_items->primaryKey() : null;
-				$va_items[$va_relation[$vs_rel_pk]]['_display'] = caProcessTemplateForIDs($vs_template, $pt_rel->tableName(), array($va_relation['relation_id'] ?? null ? $va_relation['relation_id'] : $va_relation[$pk] ?? null), array('returnAsArray' => false, 'returnAsLink' => false, 'delimiter' => caGetOption('delimiter', $pa_options, $vs_display_delimiter), 'resolveLinksUsing' => $vs_rel_table, 'primaryIDs' => $va_primary_ids));
+				$va_items[$va_relation[$vs_rel_pk]]['_display'] = caProcessTemplateForIDs($template, $pt_rel->tableName(), array($va_relation['relation_id'] ?? null ? $va_relation['relation_id'] : $va_relation[$pk] ?? null), array('returnAsArray' => false, 'returnAsLink' => false, 'delimiter' => caGetOption('delimiter', $pa_options, $display_delimiter), 'resolveLinksUsing' => $vs_rel_table, 'primaryIDs' => $va_primary_ids));
 			} else {
 				$va_items[$va_relation[$vs_rel_pk]]['_display'] = $va_items[$va_relation[$vs_rel_pk]]['label'];
 			}
@@ -3584,7 +3581,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 		}
 		$va_item['relation_id'] = (int)$va_item['relation_id'] ;
 
-		$va_initial_values[$va_item['relation_id']] = array_merge(
+		$initial_values[$va_item['relation_id']] = array_merge(
 			$va_item,
 			array(
 				'label' => $vs_display
@@ -3593,7 +3590,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 	}
 
 	if($vb_include_inline_add_message && $ps_inline_create_message) {
-		array_unshift($va_initial_values,
+		array_unshift($initial_values,
 			array(
 				'label' => $ps_inline_create_message,
 				'id' => 0,
@@ -3602,7 +3599,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 			)
 		);
 	} elseif ($vb_include_inline_add_does_not_exist_message && $ps_inline_create_does_not_exist_message) {
-		array_unshift($va_initial_values,
+		array_unshift($initial_values,
 			array(
 				'label' => $ps_inline_create_does_not_exist_message,
 				'id' => 0,
@@ -3611,7 +3608,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 			)
 		);
 	} elseif ($vb_include_empty_result_message) {
-		array_unshift($va_initial_values,
+		array_unshift($initial_values,
 			array(
 				'label' => $ps_empty_result_message,
 				'id' => -1,
@@ -3621,7 +3618,47 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 		);
 	}
 
-	return $va_initial_values;
+	return $initial_values;
+}
+# ------------------------------------------------------------------------------------------------
+/**
+ * Get lookup list item template for specific table and (optionally) type.
+ *
+ * @param string $table
+ * @param mixed $type Can be type_id or idno
+ *
+ * @return ?array Returns an array with three keys: delimiter, list of display elements and template with display elements joined by delimiter
+ */
+function caProcessRelationshipLookupLabelTemplate(string $table, $type=null) : ?array {
+	static $template_cache = [];
+	
+	if(isset($template_cache[$table.'_'.$type])) { 
+		return $template_cache[$table.'_'.$type];
+	}
+	
+	$types = caMakeTypeList($table, [$type]);
+	
+	$o_config = Configuration::load();
+	
+	$keys = array_map(function($v) use ($table) { return "{$table}_{$v}";  }, $types);
+	$keys[] = $table;
+	
+	foreach($keys as $k) {
+		$display_format = $o_config->get("{$k}_lookup_settings");
+		if(!$display_format) { continue; }
+		if (!is_array($display_format)) {
+			if($display_format) {
+				$display_format = [$display_format];
+			} else {
+				$display_format = ['^label'];
+			}
+		}
+		if (!($delimiter = $o_config->get("{$k}_lookup_delimiter"))) { $delimiter = $o_config->get("{$table}_lookup_delimiter"); }
+		$template = join($delimiter, $display_format);
+		
+		return $template_cache[$table.'_'.$type] = ['delimiter' => $delimiter, 'template' => $template, 'format' => $display_format];
+	}
+	return null;
 }
 # ------------------------------------------------------------------------------------------------
 /**
