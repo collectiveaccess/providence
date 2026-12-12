@@ -198,7 +198,7 @@ class BaseLookupController extends ActionController {
 				$va_opts = ['exclude' => $va_excludes, 'limit' => $limit, 'request' => $this->getRequest(), 'template' => caGetOption('template', $options, null)];
 				if(!$no_inline && ($quickadd || (!strlen($quickadd) && $can_quickadd))){
 					// if the lookup was restricted by search, try the lookup without the restriction
-					// so that we can notify the user that he might be about to create a duplicate
+					// so that we can notify the user that they might be about to create a duplicate
 					if((strlen($restrict_to_search) > 0)) {
 						$o_no_filter_result = $o_search->search(trim($query_proc) . (intval($exact) ? '' : '*') . $vs_additional_query_params, array('search_source' => 'Lookup', 'no_cache' => false, 'sort' => $vs_sort));
 						if ($o_no_filter_result->numHits() != $qr_res->numHits()) {
