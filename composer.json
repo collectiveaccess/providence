@@ -42,8 +42,6 @@
     "ankitpokhrel/tus-php": "^2.0",
     "bacon/bacon-qr-code": "^3.0",
     "tedivm/stash": "^1.0",
-    "cache/predis-adapter": "^3.0",
-    "cache/filesystem-adapter": "^3.0",
     "firebase/php-jwt": "^7.0",
     "softonic/graphql-client": "^2.1",
     "whikloj/bagittools": "^3.0",
