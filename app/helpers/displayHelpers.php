@@ -1223,7 +1223,7 @@ function caEditorInspector($view, $options=null) {
 
 			$show_idno = (!$view->request->config->get("{$table_name}_inspector_dont_display_idno")) && (bool)($idno = $t_item->get($t_item->getProperty('ID_NUMBERING_ID_FIELD')));
 
-			if (!$label) {
+			if (!strlen($label)) {
 				switch($table_name) {
 					default:
 						if (($table_name === 'ca_objects') && $dont_use_labels_for_ca_objects) {
