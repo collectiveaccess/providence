@@ -39,7 +39,6 @@
     "ext-iconv": "*",
     "ext-simplexml": "*",
     "phpseclib/phpseclib": ">=2.0.47",
-    "ankitpokhrel/tus-php": "^2.0",
     "bacon/bacon-qr-code": "^3.0",
     "tedivm/stash": "^1.0",
     "firebase/php-jwt": "^7.0",
@@ -68,7 +67,8 @@
     "greew/oauth2-azure-provider" :  "Needed for Microsoft Azure XOAUTH2 authentication",
     "hayageek/oauth2-yahoo": "Needed for Yahoo XOAUTH2 authentication",
     "league/oauth2-google": "Needed for Google XOAUTH2 authentication",
-    "thenetworg/oauth2-azure": "Needed for Microsoft XOAUTH2 authentication"
+    "thenetworg/oauth2-azure": "Needed for Microsoft XOAUTH2 authentication",
+    "ankitpokhrel/tus-php": "^2.4: required for MediaUploader function; currently not installable due to security advisories"
   },
   "config": {
     "discard-changes": true,
