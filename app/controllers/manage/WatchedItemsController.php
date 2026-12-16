@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2021 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -29,50 +29,69 @@ require_once(__CA_LIB_DIR__."/Controller/ActionController.php");
 
 class WatchedItemsController extends ActionController {
 	# -------------------------------------------------------
-	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
-		parent::__construct($po_request, $po_response, $pa_view_paths);
+	public function __construct(&$request, &$response, $view_paths=null) {
+		parent::__construct($request, $response, $view_paths);
 	 
 		AssetLoadManager::register('tableList');
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function ListItems() {
 		$t_watch_list = new ca_watch_list();
-		$va_watched_items = $t_watch_list->getWatchedItems($this->request->user->get("user_id"));
-		$this->view->setVar("watched_items", $va_watched_items);
-		if(sizeof($va_watched_items) == 0) {
+		$watched_items = $t_watch_list->getWatchedItems($this->request->user->getUserID(), null, ['indexByType' => true]);
+		$break_out_by_type = $this->request->config->getList('watch_list_breakout_by_type') ?? [];
+		
+		$acc = [];
+		foreach($watched_items as $table => $items_by_type) {
+			$break = in_array($table, $break_out_by_type ?? []);
+			foreach($items_by_type as $type_code => $items) {
+				if($break) {
+					$acc[$table][$type_code] = $items;
+				} else {
+					$acc[$table]['__all__'] = array_merge($acc[$table]['__all__'] ?? [], $items);
+				}
+			}
+		}
+		
+		$this->view->setVar('max_items_to_display', 500);
+		$this->view->setVar("watched_items", $acc);
+		if(sizeof($watched_items) == 0) {
 			$this->notification->addNotification(_t("There are no watched items"), __NOTIFICATION_TYPE_INFO__);
 		}
 		$this->render('watched_items_list_html.php');
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function Delete() {
-		$ps_mode = $this->request->getParameter('mode', pString);
-		$va_errors = array();
-		$pa_watch_ids = $this->request->getParameter('watch_id', pArray);
-		$va_errors = array();
-		if(is_array($pa_watch_ids) && (sizeof($pa_watch_ids) > 0)){
+		$mode = $this->request->getParameter('mode', pString);
+		$watch_ids = $this->request->getParameter('watch_id', pArray);
+		$errors = [];
+		if(is_array($watch_ids) && (sizeof($watch_ids) > 0)){
 			$t_watch_list = new ca_watch_list();
-			foreach($pa_watch_ids as $vn_watch_id){
-				if($t_watch_list->load(array('watch_id' => $vn_watch_id))){
-					$t_watch_list->setMode(ACCESS_WRITE);
+			$c = 0;
+			foreach($watch_ids as $watch_id){
+				if($t_watch_list->load(['watch_id' => $watch_id])){
 					$t_watch_list->delete();
 					if ($t_watch_list->numErrors()) {
-						$va_errors = $t_item->errors;
+						$errors = $t_item->errors;
+					} else {
+						$c++;
 					}
 				}
-			
-				
-			
 			}
-			if(sizeof($va_errors) > 0){
-				$this->notification->addNotification(implode("; ", $va_errors), __NOTIFICATION_TYPE_ERROR__);
+			if(sizeof($errors) > 0){
+				$this->notification->addNotification(implode("; ", $errors), __NOTIFICATION_TYPE_ERROR__);
 			}else{
-				$this->notification->addNotification(_t("Your watched items have been deleted"), __NOTIFICATION_TYPE_INFO__);
+				$this->notification->addNotification(($c == 1) ? _t("%1 watched item has been deleted", $c) : _t("%1 watched items have been deleted", $c), __NOTIFICATION_TYPE_INFO__);
 			}
 		}else{
 			$this->notification->addNotification(_t("Please use the checkboxes to select items to remove from your watch list"), __NOTIFICATION_TYPE_WARNING__);
 		}
-		if($ps_mode == "dashboard"){
+		if($mode == "dashboard"){
 			$this->response->setRedirect(caNavUrl($this->request, "", "Dashboard", "Index"));
 		}else{
 			$this->ListItems();
@@ -87,31 +106,33 @@ class WatchedItemsController extends ActionController {
 		return $this->render('widget_watched_items_info_html.php', true);
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function CreateSet() {
 		global $g_ui_locale_id;
 
-		$ps_table = $this->getRequest()->getParameter('set_table', pString);
-		if(!($t_instance = Datamodel::getInstance($ps_table, true))) {
+		$table = $this->request->getParameter('set_table', pString);
+		if(!($t_instance = Datamodel::getInstance($table, true))) {
 			$this->opo_notification_manager->addNotification(_t("Invalid table"), __NOTIFICATION_TYPE_ERROR__);
 			$this->ListItems();
 			return;
 		}
 
-		$ps_set_name = $this->getRequest()->getParameter('set_name', pString);
+		$set_name = $this->request->getParameter('set_name', pString);
 		$t_watch_list = new ca_watch_list();
-		$va_items = $t_watch_list->getWatchedItems($this->getRequest()->getUserID(), $t_instance->tableNum());
+		$items = $t_watch_list->getWatchedItems($this->getRequest()->getUserID(), $t_instance->tableNum());
 
-		$va_row_ids = [];
-		foreach($va_items as $va_item) {
-			$va_row_ids[] = $va_item['row_id'];
+		$row_ids = [];
+		foreach($items as $item) {
+			$row_ids[] = $item['row_id'];
 		}
 
 		$t_set = new ca_sets();
-		$t_set->setMode(ACCESS_WRITE);
 		$t_set->set('type_id', $this->getRequest()->getAppConfig()->get('ca_sets_default_type'));
 		$t_set->set('user_id', $this->getRequest()->getUserID());
 		$t_set->set('table_num', $t_instance->tableNum());
-		$t_set->set('set_code', $vs_set_code = mb_substr(preg_replace("![^A-Za-z0-9_\-]+!", "_", $ps_set_name), 0, 100));
+		$t_set->set('set_code', $set_code = mb_substr(preg_replace("![^A-Za-z0-9_\-]+!", "_", $set_name), 0, 100));
 
 		$t_set->insert();
 
@@ -121,11 +142,37 @@ class WatchedItemsController extends ActionController {
 			return;
 		}
 
-		$t_set->addLabel(array('name' => $ps_set_name), $g_ui_locale_id, null, true);
+		$t_set->addLabel(array('name' => $set_name), $g_ui_locale_id, null, true);
 
-		$vn_added_items_count = $t_set->addItems($va_row_ids);
+		$added_items_count = $t_set->addItems($row_ids);
 
-		$this->opo_notification_manager->addNotification(_t("Added set '%1' with %2 items", $ps_set_name, $vn_added_items_count), __NOTIFICATION_TYPE_INFO__);
+		$this->opo_notification_manager->addNotification(_t("Added set '%1' with %2 items", $set_name, $added_items_count), __NOTIFICATION_TYPE_INFO__);
+		$this->ListItems();
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	public function ClearWatchList() {
+		global $g_ui_locale_id;
+
+		$table_num = null;
+		if ($table = $this->request->getParameter('table', pString)) {
+			if(!($table_num = Datamodel::getTableNum($table))) {
+				$this->opo_notification_manager->addNotification(_t("Invalid table"), __NOTIFICATION_TYPE_ERROR__);
+				$this->ListItems();
+				return;
+			}
+		}
+		
+		$t_watch = new ca_watch_list();
+		$t_watch->clearWatchList($this->request->getUserID(), $table_num);
+		
+		if($table_num) {
+			$this->opo_notification_manager->addNotification(_t("Cleared watch list for %1", Datamodel::getTableProperty($table_num, 'NAME_PLURAL')), __NOTIFICATION_TYPE_INFO__);
+		} else {
+			$this->opo_notification_manager->addNotification(_t("Cleared watch list"), __NOTIFICATION_TYPE_INFO__);
+		}
 		$this->ListItems();
 	}
 	# -------------------------------------------------------

@@ -325,8 +325,8 @@ class RecordSelection {
 		global $AUTH_CURRENT_USER_ID;
 		if(preg_match("!^Watchlist:(ca_[a-z_]+):([A-Za-z0-9_-]+)$!", $source, $m) || preg_match("!^Watchlist:(ca_[a-z_]+)$!", $source, $m)) {
 			$t_watch = new ca_watch_list();
-			$types = ($m[2] ?? null) ? [$m[2]] : $t_watch->getTypesInList($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($this->source['table']));
-			$items = $t_watch->getWatchedItems($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($this->source['table']));
+			$types = ($m[2] ?? null) ? [$m[2]] : $t_watch->getTypesInList($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($m[1]));
+			$items = $t_watch->getWatchedItems($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($m[1]), ['restrictToTypes' => ($m[2] ?? null) ? [$m[2]] : null]);
 			
 			$row_ids = [];
 			foreach($items[$m[1]] ?? [] as $item) {

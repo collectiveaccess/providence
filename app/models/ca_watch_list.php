@@ -170,81 +170,124 @@ class ca_watch_list extends BaseModel {
 	/**
 	 *
 	 */
-	public function isItemWatched($pn_row_id, $pn_table_num, $pn_user_id){
-		if(!$pn_row_id || !$pn_table_num || !$pn_user_id) { return null; }
+	public function isItemWatched($row_id, $table_num, $user_id){
+		if(!$row_id || !$table_num || !$user_id) { return null; }
 		$o_db = $this->getDb();
-		$q_is_watched = $o_db->query("SELECT watch_id from ca_watch_list WHERE row_id = ? AND table_num = ? AND user_id = ?", $pn_row_id, $pn_table_num, $pn_user_id);
+		$q_is_watched = $o_db->query("SELECT watch_id from ca_watch_list WHERE row_id = ? AND table_num = ? AND user_id = ?", [$row_id, $table_num, $user_id]);
 		if($q_is_watched->numRows() >0){
 			return 1;
 		}else{
 			return 0;
 		}
 	}
-	
 	# ------------------------------------------------------
 	/**
+	 * Get types present in watch list
 	 *
+	 * @param int $user_id
+	 * @param int $table_num
+	 * @param array $options Options include:
+	 * 		indexByType = 
 	 */
-	public function getWatchedItems($pn_user_id, $pn_table_num = null, $pa_options=null){
-		require_once(__CA_LIB_DIR__.'/ApplicationChangeLog.php');
+	public function getTypesInList(int $user_id, int $table_num = null, ?array $options=null){
+		$items = $this->getWatchedItems($user_id, $table_num, ['indexByType' => true]);
+		$by_type = array_shift($items);
+		return array_keys($by_type);
+	}
+	# ------------------------------------------------------
+	/**
+	 * Get watched item list
+	 *
+	 * @param int $user_id
+	 * @param int $table_num
+	 * @param array $options Options include:
+	 * 		indexByType = 
+	 */
+	public function getWatchedItems(int $user_id, ?int $table_num = null, ?array $options=null){
+		if(!$user_id) { 
+			if(!($user_id = (($po_request = caGetOption('request', $options, null)) ? $po_request->getUserID() : null))) {
+				return null; 
+			}
+		}
 		
-		if(!$pn_user_id) { return null; }
+		$index_by_type = caGetOption('indexByType', $options, false);
+		$include_deleted = caGetOption('includeDeleted', $options, false);
+		$restrict_to_types = caGetOption('restrictToTypes', $options, false);
+		$restrict_to_type_ids = caMakeTypeIDList($table_num, $restrict_to_types);
 		
-		$t_changelog = new ApplicationChangeLog();
 		$o_db = $this->getDb();
 		
-		$vn_request_user_id = ($po_request = caGetOption('request', $pa_options, null)) ? $po_request->getUserID() : null;
-		
-		$sql = "";
-		$va_items = array();
-		
-		if($pn_table_num){
-			$sql = " AND table_num = $pn_table_num";
+		$table_sql = "";
+		$params = [$user_id];
+		if($table_num){
+			$table_sql = " AND table_num = ?";
+			$params[] = $table_num;
 		}
 		$q_watched_items = $o_db->query("
 			SELECT watch_id, row_id, table_num 
 			FROM ca_watch_list 
 			WHERE 
-				user_id = ? {$sql} 
-			ORDER BY watch_id DESC", $pn_user_id);
-		if($q_watched_items->numRows() > 0){
-			while($q_watched_items->nextRow()){
-				$t_item_table = Datamodel::getInstanceByTableNum($q_watched_items->get("table_num"), true);
-				if ($t_item_table->hasField('deleted') && ($t_item_table->get('deleted') == 1)) { continue; }
+				user_id = ? {$table_sql}", $params);
 				
-				$t_item_table->load($q_watched_items->get("row_id"));
-				$va_items[] = array(
-					"watch_id" => $q_watched_items->get("watch_id"), 
-					"row_id" => $q_watched_items->get("row_id"), 
-					"table_num" => $q_watched_items->get("table_num"), 
-					"table_name" => $t_item_table->tableName(),
-					"displayName" => $t_item_table->getLabelForDisplay(), 
-					"idno" => $t_item_table->get("idno"), 
-					"item_type" => $t_item_table->getProperty('NAME_SINGULAR'), 
-					"primary_key" => $t_item_table->getPrimaryKey(), 
-					"change_log" => $t_changelog->getChangeLogForRowForDisplay($t_item_table, null, $vn_request_user_id, ['limit' => 25])
-				);
+				
+		$items = [];
+		
+		$watch_ids = [];
+		if($q_watched_items->numRows() > 0){
+			$ids_by_table = [];
+			while($q_watched_items->nextRow()){
+				$row = $q_watched_items->getRow();
+				
+				$ids_by_table[$row['table_num']][] = $row['row_id'];
+				$watch_ids[$row['table_num']][$row['row_id']] = $row['watch_id'];
 			}
 		}
 		
-		return $va_items;
+		foreach($ids_by_table as $table_num => $row_ids) {
+			$table = Datamodel::getTableName($table_num);
+			if($qr = caMakeSearchResult($table, $row_ids, ['sort' => caGetOption('sort', $options, "{$table}.idno")])) {
+				while($qr->nextHit()) {
+					$row_id = $qr->getPrimaryKey();
+					$type_id = $qr->get("{$table}.type_id");
+					if(is_array($restrict_to_type_ids) && sizeof($restrict_to_type_ids) && !in_array($type_id, $restrict_to_type_ids)) { continue; }
+					$item = [
+						"watch_id" => $watch_ids[$table_num][$row_id] ?? null,
+						"row_id" => $row_id,
+						"idno" => $qr->get("{$table}.idno"), 
+						"label" => $qr->get("{$table}.preferred_labels"),
+						"last_modified" => $qr->get("{$table}.lastModified", ['dateFormat' => 'delimited']),
+						'type_id' => $type_id,
+						'type_code' => $type_code = $qr->get("{$table}.type_id", ['convertCodesToIdno' => true]),
+						'type' => $qr->get("{$table}.type_id", ['convertCodesToDisplayText' => true])
+					];
+					if($index_by_type) {
+						$items[$table][$type_code][] = $item;
+					} else {
+						$items[$table][] = $item;
+					}
+				}
+			}
+		}
+		return $items;
 	}
 	# ------------------------------------------------------
 	/**
 	 *
 	 */
-	public function getWatchedTablesAsHTMLSelect($pn_user_id, $ps_name) {
-		$va_items = $this->getWatchedItems($pn_user_id);
-		$va_select = [];
-		foreach($va_items as $va_item) {
-			$t_instance = Datamodel::getInstance($va_item['table_num'], true);
+	public function getWatchedTablesAsHTMLSelect($user_id, $name) {
+		$items = $this->getWatchedItems($user_id);
+		$select = [];
+		foreach($items as $table => $items_by_table) {
+			foreach($items_by_table as $item) {
+				$t_instance = Datamodel::getInstance($table, true);
 
-			$va_select[$t_instance->getProperty('NAME_PLURAL')] = $t_instance->tableName();
+				$select[$t_instance->getProperty('NAME_PLURAL')] = $t_instance->tableName();
+			}
 		}
 
-		return caHTMLSelect($ps_name,
-			$va_select,
-			array('id' => $ps_name, 'class' => 'searchSetsSelect'),
+		return caHTMLSelect($name,
+			$select,
+			array('id' => $name, 'class' => 'searchSetsSelect'),
 			array('value' => null, 'width' => '140px')
 		);
 	}
@@ -264,6 +307,25 @@ class ca_watch_list extends BaseModel {
 			}
 		}
 		return true;
+	}
+	# ------------------------------------------------------
+	/**
+	 *
+	 */
+	public function clearWatchList(int $user_id, ?int $table_num) : ?bool {
+		if($table_num && !Datamodel::tableExists($table_num)) { return null; }
+		if(!($t_user = ca_users::find(['user_id' => $user_id, 'active' => 1, 'userclass' => 0]))) { return null; }
+		
+		$params = [$user_id];
+		$table_sql = '';
+		if($table_num) { 
+			$params[] = $table_num;
+			$table_sql = " AND table_num = ?";
+		}
+		$db = new Db();
+		$ret = $db->query("DELETE FROM ca_watch_list WHERE user_id = ? {$table_sql}", $params);
+		
+		return $ret ? true : false;
 	}
 	# ------------------------------------------------------
 }

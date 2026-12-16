@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2016 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,81 +25,120 @@
  *
  * ----------------------------------------------------------------------
  */ 
- 	$va_watched_items = $this->getVar('watched_items');
-	if(sizeof($va_watched_items) > 0){
-?>
-		<script language="JavaScript" type="text/javascript">
-		/* <![CDATA[ */
-			jQuery(document).ready(function(){
-				jQuery('#caItemList').caFormatListTable();
-			});
-		/* ]]> */
-		</script>
-		<div class="sectionBox">
-<?php 
-	print caFormControlBox(
-			'<div class="list-filter">'._t('Filter').': <input type="text" name="filter" value="" onkeyup="$(\'#caItemList\').caFilterTable(this.value); return false;" size="20"/></div>',
-			'',
-			"<a href='#' onclick='jQuery(\"#WatchedItemsListForm\").attr(\"action\", \"".caNavUrl($this->request, 'manage', 'WatchedItems', 'Delete')."\").submit();' class='form-button'><span class='delete'>".caNavIcon(__CA_NAV_ICON_DELETE__, 2)." "._t('Delete selected')."</span></a>"
-		); 
-?>
-		<form id="WatchedItemsListForm">
-			
-			<table id="caItemList" class="listtable">
-				<thead>
-					<tr>
-						<th class="list-header-unsorted">
-							<?= _t('Item'); ?>
-						</th>
-						<th class="list-header-unsorted">
-							<?= _t('Item Type'); ?>
-						</th>
-						<th class="{sorter: false} list-header-nosort"><input type='checkbox' name='record' value='' id='watchItemSelectAllControl' class='watchItemControl' onchange="jQuery('.watchItemControl').attr('checked', jQuery('#watchItemSelectAllControl').attr('checked'));"/></th>
-					</tr>
-				</thead>
-				<tbody>
-<?php
-			foreach($va_watched_items as $va_item){
-				$vs_idno = "";
-				if($va_item["idno"]){
-					$vs_idno = "[".$va_item["idno"]."] "; 
-				}
-?>
-				<tr>
-					<td>
-<?php
-						if($va_item["primary_key"]){
-							print caEditorLink($this->request, $vs_idno.$va_item["displayName"], '', $va_item["table_name"], $va_item["row_id"])." "."<a href='#' style='font-weight:bold; margin-left:5px; color:#555; text-decoration:none;' id='changeLogLink".$va_item["watch_id"]."' onclick='jQuery(\"#changeLogLink".$va_item["watch_id"]."\").hide(); jQuery(\"#changeLogHide".$va_item["watch_id"]."\").show(); jQuery(\"#changeLog".$va_item["watch_id"]."\").slideDown(250); return false;'>"._t("Recent Changes")." &rsaquo;</a><a href='#' style='display:none; font-weight:bold; margin-left:5px; text-decoration:none;' id='changeLogHide".$va_item["watch_id"]."' onclick='jQuery(\"#changeLogHide".$va_item["watch_id"]."\").hide(); jQuery(\"#changeLogLink".$va_item["watch_id"]."\").show(); jQuery(\"#changeLog".$va_item["watch_id"]."\").slideUp(250); return false;'>"._t("Hide Recent Changes")." &rsaquo;</a>";
-						}else{
-							print "item was deleted.  Row id: ".$va_item["row_id"]." table_num: ".$va_item["table_num"];
-						}
-?>
-					</td>
-					<td style="white-space:nowrap; width:75px;">
-<?php
-						print $va_item["item_type"];
-?>
-					</td>
-					<td style="width:15px;">
-						<input type="checkbox" class="watchItemControl" name="watch_id[]" value="<?= $va_item["watch_id"]; ?>">
-					</td>
-				</tr>			
-				<tr style="display:none;" id="changeLog<?= $va_item["watch_id"]?>">
-				<td>
-<?php				
-						print $va_item["change_log"];
-?>
-				</td>
-				<td></td>
-				<td></td>
-				</tr>
-<?php
+$watched_items = $this->getVar('watched_items');
+$max_items_to_display = $this->getVar('max_items_to_display');
 
-			}
+if(sizeof($watched_items) > 0){
 ?>
-				</tbody>
-			</table></form>
-		</div><!-- end sectionBox -->
+<script language="JavaScript" type="text/javascript">
+	jQuery(document).ready(function(){
+		jQuery('#caItemList').caFormatListTable();
+	});
+
+	function caWatchlistShowHideResults(m, t) {
+		if (m == 'show') {
+			jQuery("#" + t + "_results").slideDown(250); 
+			jQuery("#show" + t).hide(); 
+			jQuery("#hide" + t).show(); 
+		} else {
+			jQuery("#" + t + "_results").slideUp(250); 
+			jQuery("#show" + t).show(); 
+			jQuery("#hide" + t).hide(); 
+		}	
+		return false;
+	}
+
+</script>
+<div class="sectionBox">
+<?php 
+print caFormControlBox(
+		'',
+		'',
+		"<a href='#' onclick='jQuery(\"#WatchedItemsListForm\").attr(\"action\", \"".caNavUrl($this->request, 'manage', 'WatchedItems', 'Delete')."\").submit();' class='form-button'><span class='delete'>".caNavIcon(__CA_NAV_ICON_DELETE__, 2)." "._t('Delete selected')."</span></a>"
+	); 
+?>
+	<form id="WatchedItemsListForm">
+<?php
+		foreach($watched_items as $table => $items_by_type){
+			$t_instance = Datamodel::getInstance($table, true);
+
+			foreach($items_by_type as $type_code => $items) {
+				$breakout = ($type_code !== '__all__');
+				$key = $table.($breakout ? ":{$type_code}" : '');
+				
+				$target_id = "{$table}_{$type_code}";
+				$count = sizeof($items);
+?>
+	
+		<div class="quickSearchResultHeader rounded" >
+			<?= caUcFirstUTF8Safe($t_instance->getProperty('NAME_PLURAL')).($breakout ? ': '.$t_instance->getTypeName($type_code, ['useSingular' => false]) : ''); ?>
+		
+			<div class="quickSearchFullResultsLink">
+				<?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_FULL_RESULTS__, 2)." "._t("View all"), null, $info['searchModule'], $info['searchController'], $info['searchAction'], array("search" => caEscapeSearchForURL($search), 'type_id' => $type ? $type : '*')); ?>
+				<?= caSearchLink($this->request, 'Show all', '', $table, "Watchlist:{$type_code}"); ?>
+			</div>
+			
+			
+			<?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_BATCH_EDIT__, '18px'), '', 'batch', 'Editor', 'edit', ['id' => 'Watchlist:'.$key], ['aria-label' => _t('Batch edit')]); ?>
+			<a href='#' style="text-decoration:none; color:#333;" id='show<?= $target_id; ?>' onclick='return caWatchlistShowHideResults("show", "<?= $target_id; ?>");'><?= $info['displayname']." ({$count})"; ?> <?= caNavIcon(__CA_NAV_ICON_EXPAND__, '18px'); ?></a>
+			<a href='#' id='hide<?= $target_id; ?>' style='display:none; text-decoration:none; color:#333;' onclick='return caWatchlistShowHideResults("hide", "<?= $target_id; ?>");'><?= $info['displayname']." ({$count})"; ?> <?= caNavIcon(__CA_NAV_ICON_COLLAPSE__, '18px'); ?></a>
+		</div>
+	<div class="quickSearchHalfWidthResults" id='<?= $target_id; ?>_results' style="display:none;">
+		<table id="caItemList<?= $target_id; ?>" class="listtable">
+			<thead>
+				<tr>
+					<th class="list-header-unsorted"><?= _t('Name'); ?></th>
+					<th><?= _t('Identifier'); ?></th>
+<?php
+	if($breakout) {
+?>
+					<th><?= _t('Type'); ?></th>
 <?php
 	}
 ?>
+					<th><?= _t('Last modified'); ?></th>
+					<th class="{sorter: false} list-header-nosort"><input type='checkbox' name='record' value='' id='watchItemSelectAllControl<?= $type_code; ?>' class='watchItemControl' onchange="jQuery('.watchItemControl<?= $type_code; ?>').prop('checked', jQuery('#watchItemSelectAllControl<?= $type_code; ?>').prop('checked'));"/></th>
+				</tr>
+			</thead>
+			<tbody>
+<?php
+				foreach($items as $i => $item) {
+					if($i >= $max_items_to_display) {
+?>
+						<tr>
+							<td colspan="<?= ($breakout ? "5" : "4"); ?>">
+								<em><?= _t('... and %1 more', ($count - $max_items_to_display)); ?></em>
+							<td>
+<?php
+						break; 
+					}
+?>
+					<tr>
+						<td><?= caEditorLink($this->request, $item["label"] ?? "???", '', $table, $item["row_id"]);?></td>				
+						<td><?= $item['idno']; ?></td>
+<?php
+	if($breakout) {
+?>						<td><?= $item['type']; ?></td>
+<?php
+	}
+?>
+						<td><?= $item['last_modified']; ?></td>
+						<td style="width:15px;">
+							<input type="checkbox" class="watchItemControl<?= $type_code; ?>" name="watch_id[]" value="<?= $item["watch_id"]; ?>">
+						</td>
+					</tr>	
+<?php
+
+				}
+?>
+			</tbody>
+		</table>
+	</div>
+<?php
+	}
+}
+?>
+	</form>
+</div><!-- end sectionBox -->
+<?php
+}
