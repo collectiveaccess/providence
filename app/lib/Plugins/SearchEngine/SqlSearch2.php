@@ -452,6 +452,9 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 	 	if (in_array($field_elements[0], ['created', 'modified', _t('created'), _t('modified')])) {
 	 		return $this->_processQueryChangeLog($subject_tablenum, $term);
 	 	}
+	 	if (in_array($field_elements[0], ['watchlist'])) {
+	 		return $this->_processQueryWatchlist($subject_tablenum, $term);
+	 	}
 	 	$ap = $field ? $this->_getElementIDForAccessPoint($subject_tablenum, $field) : null;
 	 	$words = [$term->text];
 	 	
@@ -956,6 +959,50 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 					throw new ApplicationException(_t('Invalid change log search mode: %1', $field));
 					break;
 			}
+			
+	 		return $this->_arrayFromDbResult($qr_res);
+	 	}
+	 	return [];
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	private function _processQueryWatchlist(int $subject_tablenum, Object $term) {
+		global $AUTH_CURRENT_USER_ID;
+		if(!$AUTH_CURRENT_USER_ID) { return []; }
+		switch(get_class($term)) {
+			case 'Zend_Search_Lucene_Search_Query_Term':
+			case 'Zend_Search_Lucene_Index_Term':
+	 			$text = $term->text;
+				$field = $term->field;
+	 			break;
+	 		case 'Zend_Search_Lucene_Search_Query_Phrase':
+	 			$text = join(' ', array_map(function($t) { return $t->text; }, $terms = $term->getTerms()));
+				$field = $terms[0]->field;
+	 			break;
+	 	}
+	 	$text = str_replace('*', '', $text);	// strip wildcards
+	 	$field_lc = mb_strtolower($field);
+	 	$field_elements = explode('.', $field_lc);
+	 	if (in_array($field_elements[0], ['watchlist'])) {
+	 		$params = [$subject_tablenum, (int)$AUTH_CURRENT_USER_ID];
+	 		
+	 		$t = Datamodel::getTableName($subject_tablenum);
+	 		$pk = Datamodel::primaryKey($subject_tablenum);
+	 		
+	 		$types = caMakeTypeIDList($t, $text);
+	 		if (is_array($types) && sizeof($types)) {
+	 			$type_sql = " AND t.type_id IN (?)";
+	 			$params[] = $types;
+	 		}
+	 		$qr_res = $this->db->query("
+				SELECT w.row_id, 1 boost
+				FROM ca_watch_list w
+				INNER JOIN {$t} as t ON t.{$pk} = w.row_id
+				WHERE
+					w.table_num = ? AND w.user_id = ? {$type_sql}
+			", $params);
 			
 	 		return $this->_arrayFromDbResult($qr_res);
 	 	}
