@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2021 Whirl-i-Gig
+ * Copyright 2021-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -52,8 +52,15 @@ class RecordSelection {
 	 *
 	 */
 	public function setSource($source) {
-		$this->source = $source;
+		if($m = $this->_parseWatchlistSource($source)) {
+			if(Datamodel::tableExists($m['table'])) { 
+				$this->type = 'Watchlist';
+				$this->source = $m;
+			}
+			return;
+		}
 		
+		$this->source = $source;
 		$pclasses = class_parents($source);
 		$this->type = (in_array('SearchResult', $pclasses)) ? 'SearchResult' : get_class($source);
 	}
@@ -79,6 +86,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return 'SearchResult:'.$this->source->tableName();
 				break;	
+			case 'Watchlist':
+				return $this->source['spec'];
+				break;
 		}
 		return null;
 	}
@@ -97,6 +107,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return _t('%1 search result', Datamodel::getTableProperty($this->source->tableName(), 'NAME_SINGULAR'));
 				break;		
+			case 'Watchlist':
+				return _t('Watchlist for %1', Datamodel::getTableProperty($this->source['table'], 'NAME_PLURAL'));
+				break;
 		}
 		return null;
 	}
@@ -113,6 +126,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return $this->source->tableName();
 				break;		
+			case 'Watchlist':
+				return $this->source['table'];
+				break;
 		}
 		return null;
 	}
@@ -129,6 +145,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return (int)$this->source->tableNum();
 				break;		
+			case 'Watchlist':
+				return Datamodel::getTableNum($this->source['table']);
+				break;	
 		}
 		return null;
 	}
@@ -144,7 +163,10 @@ class RecordSelection {
 			case 'ResultContext':
 			case 'SearchResult':
 				return $this->source->getResultListTypes($options);
-				break;	
+				break;		
+			case 'Watchlist':
+				return $this->source['types'];
+				break;
 		}
 		return null;
 	}
@@ -163,6 +185,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return $this->source->numHits();
 				break;		
+			case 'Watchlist':
+				return $this->source['count'];
+				break;	
 		}
 		return null;
 	}
@@ -181,6 +206,9 @@ class RecordSelection {
 			case 'SearchResult':
 				return $this->source->getAllFieldValues($this->source->primaryKey());
 				break;		
+			case 'Watchlist':
+				return $this->source['row_ids'];
+				break;		
 		}
 		return null;
 	}
@@ -197,7 +225,10 @@ class RecordSelection {
 			case 'ResultContext':
 			case 'SearchResult':
 				$items = $this->getItemRowIDs();
-				break;
+				break;	
+			case 'Watchlist':
+				$items = null;
+				break;	
 		}
 		
 		return [
@@ -236,6 +267,9 @@ class RecordSelection {
 				if(!($qr = caMakeSearchResult($id, $ids))) { return null; }
 				return new RecordSelection($qr);
 				break;
+			case 'Watchlist':
+				return new RecordSelection($serialized_data['id']);
+				break;
 		}
 		return null;
 	}
@@ -249,6 +283,9 @@ class RecordSelection {
 				if($this->source->haveAccessToSet($request->getUserID(), __CA_SET_EDIT_ACCESS__)) {
 					return caEditorLink($request, $content, $classname, 'ca_sets', $this->source->getPrimaryKey());
 				}
+				break;	
+			case 'Watchlist':
+				return caNavLink($request, $content, '', 'manage', 'WatchedItems', 'ListItems');
 				break;	
 		}
 		return null;
@@ -274,7 +311,30 @@ class RecordSelection {
 				$screen = $this->source->getParameter('screen');
 				return ($table && $id) ? caEditorLink($request, _t('Back'), '', $table, $id, [], [], ['actionExtra' => $screen]) : '';
 				break;	
+			case 'Watchlist':
+				return caNavLink($request, $content, '', 'manage', 'WatchedItems', 'ListItems');
+				break;
 		}
 		return null;
 	}	
+	
+	/**
+	 *
+	 */
+	private function _parseWatchlistSource(string $source) : ?array {
+		global $AUTH_CURRENT_USER_ID;
+		if(preg_match("!^Watchlist:(ca_[a-z_]+):([A-Za-z0-9_-]+)$!", $source, $m) || preg_match("!^Watchlist:(ca_[a-z_]+)$!", $source, $m)) {
+			$t_watch = new ca_watch_list();
+			$types = ($m[2] ?? null) ? [$m[2]] : $t_watch->getTypesInList($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($this->source['table']));
+			$items = $t_watch->getWatchedItems($AUTH_CURRENT_USER_ID, Datamodel::getTableNum($this->source['table']));
+			
+			$row_ids = [];
+			foreach($items[$m[1]] ?? [] as $item) {
+				$row_ids[] = $item['row_id'];
+			}	
+			
+			return ['source' => 'Watchlist', 'table' => $m[1], 'type' => $m[2] ?? null, 'count' => sizeof($row_ids ?? []), 'row_ids' => $row_ids, 'spec' => $source, 'types' => $types];
+		}
+		return null;
+	}
 }
