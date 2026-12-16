@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2010-2012 Whirl-i-Gig
+ * Copyright 2010-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,8 +25,8 @@
  *
  * ----------------------------------------------------------------------
  */
-   	$vo_result_context 			= $this->getVar('result_context');
- 	$vo_result					= $this->getVar('result');
+$vo_result_context 			= $this->getVar('result_context');
+$vo_result					= $this->getVar('result');
 ?>
 <h3 class='places'>
 	<?= _t("Search %1", $this->getVar('mode_type_plural'))."<br/>\n"; ?>
@@ -106,6 +106,7 @@ if(sizeof($this->getVar("available_sets")) > 0){
 <?php
 }
 	if($vo_result) {
+		print $this->render('Search/watchlist_html.php');
 		print $this->render('Results/current_sort_html.php');
 		
 		if ($vs_viz_list = Visualizer::getAvailableVisualizationsAsHTMLFormElement($vo_result->tableName(), 'viz', array('id' => 'caSearchVizOpts'), array('resultContext' => $vo_result_context, 'data' => $vo_result, 'restrictToTypes' => array($vo_result_context->getTypeRestriction($vb_type_restriction_has_changed))))) {
@@ -129,4 +130,3 @@ if(sizeof($this->getVar("available_sets")) > 0){
 		
 		print $this->render('Search/search_sets_html.php');
 	}
-?>

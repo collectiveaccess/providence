@@ -832,6 +832,71 @@ class BaseFindController extends ActionController {
 		$this->addToSet(['isInventory' => true]);
 	}
 	# ------------------------------------------------------------------
+	# Watchlist
+	# ------------------------------------------------------------------
+	/**
+	 * Add items to watchlist
+	 */ 
+	public function addToWatchlist(?array $options=null) {
+		global $g_ui_locale_id;
+		
+		if (caValidateCSRFToken($this->request, null, ['notifications' => $this->notification]) === false) {
+			throw new ApplicationException(_t('CSRF check failed'));
+			return;
+		}
+		
+		$source = $this->request->getParameter('source', pString);
+		
+		switch($source) {
+			case 'from_checked':
+				$row_ids = array_filter(explode(";", $this->request->getParameter('item_ids', pString)), 'strlen');
+				break;
+			case 'from_results':
+				$row_ids = $this->opo_result_context->getResultList();
+				break;
+			default:
+				throw new ApplicationException(_t('Invalid source'));
+				break;
+		}
+		
+		$t_watch = new ca_watch_list();
+		$user_id = $this->request->getUserID();
+		$table_num = Datamodel::getTableNum($this->ops_tablename);
+		
+		if (is_array($row_ids) && sizeof($row_ids)) {
+			$original_count = sizeof($row_ids);
+			
+			foreach($row_ids as $i => $row_id) {
+				if($t_watch->isItemWatched($row_id, $table_num, $user_id)) {
+					unset($row_ids[$i]);
+				}
+			}
+			
+			$filtered_count = sizeof($row_ids);
+		}
+	
+		if (!$original_count || !$filtered_count) { 
+			if($original_count == 0) {
+				$msg =  _t('No items were selected');
+			} else {
+				$msg = _t('Selected items are already in the watchlist');
+			}
+			$this->view->setVar('error', $msg);
+		} else {
+			if($t_watch->addItems($row_ids, $table_num, $user_id)) {
+			
+			} else {
+				$this->view->setVar('error', join('; ', $t_watch->getErrors()));
+			}
+		}
+		
+		$this->view->setVar('num_items_added', (int)$filtered_count);
+		$this->view->setVar('num_items_already_present', (int)$original_count - (int)$filtered_count);
+		
+		$this->response->setContentType('application/json');
+		$this->render('Results/ajax_add_to_watchlist_json.php');
+	}
+	# ------------------------------------------------------------------
 	/**
 	 * Add saved search to user's saved search list
 	 * 

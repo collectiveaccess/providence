@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2010-2022 Whirl-i-Gig
+ * Copyright 2010-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -29,13 +29,7 @@
  * 
  * ----------------------------------------------------------------------
  */
- 
- /**
-   *
-   */
-
 require_once(__CA_LIB_DIR__.'/BaseModel.php');
-
 
 BaseModel::$s_ca_models_definitions['ca_watch_list'] = array(
  	'NAME_SINGULAR' 	=> _t('watched item'),
@@ -236,6 +230,9 @@ class ca_watch_list extends BaseModel {
 		return $va_items;
 	}
 	# ------------------------------------------------------
+	/**
+	 *
+	 */
 	public function getWatchedTablesAsHTMLSelect($pn_user_id, $ps_name) {
 		$va_items = $this->getWatchedItems($pn_user_id);
 		$va_select = [];
@@ -250,6 +247,23 @@ class ca_watch_list extends BaseModel {
 			array('id' => $ps_name, 'class' => 'searchSetsSelect'),
 			array('value' => null, 'width' => '140px')
 		);
+	}
+	# ------------------------------------------------------
+	/**
+	 *
+	 */
+	public function addItems(array $row_ids, int $table_num, int $user_id) : ?bool {
+		if(!Datamodel::tableExists($table_num)) { return null; }
+		if(!($t_user = ca_users::find(['user_id' => $user_id, 'active' => 1, 'userclass' => 0]))) { return null; }
+		foreach($row_ids as $row_id) {
+			$this->set([
+				'row_id' => $row_id, 'table_num' => $table_num, 'user_id' => $user_id
+			]);
+			if(!$this->insert()) {
+				return false;
+			}
+		}
+		return true;
 	}
 	# ------------------------------------------------------
 }

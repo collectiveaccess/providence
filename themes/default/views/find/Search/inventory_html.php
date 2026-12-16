@@ -116,6 +116,7 @@ if ($can_edit_inventories) {
 ?>
 <script type="text/javascript">
 	function caShowSearchInventoryTools(show=true) {
+		const watchlist_source = jQuery('#caWatchlistSource').val();
 		if(show) {
 			jQuery('.inventoryTools').hide();
 			jQuery("#searchInventoryTools").slideDown(250);
@@ -128,7 +129,9 @@ if ($can_edit_inventories) {
 			jQuery('.inventoryTools').show();
 			jQuery("#searchInventoryTools").slideUp(250);
 			
-			jQuery("input.addItemToSetControl").hide(); 
+			if(watchlist_source !== 'from_checked') { 
+				jQuery("input.addItemToSetControl").hide(); 
+			}
 		}
 	}
 	

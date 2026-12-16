@@ -249,7 +249,7 @@ div.clear {
     color: #000;
 }
 #leftNav h3 {
-    margin: 0px;
+    margin: 10px 0 0 0;
     background-color: #fff;
     padding: 0px 0px 0px 15px;
     font-size: 11px;
@@ -617,10 +617,10 @@ div.inspectorCheckedOut {
 	font-size:12px;
 	line-height:1.7em;
 }
-#leftNav h3.searchHistory, #leftNav h3.searchSaved, #leftNav h3.searchTools, #leftNav h3.tools, #leftNav h3.currentSort {
+#leftNav h3.searchHistory, #leftNav h3.searchSaved, #leftNav h3.searchTools, #leftNav h3.tools, #leftNav h3.currentSort, , #leftNav h3.watchlistTools {
 	color:#555;
 	margin-bottom: 5px;
-	margin-top:5px;
+	margin-top:15px;
 }
 
 h3.searchHistory div {
@@ -2274,16 +2274,8 @@ a.searchSuggestion {
     text-align: center;
 }
 
-select.searchHistorySelect {
-    width: 130px;
-    font-size: 11px;
-}
 
-select.savedSearchSelect {
-    width: 130px;
-    font-size: 11px;
-}
-select.searchSetSelect {
+select.searchSetSelect, select.searchWatchlistsSelect, select.savedSearchSelect, select.searchHistorySelect{
     width: 130px;
     font-size: 11px;
 }
@@ -2563,7 +2555,7 @@ select.searchToolsSelect {
 	text-decoration: none;
 }
 
-#caCreateSetFromResultsIndicator, #caSetRequestIndicator, #caInventoryRequestIndicator {
+#caCreateSetFromResultsIndicator, #caSetRequestIndicator, #caInventoryRequestIndicator, #caWatchListRequestIndicator {
 	display: none;
 }
 

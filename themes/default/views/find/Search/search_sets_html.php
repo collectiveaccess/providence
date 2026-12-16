@@ -119,6 +119,7 @@ if ($can_edit_sets || $can_create_sets) {
 ?>
 <script type="text/javascript">
 	function caShowSearchSetTools(show=true) {
+		const watchlist_source = jQuery('#caWatchlistSource').val();
 		if(show) {
 			jQuery('.inventoryTools').show();
 			jQuery("#searchInventoryTools").slideUp(250);
@@ -131,7 +132,9 @@ if ($can_edit_sets || $can_create_sets) {
 			jQuery('.setTools').hide();
 			jQuery("#searchSetTools").slideUp(250);
 			
-			jQuery("input.addItemToSetControl").hide(); 
+			if(watchlist_source !== 'from_checked') {
+				jQuery("input.addItemToSetControl").hide(); 
+			}
 		}
 	}
 	
