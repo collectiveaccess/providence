@@ -3640,7 +3640,7 @@ function caProcessRelationshipLookupLabelTemplate(string $table, $type=null) : ?
 	
 	$o_config = Configuration::load();
 	
-	$keys = array_map(function($v) use ($table) { return "{$table}_{$v}";  }, $types);
+	$keys = is_array($types) ? array_map(function($v) use ($table) { return "{$table}_{$v}";  }, $types) : [];
 	$keys[] = $table;
 	
 	foreach($keys as $k) {
