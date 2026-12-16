@@ -282,6 +282,8 @@ class EditorController extends ActionController {
 			}
 		
 			$rs = new RecordSelection($t_set);
+		} elseif($id_parts[0] === 'Watchlist') {
+			$rs = new RecordSelection(join(":", $id_parts));
 		} else {
 			throw new ApplicationException(_t('Invalid target'));
 		}
