@@ -116,7 +116,7 @@ trait CLIUtilsMaintenance {
 		return array(
 			"days|d-i" => _t('Number of days expired.'),
 			"mode|m-s" => _t('Mode to run.'),
-			"verbose|v-s" => _t('Mode to run.'),
+			"verbose|v-s" => _t('Verbose.'),
 		);
 	}
 	# -------------------------------------------------------
@@ -255,7 +255,7 @@ trait CLIUtilsMaintenance {
 	 *
 	 */
 	public static function rebuild_sort_valuesShortHelp() {
-		return _t("Rebuilds values use to sort by title, name and identifier.");
+		return _t("Rebuilds values used to sort by title, name and identifier.");
 	}
 	
 	
@@ -1817,14 +1817,14 @@ trait CLIUtilsMaintenance {
 	 *
 	 */
 	public static function remove_unused_guidsShortHelp() {
-		return _t('Generate missing guids');
+		return _t('Remove unused guids');
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
 	public static function remove_unused_guidsHelp() {
-		return _t('Generates guids for all records that don\'t have one yet. This can be useful if you plan on using the data synchronization/replication feature in the future. For more info see here: %1', 'http://docs.collectiveaccess.org/wiki/Replication');
+		return _t('Removes unused guids. For more info see here: %1', 'http://docs.collectiveaccess.org/wiki/Replication');
 	}
 	# -------------------------------------------------------
 	/**

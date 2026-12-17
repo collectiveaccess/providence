@@ -233,11 +233,11 @@ class DisplayTemplateParser {
 		$va_proc_templates = [];
 		while($qr_res->nextHit()) {
 			// skip deleted
-			if ($vb_check_deleted && ($qr_res->get("{$ps_tablename}.deleted") !== '0')) { continue; }
+			if ($vb_check_deleted && ($qr_res->get("{$ps_tablename}.deleted", ['highlighting' => false]) !== '0')) { continue; }
 			
 			// check access
 			$acl_is_enabled = caACLIsEnabled($qr_res, ['forPawtucket' => true]);
-			if (caAppIsPawtucket() && !$acl_is_enabled && is_array($pa_check_access) && !in_array($qr_res->get("{$ps_tablename}.access"), $pa_check_access)) { continue; }
+			if (caAppIsPawtucket() && !$acl_is_enabled && is_array($pa_check_access) && !in_array($qr_res->get("{$ps_tablename}.access", ['highlighting' => false]), $pa_check_access)) { continue; }
 			
 			$check_access_for_row = (caAppIsPawtucket() && $acl_is_enabled) ? null : $pa_check_access;
 

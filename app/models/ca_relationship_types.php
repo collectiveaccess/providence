@@ -1173,4 +1173,11 @@ class ca_relationship_types extends BundlableLabelableBaseModelWithAttributes {
 		return ['left' => $left_type_list, 'left_label' => $left_name, 'right' => $right_type_list, 'right_label' => $right_name];
 	}
 	# ------------------------------------------------------
+	/**
+	 *
+	 */
+	protected function _checkSetupTableActionsForReadableSaveableDeleteable() {
+		return ['can_configure_relationship_types'];
+	}
+	# ------------------------------------------------------
 }

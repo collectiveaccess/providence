@@ -759,6 +759,7 @@ function caExportResult(RequestHTTP $request, $result, string $template, string 
 	
 			$line = 2;
 			$last_column = null;
+			$xlsx_html = new \PhpOffice\PhpSpreadsheet\Helper\Html();
 
 			// Other lines
 			while($result->nextHit()) {
@@ -823,7 +824,8 @@ function caExportResult(RequestHTTP $request, $result, string $template, string 
 						;	
 					}
 					
-					$o_sheet->setCellValueExplicit($supercol.$column.$line, html_entity_decode(strip_tags(br2nl($display_text)), ENT_QUOTES | ENT_HTML5), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+					$txt = strlen($display_text) ? $xlsx_html->toRichTextObject($display_text) : '';
+					$o_sheet->setCellValueExplicit($supercol.$column.$line, $txt, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
 					// We trust the autosizing up to a certain point, but
 					// we want column widths to be finite :-).
 					// Since Arial is not fixed-with and font rendering
