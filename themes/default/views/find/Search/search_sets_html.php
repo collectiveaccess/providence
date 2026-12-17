@@ -254,5 +254,6 @@ if ($can_edit_sets || $can_create_sets) {
 	
 	jQuery(document).ready(function() {
 		caSetUpdateForm();
+		jQuery('#caSetList, .searchSetSelect').select2({ dropdownAutoWidth: true });
 	});
 </script>

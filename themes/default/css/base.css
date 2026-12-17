@@ -8618,6 +8618,39 @@ button.passwordView {
     z-index: 44000;
 }
 
+.select2-results__option {
+    white-space: nowrap;
+}
+
+.select2-container--default .select2-selection--single {
+    border: 1px solid #ccc !important;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+    border-color: rgba(0, 0, 0, 0) rgba(0, 0, 0, 0) #000 rgba(0, 0, 0, 0) !important;
+    border-width: 0 4px 5px 4px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: #000 rgba(0, 0, 0, 0) rgba(0, 0, 0, 0) rgba(0, 0, 0, 0) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height:20px !important;
+}
+
+.select2-container--default .select2-selection--single {
+    height: 20px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 23px !important;
+}
+
+.select2-container .select2-selection--single .select2-selection__rendered {
+    padding-left: 3px !important;
+}
+
 /* Two-factor authentication */
 .mfaField { 
     margin: 0 0 10px 0; 
