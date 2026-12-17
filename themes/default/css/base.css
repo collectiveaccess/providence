@@ -4278,6 +4278,8 @@ div.quickSearchFullResultsLink {
     float:right;
     padding-top: 0px;
     margin-top: -3px;
+    width: 150px;
+    text-align: right;
 }
 div.quickSearchFullResultsLink a {
     font-size:12px;

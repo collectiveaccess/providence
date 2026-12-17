@@ -30,25 +30,6 @@ $max_items_to_display = $this->getVar('max_items_to_display');
 
 if(sizeof($watched_items) > 0){
 ?>
-<script language="JavaScript" type="text/javascript">
-	jQuery(document).ready(function(){
-		jQuery('#caItemList').caFormatListTable();
-	});
-
-	function caWatchlistShowHideResults(m, t) {
-		if (m == 'show') {
-			jQuery("#" + t + "_results").slideDown(250); 
-			jQuery("#show" + t).hide(); 
-			jQuery("#hide" + t).show(); 
-		} else {
-			jQuery("#" + t + "_results").slideUp(250); 
-			jQuery("#show" + t).show(); 
-			jQuery("#hide" + t).hide(); 
-		}	
-		return false;
-	}
-
-</script>
 <div class="sectionBox">
 <?php 
 print caFormControlBox(
@@ -59,6 +40,7 @@ print caFormControlBox(
 ?>
 	<form id="WatchedItemsListForm">
 <?php
+		$target_ids = [];
 		foreach($watched_items as $table => $items_by_type){
 			$t_instance = Datamodel::getInstance($table, true);
 
@@ -66,7 +48,7 @@ print caFormControlBox(
 				$breakout = ($type_code !== '__all__');
 				$key = $table.($breakout ? ":{$type_code}" : '');
 				
-				$target_id = "{$table}_{$type_code}";
+				$target_ids[] = $target_id = "{$table}_{$type_code}";
 				$count = sizeof($items);
 ?>
 	
@@ -74,12 +56,10 @@ print caFormControlBox(
 			<?= caUcFirstUTF8Safe($t_instance->getProperty('NAME_PLURAL')).($breakout ? ': '.$t_instance->getTypeName($type_code, ['useSingular' => false]) : ''); ?>
 		
 			<div class="quickSearchFullResultsLink">
-				<?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_FULL_RESULTS__, 2)." "._t("View all"), null, $info['searchModule'], $info['searchController'], $info['searchAction'], array("search" => caEscapeSearchForURL($search), 'type_id' => $type ? $type : '*')); ?>
-				<?= caSearchLink($this->request, 'Show all', '', $table, "Watchlist:{$type_code}"); ?>
+				<?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_BATCH_EDIT__, '18px'), '', 'batch', 'Editor', 'edit', ['title' => 'id', 'search' => 'Watchlist:'.$key], ['title' => _t('Batch edit'), 'aria-label' => _t('Batch edit')]); ?>
+				<?= caSearchLink($this->request, caNavIcon(__CA_NAV_ICON_FULL_RESULTS__, 2), '', $table, "Watchlist:{$type_code}", [], ['title' => _t('View as search'), 'aria-label' => _t('View as search')]); ?>
 			</div>
 			
-			
-			<?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_BATCH_EDIT__, '18px'), '', 'batch', 'Editor', 'edit', ['id' => 'Watchlist:'.$key], ['aria-label' => _t('Batch edit')]); ?>
 			<a href='#' style="text-decoration:none; color:#333;" id='show<?= $target_id; ?>' onclick='return caWatchlistShowHideResults("show", "<?= $target_id; ?>");'><?= $info['displayname']." ({$count})"; ?> <?= caNavIcon(__CA_NAV_ICON_EXPAND__, '18px'); ?></a>
 			<a href='#' id='hide<?= $target_id; ?>' style='display:none; text-decoration:none; color:#333;' onclick='return caWatchlistShowHideResults("hide", "<?= $target_id; ?>");'><?= $info['displayname']." ({$count})"; ?> <?= caNavIcon(__CA_NAV_ICON_COLLAPSE__, '18px'); ?></a>
 		</div>
@@ -107,8 +87,9 @@ print caFormControlBox(
 ?>
 						<tr>
 							<td colspan="<?= ($breakout ? "5" : "4"); ?>">
-								<em><?= _t('... and %1 more', ($count - $max_items_to_display)); ?></em>
-							<td>
+								<em><?= caSearchLink($this->request, _t('... and %1 more', ($count - $max_items_to_display)), '', $table, "Watchlist:{$type_code}"); ?></em>
+							</td>
+						</tr>
 <?php
 						break; 
 					}
@@ -140,5 +121,25 @@ print caFormControlBox(
 ?>
 	</form>
 </div><!-- end sectionBox -->
+
+<script language="JavaScript" type="text/javascript">
+	jQuery(document).ready(function(){
+		jQuery('#caItemList').caFormatListTable();
+		caWatchlistShowHideResults('show', <?= json_encode(array_shift($target_ids)); ?>);
+	});
+
+	function caWatchlistShowHideResults(m, t) {
+		if (m == 'show') {
+			jQuery("#" + t + "_results").slideDown(250); 
+			jQuery("#show" + t).hide(); 
+			jQuery("#hide" + t).show(); 
+		} else {
+			jQuery("#" + t + "_results").slideUp(250); 
+			jQuery("#show" + t).show(); 
+			jQuery("#hide" + t).hide(); 
+		}	
+		return false;
+	}
+</script>
 <?php
 }

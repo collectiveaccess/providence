@@ -55,7 +55,7 @@ class WatchedItemsController extends ActionController {
 			}
 		}
 		
-		$this->view->setVar('max_items_to_display', 500);
+		$this->view->setVar('max_items_to_display', 100);
 		$this->view->setVar("watched_items", $acc);
 		if(sizeof($watched_items) == 0) {
 			$this->notification->addNotification(_t("There are no watched items"), __NOTIFICATION_TYPE_INFO__);
@@ -111,26 +111,34 @@ class WatchedItemsController extends ActionController {
 	 */
 	public function CreateSet() {
 		global $g_ui_locale_id;
+		
+		$user_id = $this->request->getUserID();
 
-		$table = $this->request->getParameter('set_table', pString);
+		list($table, $type) = explode(':', $this->request->getParameter('set_table', pString));
+
 		if(!($t_instance = Datamodel::getInstance($table, true))) {
 			$this->opo_notification_manager->addNotification(_t("Invalid table"), __NOTIFICATION_TYPE_ERROR__);
 			$this->ListItems();
 			return;
 		}
-
-		$set_name = $this->request->getParameter('set_name', pString);
+		$set_name = preg_replace("![^A-Za-z0-9_\-]+!", "_", $this->request->getParameter('set_name', pString));
+		if(!strlen($set_name)) {
+			$this->opo_notification_manager->addNotification(_t("No set name specified"), __NOTIFICATION_TYPE_ERROR__);
+			$this->ListItems();
+			return;
+		}
+		
 		$t_watch_list = new ca_watch_list();
-		$items = $t_watch_list->getWatchedItems($this->getRequest()->getUserID(), $t_instance->tableNum());
+		$items = $t_watch_list->getWatchedItems($user_id, $t_instance->tableNum(), ['restrictToTypes' => $type ? [$type] : null]);
 
 		$row_ids = [];
-		foreach($items as $item) {
+		foreach($items[$table] ?? [] as $item) {
 			$row_ids[] = $item['row_id'];
 		}
 
 		$t_set = new ca_sets();
-		$t_set->set('type_id', $this->getRequest()->getAppConfig()->get('ca_sets_default_type'));
-		$t_set->set('user_id', $this->getRequest()->getUserID());
+		$t_set->set('type_id', $this->request->getAppConfig()->get('ca_sets_default_type'));
+		$t_set->set('user_id', $user_id);
 		$t_set->set('table_num', $t_instance->tableNum());
 		$t_set->set('set_code', $set_code = mb_substr(preg_replace("![^A-Za-z0-9_\-]+!", "_", $set_name), 0, 100));
 
@@ -141,8 +149,7 @@ class WatchedItemsController extends ActionController {
 			$this->ListItems();
 			return;
 		}
-
-		$t_set->addLabel(array('name' => $set_name), $g_ui_locale_id, null, true);
+		$t_set->addLabel(['name' => $set_name], $g_ui_locale_id, null, true);
 
 		$added_items_count = $t_set->addItems($row_ids);
 

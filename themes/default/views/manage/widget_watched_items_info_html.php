@@ -32,20 +32,16 @@ $t_watch_list = $this->getVar('t_watch_list');
 	<?= _t('Your watched items'); ?>
 	<div>
 		<?= caFormTag($this->request, 'CreateSet', 'caCreateSetFromWatchedItems'); ?>
-			<?= _t('Create set from').' '.caHTMLTextInput('set_name', [
+			<?= _t('Create set from %1 as %2', $t_watch_list->getWatchedTablesAsHTMLSelect($this->request->getUserID(), 'set_table'), caHTMLTextInput('set_name', [
 					'id' => 'caCreateSetFromWatchedItemsInput',
-					'class' => 'searchSetsTextInput',
-					'value' => _t('watchlist').'_'.$this->request->getUser()->get('user_name').'_'.date('Y-m-d')
-				], ['width' => '150px']).
-				$t_watch_list->getWatchedTablesAsHTMLSelect($this->request->getUserID(), 'set_table').
-				caBusyIndicatorIcon($this->request, ['id' => 'caCreateSetFromResultsIndicator'])."\n";
+					'class' => 'newSetTextInput',
+					'value' => '',
+					'placeholder' => _t('Set name')
+				], ['width' => '150px']));
 			?>
-			<a href='#' onclick="jQuery('#caCreateSetFromWatchedItems').submit(); return false;" class="button"><?= _t('Create'); ?> &rsaquo;</a>
-		</form>
-		
-		
-		<?= caFormTag($this->request, 'ClearWatchList', 'caClearWatchList'); ?>
-			<a href='#' onclick="jQuery('#caClearWatchList').submit(); return false;" class="button"><?= _t('Clear list'); ?> &rsaquo;</a>
+			<?= caBusyIndicatorIcon($this->request, ['id' => 'caCreateSetFromResultsIndicator']); ?>
+			
+			<a href='#' onclick="jQuery('#caCreateSetFromWatchedItems').submit(); return false;" class="button" aria-label="<?= htmlspecialchars(_t('Add set')); ?>" title="<?= htmlspecialchars(_t('Add set')); ?>"><?= caNavIcon(__CA_NAV_ICON_ADD__, '18px'); ?></a>
 		</form>
 	</div>
 </h3>

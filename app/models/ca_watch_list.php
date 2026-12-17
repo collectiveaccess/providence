@@ -202,6 +202,7 @@ class ca_watch_list extends BaseModel {
 	 * @param int $table_num
 	 * @param array $options Options include:
 	 * 		indexByType = 
+	 *		restrictToTypes = 
 	 */
 	public function getWatchedItems(int $user_id, ?int $table_num = null, ?array $options=null){
 		if(!$user_id) { 
@@ -211,7 +212,6 @@ class ca_watch_list extends BaseModel {
 		}
 		
 		$index_by_type = caGetOption('indexByType', $options, false);
-		$include_deleted = caGetOption('includeDeleted', $options, false);
 		$restrict_to_types = caGetOption('restrictToTypes', $options, false);
 		$restrict_to_type_ids = caMakeTypeIDList($table_num, $restrict_to_types);
 		
@@ -228,7 +228,6 @@ class ca_watch_list extends BaseModel {
 			FROM ca_watch_list 
 			WHERE 
 				user_id = ? {$table_sql}", $params);
-				
 				
 		$items = [];
 		
@@ -274,21 +273,27 @@ class ca_watch_list extends BaseModel {
 	/**
 	 *
 	 */
-	public function getWatchedTablesAsHTMLSelect($user_id, $name) {
-		$items = $this->getWatchedItems($user_id);
+	public function getWatchedTablesAsHTMLSelect($user_id, $name, ?array $options=null) {
+		$break_out_by_type = Configuration::load()->getList('watch_list_breakout_by_type') ?? [];
+		
+		$items = $this->getWatchedItems($user_id, null, ['indexByType' => true]);
 		$select = [];
 		foreach($items as $table => $items_by_table) {
-			foreach($items_by_table as $item) {
-				$t_instance = Datamodel::getInstance($table, true);
-
-				$select[$t_instance->getProperty('NAME_PLURAL')] = $t_instance->tableName();
+			$t_instance = Datamodel::getInstance($table, true);
+			if(in_array($table, $break_out_by_type)) {
+				$types = array_keys($items_by_table);
+				foreach($types as $type) {
+					$select[caUcFirstUTF8Safe($t_instance->getProperty('NAME_PLURAL')).': '.$t_instance->getTypeName($type, ['useSingular' => false])] = "{$table}:{$type}";
+				}
+			} else {
+				$select[caUcFirstUTF8Safe($t_instance->getProperty('NAME_PLURAL'))] = $table;
 			}
 		}
 
 		return caHTMLSelect($name,
 			$select,
-			array('id' => $name, 'class' => 'searchSetsSelect'),
-			array('value' => null, 'width' => '140px')
+			['id' => $name, 'class' => caGetOption('class', $options, 'searchSetsSelect')],
+			['value' => null, 'width' => caGetOption('width', $options, '140px')]
 		);
 	}
 	# ------------------------------------------------------

@@ -70,7 +70,7 @@
 			if ($o_res->numHits() >= 1) { 
 ?>
 				<div class="quickSearchResultHeader rounded" >
-					<div class="quickSearchFullResultsLink"><?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_FULL_RESULTS__, 2)." "._t("Full Results"), null, $info['searchModule'], $info['searchController'], $info['searchAction'], array("search" => caEscapeSearchForURL($search), 'type_id' => $type ? $type : '*')); ?></div>
+					<div class="quickSearchFullResultsLink"><?= caNavLink($this->request, caNavIcon(__CA_NAV_ICON_FULL_RESULTS__, 2), null, $info['searchModule'], $info['searchController'], $info['searchAction'], ["search" => caEscapeSearchForURL($search), 'type_id' => $type ? $type : '*'], ['title' => _t('Full results'), 'aria-label' => _t('Full results')]); ?></div>
 					<a href='#' style="text-decoration:none; color:#333;" id='show<?= $target_id; ?>' onclick='return caQuickSearchShowHideResults("show", "<?= $target_id; ?>");'><?= $info['displayname']." (".$o_res->numHits().")"; ?> <?= caNavIcon(__CA_NAV_ICON_EXPAND__, '18px'); ?></a>
 					<a href='#' id='hide<?= $target_id; ?>' style='display:none; text-decoration:none; color:#333;' onclick='return caQuickSearchShowHideResults("hide", "<?= $target_id; ?>");'><?= $info['displayname']." (".$o_res->numHits().")"; ?> <?= caNavIcon(__CA_NAV_ICON_COLLAPSE__, '18px'); ?></a>
 				</div>
