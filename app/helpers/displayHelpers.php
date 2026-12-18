@@ -3394,7 +3394,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 	$ps_empty_result_message = 					caGetOption('emptyResultMessage', $pa_options, null);
 	$ps_empty_result_query = 					caGetOption('emptyResultQuery', $pa_options, null);
 
-	$template =								caGetOption('template', $pa_options, null);
+	$template_opt =								caGetOption('template', $pa_options, null);
 
 	$va_exclude = 								caGetOption('exclude', $pa_options, array(), array('castTo' => 'array'));
 	$po_request = 								caGetOption('request', $pa_options, null);
@@ -3454,7 +3454,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 				
 				$template_info = caProcessRelationshipLookupLabelTemplate($vs_rel_table, $va_item['type_id'] ?? null);
 				$display_delimiter = $template_info['delimiter'] ?? '';
-				$template = $template_info['template'] ?? '^label'; 
+				$template = $template_opt ?? $template_info['template'] ?? '^label'; 
 				$va_item['_display'] = caProcessTemplateForIDs( $template, $vs_table,
 					[$qr_rel_items->get( "{$vs_table}.{$vs_pk}" )],
 					[
@@ -3482,7 +3482,7 @@ function caProcessRelationshipLookupLabel($qr_rel_items, $pt_rel, $pa_options=nu
 		foreach ($pa_options['relatedItems'] as $vn_relation_id => $va_relation) {
 			$template_info = caProcessRelationshipLookupLabelTemplate($vs_rel_table, $va_relation['relationship_type_id'] ?? null);
 			$display_delimiter = $template_info['delimiter'] ?? '';
-			if(!$template) { $template = $template_info['template'] ?? '^label'; }
+			if(!$template) { $template = $template_opt ?? $template_info['template'] ?? '^label'; }
 			
 			$va_items[$va_relation[$vs_rel_pk]]['relation_id'] = $va_relation['relation_id'] ?? null;
 			$va_items[$va_relation[$vs_rel_pk]]['relationship_type_id'] = $va_items[$va_relation[$vs_rel_pk]]['type_id'] = ($va_relation['relationship_type_id'] ?? null) ? ($va_relation['direction']) ?  $va_relation['direction'].'_'.$va_relation['relationship_type_id'] : $va_relation['relationship_type_id'] : null;
