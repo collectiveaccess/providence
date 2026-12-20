@@ -29,6 +29,11 @@ require_once(__CA_LIB_DIR__.'/Parsers/ZipStream.php');
 
 class ObjectLotEditorController extends BaseEditorController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['renumberObjects'];
+	# -------------------------------------------------------
 	protected $ops_table_name = 'ca_object_lots';		// name of "subject" table (what we're editing)
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

@@ -30,6 +30,11 @@ require_once(__CA_LIB_DIR__.'/Auth/AuthenticationManager.php');
 
 class AuthController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['DoLogin', 'DoVerify', 'SendCode', 'RequestPassword', 'DoReset', 'Logout'];
+	# -------------------------------------------------------
 	
 	# -------------------------------------------------------
 	/**

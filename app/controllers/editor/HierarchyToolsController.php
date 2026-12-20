@@ -29,6 +29,14 @@
 class HierarchyToolsController extends ActionController {
 	# -------------------------------------------------------
 	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = [
+		'setRootMedia', 'removeItems', 'transferItems', 'createWith', 'setAccess',
+		'merge' => ['confirm'], 'split' => ['confirm']
+	];
+	# -------------------------------------------------------
+	/**
 	 * Name of "subject" table (what we're editing)
 	 */
 	protected $table_name = null;

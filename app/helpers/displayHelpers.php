@@ -1760,7 +1760,7 @@ function caEditorInspector($view, $options=null) {
 					$buf .= '<li>'.caEditorLink($view->request, $va_object_info['idno'], '', 'ca_objects', $vn_object_id)."</li>\n";
 				}
 				$buf .= "</ol></div>";
-				$buf .= caNavLink($view->request, caNavIcon(__CA_NAV_ICON_GO__, '16px').' '._t('Re-number objects'), 'button', $view->request->getModulePath(), $view->request->getController(), 'renumberObjects', array('lot_id' => $t_item->getPrimaryKey()));
+				$buf .= caNavPostLink($view->request, caNavIcon(__CA_NAV_ICON_GO__, '16px').' '._t('Re-number objects'), 'button', $view->request->getModulePath(), $view->request->getController(), 'renumberObjects', array('lot_id' => $t_item->getPrimaryKey()));
 				$buf .= "</div>\n";
 			}
 

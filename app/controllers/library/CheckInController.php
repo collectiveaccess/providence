@@ -29,6 +29,11 @@ require_once(__CA_APP_DIR__.'/helpers/libraryServicesHelpers.php');
 
 class CheckInController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['SaveTransaction'];
+	# -------------------------------------------------------
 	#
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

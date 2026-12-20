@@ -180,7 +180,7 @@ $errors = []
 		
 		jQuery('#<?= $id_prefix; ?>').find('.hierarchyToolsControlSetImage').on('click', function(e) {
 			let id = jQuery('#<?= $id_prefix; ?>_selection').val().split(';')[0];
-			jQuery.getJSON('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'setRootMedia'); ?>/t/<?= $t_subject->tableName(); ?>', {id: id}, function(d) {
+			jQuery.post('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'setRootMedia'); ?>/t/<?= $t_subject->tableName(); ?>', {id: id}, function(d) {
 				if(d && d['ok'] && caBundleUpdateManager) { 
 					caBundleUpdateManager.reloadInspector(); 
 				} 
@@ -189,12 +189,12 @@ $errors = []
 				setTimeout(function() { 
 					jQuery(e).slideUp(250);
 				}, 5000);
-			});
+			}, 'json');
 		});
 		
 		jQuery('#<?= $id_prefix; ?>').find('.hierarchyToolsControlRemoveItems').on('click', function(e) {
 			let ids = jQuery('#<?= $id_prefix; ?>_selection').val().split(';');
-			jQuery.getJSON('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'removeItems'); ?>/t/<?= $t_subject->tableName(); ?>',{ids: ids}, function(d) {
+			jQuery.post('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'removeItems'); ?>/t/<?= $t_subject->tableName(); ?>',{ids: ids}, function(d) {
 				if(d && d['ok'] && caBundleUpdateManager) { 
 					caBundleUpdateManager.reloadInspector(); 
 					caBundleUpdateManager.reloadBundle('hierarchy_tools'); 
@@ -203,13 +203,13 @@ $errors = []
 				setTimeout(function() { 
 					jQuery(e).slideUp(250);
 				}, 5000);
-			});
+			}, 'json');
 		});
 		
 		jQuery('#<?= $id_prefix; ?>').find('.hierarchyToolsControlTransferItems').on('click', function(e) {
 			let ids = jQuery('#<?= $id_prefix; ?>_selection').val().split(';');
 			let transfer_id = jQuery('#<?= $id_prefix; ?>_transfer_id').val();
-			jQuery.getJSON('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'transferItems'); ?>/t/<?= $t_subject->tableName(); ?>',{id: transfer_id, ids: ids}, function(d) {
+			jQuery.post('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'transferItems'); ?>/t/<?= $t_subject->tableName(); ?>',{id: transfer_id, ids: ids}, function(d) {
 				if(d && d['ok'] && caBundleUpdateManager) { 
 					caBundleUpdateManager.reloadInspector(); 
 					caBundleUpdateManager.reloadBundle('hierarchy_tools'); 
@@ -218,13 +218,13 @@ $errors = []
 				setTimeout(function() { 
 					jQuery(e).slideUp(250);
 				}, 5000);
-			});
+			}, 'json');
 		});
 		
 		jQuery('#<?= $id_prefix; ?>').find('.hierarchyToolsControlCreateWithItems').on('click', function(e) {
 			let ids = jQuery('#<?= $id_prefix; ?>_selection').val().split(';');
 			let name = jQuery('#<?= $id_prefix; ?>_create_with_name').val();
-			jQuery.getJSON('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'createWith'); ?>/t/<?= $t_subject->tableName(); ?>',{name: name, ids: ids}, function(d) {
+			jQuery.post('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'createWith'); ?>/t/<?= $t_subject->tableName(); ?>',{name: name, ids: ids}, function(d) {
 				if(d && d['ok'] && caBundleUpdateManager) { 
 					caBundleUpdateManager.reloadInspector(); 
 					caBundleUpdateManager.reloadBundle('hierarchy_tools'); 
@@ -233,7 +233,7 @@ $errors = []
 				setTimeout(function() { 
 					jQuery(e).slideUp(250);
 				}, 5000);
-			});
+			}, 'json');
 		});
 		
 		jQuery('#<?= $id_prefix; ?>').find('.hierarchyToolsControlDownloadMedia a').on('click', function(e) {
@@ -256,7 +256,7 @@ $errors = []
 			let ids = jQuery('#<?= $id_prefix; ?>_selection').val().split(';');
 			let access = jQuery('#<?= $id_prefix; ?>_access').val();
 			
-			jQuery.getJSON('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'setAccess'); ?>/t/<?= $t_subject->tableName(); ?>', {ids: ids, access: access}, function(d) {
+			jQuery.post('<?= caNavUrl($this->request, 'editor', 'HierarchyTools', 'setAccess'); ?>/t/<?= $t_subject->tableName(); ?>', {ids: ids, access: access}, function(d) {
 				if(d && d['ok'] && caBundleUpdateManager) { 
 					setTimeout(function() { 
 						caBundleUpdateManager.reloadBundle('hierarchy_tools'); 
@@ -267,7 +267,7 @@ $errors = []
 				setTimeout(function() { 
 					jQuery(e).slideUp(250);
 				}, 5000);
-			});
+			}, 'json');
 		});
 <?php 
 	if($total_count === 0) {

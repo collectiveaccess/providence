@@ -139,7 +139,7 @@ $notifications 	= $this->getVar('notifications');
 			}
 			
 			function caDeleteAnnotation() {
-				jQuery.getJSON('<?= caNavUrl($this->request, '*', '*', 'deleteAnnotation'); ?>', {annotation_id: <?= (int)$subject_id; ?>}, function(resp) {
+				jQuery.post('<?= caNavUrl($this->request, '*', '*', 'deleteAnnotation'); ?>', {annotation_id: <?= (int)$subject_id; ?>}, function(resp) {
 					if (resp.code == 0) {
 						// delete succeeded... so update clip list
 						caAnnoEditorTlRemove(jQuery("#caAnnoEditorTlCarousel"), <?= (int)$subject_id; ?>);
@@ -154,7 +154,7 @@ $notifications 	= $this->getVar('notifications');
 						
 						jQuery("#<?= $form_name; ?>Errors<?= $field_name_prefix.$n; ?>").html(content).slideDown(200);
 					}
-				});
+				}, 'json');
 			}
 			
 <?php

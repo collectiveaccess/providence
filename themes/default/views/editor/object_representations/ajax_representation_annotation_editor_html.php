@@ -319,7 +319,7 @@ $media_type = $t_media->getMimetypeTypename($mime_type = $t_rep->getMediaInfo('m
 	}
 	
 	function caAnnoEditorDelete(annotation_id) {
-		jQuery.getJSON('<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'deleteAnnotation'); ?>', {annotation_id: annotation_id}, function(resp) {
+		jQuery.post('<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'deleteAnnotation'); ?>', {annotation_id: annotation_id}, function(resp) {
 				if (resp.code == 0) {
 					// delete succeeded... so update clip list
 					caAnnoEditorTlRemove(jQuery("#caAnnoEditorTlCarousel"), resp.id);
@@ -332,7 +332,7 @@ $media_type = $t_media->getMimetypeTypename($mime_type = $t_rep->getMediaInfo('m
 					content += '</ul></div>';
 					alert("erro");
 				}
-			});
+			}, 'json');
 	}
 	
 	function caAnnoSetEditFormSize() {

@@ -35,6 +35,11 @@ require_once(__CA_LIB_DIR__.'/Utils/DataMigrationUtils.php');
 
 class ObjectComponentController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['Save'];
+	# -------------------------------------------------------
 	protected $opo_app_plugin_manager;
 	protected $opo_result_context;
 	

@@ -30,6 +30,11 @@ require_once(__CA_LIB_DIR__."/BaseQuickAddController.php");
 
 class RepresentationAnnotationQuickAddController extends BaseQuickAddController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['deleteAnnotation'];
+	# -------------------------------------------------------
 	protected $ops_table_name = 'ca_representation_annotations';		// name of "subject" table (what we're editing)
 	# -------------------------------------------------------
 	/**

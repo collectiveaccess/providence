@@ -30,6 +30,11 @@ require_once(__CA_LIB_DIR__."/Search/QuickSearch.php");
 class PreferencesController extends ActionController {
 	# -------------------------------------------------------
 	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['Save', 'MFABeginSetup', 'MFAConfirmSetup', 'MFARegenerateCodes', 'MFADisable'];
+	# -------------------------------------------------------
+	/**
 	 * Tables that may have duplication preferences set
 	 */
 	public static $s_duplicable_tables = array(

@@ -31,6 +31,11 @@ require_once(__CA_LIB_DIR__.'/ResultContext.php');
 
 class CheckOutController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['SaveTransaction', 'Return'];
+	# -------------------------------------------------------
 	public function __construct(&$request, &$response, $view_paths=null) {
 		parent::__construct($request, $response, $view_paths);
 		

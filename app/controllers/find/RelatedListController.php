@@ -31,6 +31,11 @@ require_once(__CA_APP_DIR__ . '/helpers/browseHelpers.php');
 class RelatedListController extends BaseSearchController {
 	# -------------------------------------------------------
 	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['SaveUserSort'];
+	# -------------------------------------------------------
+	/**
 	 * Name of subject table (ex. for an object search this is 'ca_objects')
 	 */
 	protected $ops_tablename = null;
