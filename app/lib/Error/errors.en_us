@@ -194,6 +194,7 @@
 2300 = Invalid controller path
 2310 = Action is not defined
 2320 = Access denied
+2330 = Request could not be verified. Please reload the page and try again.
 
 # --- View errors
 2400 = View does not exist

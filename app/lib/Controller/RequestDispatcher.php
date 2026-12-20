@@ -288,6 +288,10 @@ class RequestDispatcher extends BaseObject {
 				$this->request->setIsDispatched(true);
 				
 				if (!$this->response->isRedirect()) {
+					if (!$this->checkCSRF($o_action_controller)) {
+						return true;	// refused: response has been set to an error
+					}
+					
 					$vb_plugin_cancelled_dispatch = false;
 					foreach($pa_plugins as $vo_plugin) {
 						$va_ret = $vo_plugin->preDispatch();
@@ -327,6 +331,65 @@ class RequestDispatcher extends BaseObject {
 			return true;
 		}
 		$this->postError(2310, _t("Not dispatchable"), "RequestDispatcher->dispatch()");
+		return false;
+	}
+	# -------------------------------------------------------
+	/**
+	 * Check that a request for an action declared as changing data (see ActionController::$csrf_protected_actions)
+	 * was POSTed with a valid CSRF token, in the "csrfToken" body parameter or the X-CSRF-Token header. 
+	 * Tokens passed in the URL are not accepted.
+	 *
+	 * Behavior is set by the app.conf "csrf_protection_mode" setting:
+	 *		log     = log failed checks to the "csrf" log but run the action anyway [Default]
+	 *		enforce = log failed checks and refuse the request with HTTP 403
+	 *		off     = do not check
+	 *
+	 * @param ActionController $controller
+	 *
+	 * @return bool False if the request was refused
+	 */
+	private function checkCSRF($controller) : bool {
+		if (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__) { return true; }	// service API uses its own authentication
+		if (!method_exists($controller, 'requestRequiresCSRFToken') || !$controller->requestRequiresCSRFToken((string)$this->ops_action)) { return true; }
+		
+		$mode = strtolower(trim((string)$this->request->config->get('csrf_protection_mode')));
+		if (!in_array($mode, ['log', 'enforce', 'off'], true)) { $mode = 'log'; }
+		if ($mode === 'off') { return true; }
+		
+		$problem = null;
+		if (strtoupper((string)$this->request->getRequestMethod()) !== 'POST') {
+			$problem = 'request method is '.($this->request->getRequestMethod() ?: 'unknown').', not POST';
+		} else {
+			$token = $this->request->getParameter('csrfToken', pString, 'POST', ['purify' => false]);
+			if (!is_string($token) || !preg_match('!^[0-9a-f]{32,128}$!D', $token)) { $token = caGetCSRFTokenFromHeader(); }
+			
+			if (!$token) {
+				$problem = 'no CSRF token in request body or header';
+			} elseif (!caValidateCSRFToken($this->request, $token)) {
+				$problem = 'CSRF token is not valid';
+			}
+		}
+		if (!$problem) { return true; }
+		
+		$path = join('/', array_filter([join('/', $this->opa_module_path ?? []), $this->ops_controller, $this->ops_action], 'strlen'));
+		$user_id = (is_object($this->request->user) && $this->request->user->getPrimaryKey()) ? $this->request->user->getPrimaryKey() : 'none';
+		try {
+			caGetLogger(['logName' => 'csrf', 'logLevel' => 'WARN'])->logWarn(
+				($mode === 'enforce' ? 'Refused' : 'Allowed (log mode)')." {$path}: {$problem}; user_id={$user_id}; ip=".RequestHTTP::ip().
+				"; referer=".substr(preg_replace('![\r\n]+!', ' ', $_SERVER['HTTP_REFERER'] ?? ''), 0, 500)
+			);
+		} catch (Exception $e) {
+			// logging failure must not affect request handling
+		}
+		if ($mode !== 'enforce') { return true; }
+		
+		$this->response->setHTTPResponseCode(403, 'Forbidden');
+		if ($this->request->isAjax()) {
+			$this->response->setContentType('application/json');
+			$this->response->addContent(json_encode(['status' => 403, 'ok' => false, 'errors' => [_t('Request could not be verified. Please reload the page and try again.')]]));
+		} else {
+			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2330');
+		}
 		return false;
 	}
 	# -------------------------------------------------------

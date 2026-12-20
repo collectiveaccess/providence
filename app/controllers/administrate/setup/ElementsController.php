@@ -32,6 +32,8 @@ require_once(__CA_LIB_DIR__.'/ResultContext.php');
 class ElementsController extends BaseEditorController {
 	# -------------------------------------------------------
 	protected $ops_table_name = 'ca_metadata_elements';		// name of "subject" table (what we're editing)
+	
+	protected static $csrf_protected_actions = ['Save', 'Delete' => ['confirm'], 'MoveElementUp', 'MoveElementDown'];
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
 		parent::__construct($po_request, $po_response, $pa_view_paths);

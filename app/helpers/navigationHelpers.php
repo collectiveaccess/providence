@@ -242,6 +242,40 @@ function caNavLink($po_request, $ps_content, $ps_classname, $ps_module_path, $ps
 }
 # ------------------------------------------------------------------------------------------------
 /**
+ * Return HTML link for an action that changes data. Clicking the link submits its URL as a POST
+ * with the session CSRF token (see caUI.postToUrl() in ca.utils.js), rather than following it with a GET.
+ * Takes the same parameters as caNavLink().
+ *
+ * @param array $pa_options Options are those of caNavLink(), plus:
+ *		confirm = Message to show in a confirmation dialog before submitting. [Default is null]
+ *
+ * @return string
+ */
+function caNavPostLink($po_request, $ps_content, $ps_classname, $ps_module_path, $ps_controller, $ps_action, $pa_other_params=null, $pa_attributes=null, $pa_options=null) {
+	return caNavLink($po_request, $ps_content, $ps_classname, $ps_module_path, $ps_controller, $ps_action, $pa_other_params, _caPostLinkAttributes($pa_attributes, $pa_options), $pa_options);
+}
+# ------------------------------------------------------------------------------------------------
+/**
+ * Return HTML button for an action that changes data; it is submitted as a POST with the session CSRF token.
+ * Takes the same parameters as caNavButton(), plus the "confirm" option (see caNavPostLink()).
+ *
+ * @return string
+ */
+function caNavPostButton($po_request, $pn_type, $ps_content, $ps_classname, $ps_module_path, $ps_controller, $ps_action, $pa_other_params=null, $pa_attributes=null, $pa_options=null) {
+	return caNavButton($po_request, $pn_type, $ps_content, $ps_classname, $ps_module_path, $ps_controller, $ps_action, $pa_other_params, _caPostLinkAttributes($pa_attributes, $pa_options), $pa_options);
+}
+# ------------------------------------------------------------------------------------------------
+/**
+ * @internal
+ */
+function _caPostLinkAttributes($pa_attributes, $pa_options) : array {
+	if (!is_array($pa_attributes)) { $pa_attributes = []; }
+	$pa_attributes['data-ca-post'] = '1';
+	if ($confirm = caGetOption('confirm', $pa_options, null)) { $pa_attributes['data-ca-confirm'] = $confirm; }
+	return $pa_attributes;
+}
+# ------------------------------------------------------------------------------------------------
+/**
  *
  */
 function caFormNavButton($po_request, $pn_type, $ps_content, $ps_classname, $ps_module_path, $ps_controller, $ps_action, $pa_other_params=null, $pa_attributes=null, $pa_options=null) {

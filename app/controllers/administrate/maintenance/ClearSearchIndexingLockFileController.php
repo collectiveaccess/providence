@@ -29,6 +29,8 @@
 require_once(__CA_MODELS_DIR__."/ca_search_indexing_queue.php");
 
 class ClearSearchIndexingLockFileController extends ActionController {
+	# ------------------------------------------------
+	protected static $csrf_protected_actions = ['RemoveLock'];
 
 	# ------------------------------------------------	
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

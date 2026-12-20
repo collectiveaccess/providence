@@ -427,8 +427,56 @@ var caUI = caUI || {};
 		
 		return that;
 	};
-	
-	
+
+
+	//
+	// CSRF protection
+	//
+	// Per-session token, emitted by pageHeader.php in <meta name="csrf-token">
+	caUI.getCSRFToken = function() {
+		var m = document.querySelector('meta[name="csrf-token"]');
+		return m ? (m.getAttribute('content') || '') : '';
+	};
+
+	// Send the token as a header with every same-origin jQuery AJAX request
+	$.ajaxPrefilter(function(options, originalOptions, xhr) {
+		if (options.crossDomain) { return; }
+		var token = caUI.getCSRFToken();
+		if (token) { xhr.setRequestHeader('X-CSRF-Token', token); }
+	});
+
+	// Submit a URL as a POST with the CSRF token, eg. for links to actions that change data
+	caUI.postToUrl = function(url, params, target) {
+		var form = document.createElement('form');
+		form.method = 'post';
+		form.action = url;
+		if (target) { form.target = target; }
+		form.style.display = 'none';
+		var add = function(name, value) {
+			var i = document.createElement('input');
+			i.type = 'hidden'; i.name = name; i.value = value;
+			form.appendChild(i);
+		};
+		add('csrfToken', caUI.getCSRFToken());
+		if (params) {
+			for (var k in params) {
+				if (Object.prototype.hasOwnProperty.call(params, k)) { add(k, params[k]); }
+			}
+		}
+		document.body.appendChild(form);
+		if (caUI.utils && caUI.utils.disableUnsavedChangesWarning) { caUI.utils.disableUnsavedChangesWarning(true); }
+		form.submit();
+	};
+
+	// Links rendered by caNavPostLink()/caNavPostButton() carry data-ca-post; clicking them POSTs the link URL.
+	// An optional data-ca-confirm message is shown first.
+	$(document).on('click', 'a[data-ca-post]', function(e) {
+		e.preventDefault();
+		var msg = this.getAttribute('data-ca-confirm');
+		if (msg && !window.confirm(msg)) { return false; }
+		caUI.postToUrl(this.getAttribute('href'), null, this.getAttribute('target'));
+		return false;
+	});
 })(jQuery);
 
 $.fn.serializeObject = function()

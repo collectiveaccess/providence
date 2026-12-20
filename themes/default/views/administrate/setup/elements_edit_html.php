@@ -199,8 +199,8 @@ if(is_array($va_sub_elements)):
 		foreach($va_sub_elements as $va_sub_element):
 ?>
 		<div class="labelInfo">
-			<a href="<?= caNavUrl($this->request,'administrate/setup','Elements','MoveElementUp',array('parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id'])); ?>" class="caDeleteLabelButton"><?= "⬆"; ?></a>
-			<a href="<?= caNavUrl($this->request,'administrate/setup','Elements','MoveElementDown',array('parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id'])); ?>" class="caDeleteLabelButton"><?= "⬇"; ?></a>
+			<?= caNavPostLink($this->request, "⬆", 'caDeleteLabelButton', 'administrate/setup', 'Elements', 'MoveElementUp', ['parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id']]); ?>
+			<?= caNavPostLink($this->request, "⬇", 'caDeleteLabelButton', 'administrate/setup', 'Elements', 'MoveElementDown', ['parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id']]); ?>
 			<a href="<?= caNavUrl($this->request,'administrate/setup','Elements','Edit',array('parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id'])); ?>" class="caDeleteLabelButton"><?= caNavIcon(__CA_NAV_ICON_EDIT__, 1); ?></a>
 			<a href="<?= caNavUrl($this->request,'administrate/setup','Elements','Delete',array('parent_id' => $vn_element_id, 'element_id' => $va_sub_element['element_id'])); ?>" class="caDeleteLabelButton"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a>
 			<span class="labelDisplay">

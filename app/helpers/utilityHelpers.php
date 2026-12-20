@@ -3841,6 +3841,37 @@ function caFileIsIncludable($ps_file) {
 	}
 	# ----------------------------------------
 	/**
+	 * Return the per-session CSRF token, creating it if necessary. The session is replaced on login, so
+	 * the token is rotated whenever a user logs in. Unlike tokens from caGenerateCSRFToken() the session
+	 * token may be used any number of times, which makes it suitable for AJAX calls and POST links.
+	 *
+	 * @param RequestHTTP $request Current request
+	 * @param array $options Options include:
+	 *		dontCreate = Return null rather than create a token if none exists. [Default is false]
+	 * @return string|null
+	 */
+	function caGetSessionCSRFToken($request=null, ?array $options=null) : ?string {
+		if(!Session::getSessionID()) { return null; }
+		$token = Session::getVar('csrf_session_token');
+		if (is_string($token) && preg_match('!^[0-9a-f]{64}$!D', $token)) { return $token; }
+		if (caGetOption('dontCreate', $options, false)) { return null; }
+
+		$token = bin2hex(random_bytes(32));
+		Session::setVar('csrf_session_token', $token);
+		return $token;
+	}
+	# ----------------------------------------
+	/**
+	 * Return CSRF token passed in the X-CSRF-Token HTTP request header, if present.
+	 *
+	 * @return string|null
+	 */
+	function caGetCSRFTokenFromHeader() : ?string {
+		$token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+		return (is_string($token) && preg_match('!^[0-9a-f]{32,128}$!D', $token)) ? $token : null;
+	}
+	# ----------------------------------------
+	/**
 	 * Validate CSRF token using current session
 	 *
 	 * @param RequestHTTP $request Current request
@@ -3855,7 +3886,13 @@ function caFileIsIncludable($ps_file) {
 	function caValidateCSRFToken(RequestHTTP $request, ?string $token=null, ?array $options=null) : ?bool {
 		$session_id = $request ? $request->getSessionID() : 'none';
 	    if(!$token) { $token = $request->getParameter('csrfToken', pString); }
-	    
+	    if(!$token) { $token = caGetCSRFTokenFromHeader(); }
+
+	    // Per-session token (used by AJAX calls and POST links) is valid for the life of the session
+	    if (is_string($token) && strlen($token) && ($session_token = caGetSessionCSRFToken($request, ['dontCreate' => true])) && hash_equals($session_token, $token)) {
+	    	return true;
+	    }
+
 		if (!is_array($used_tokens = ExternalCache::fetch("csrf_used_tokens_{$session_id}", "csrf_tokens"))) { $used_tokens = []; }
 	   // if(isset($used_tokens[$token])) { return null; }	// ignore - token has already been used
 		
