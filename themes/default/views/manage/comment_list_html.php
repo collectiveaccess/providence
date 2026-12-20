@@ -44,7 +44,7 @@
 					''
 				); 
 ?>
-			<form id="commentListForm"><input type="hidden" name="mode" value="list">
+			<form id="commentListForm" method="post"><input type="hidden" name="mode" value="list"><?= caHTMLCSRFTokenInput($this->request); ?>
 			
 			<div style="text-align:right;">
 				<?= _t('Batch actions'); ?>: <a href='#' onclick='jQuery("#commentListForm").attr("action", "<?= caNavUrl($this->request, 'manage', 'Comments', 'Approve'); ?>").submit();' class='form-button'><span class='form-button approveDelete'><?= caNavIcon(__CA_NAV_ICON_APPROVE__, 1); ?><span class='formtext'>Approve</span></span></a>

@@ -43,7 +43,7 @@
 			"<a href='#' onclick='jQuery(\"#WatchedItemsListForm\").attr(\"action\", \"".caNavUrl($this->request, 'manage', 'WatchedItems', 'Delete')."\").submit();' class='form-button'><span class='delete'>".caNavIcon(__CA_NAV_ICON_DELETE__, 2)." "._t('Delete selected')."</span></a>"
 		); 
 ?>
-		<form id="WatchedItemsListForm">
+		<form id="WatchedItemsListForm" method="post"><?= caHTMLCSRFTokenInput($this->request); ?>
 			
 			<table id="caItemList" class="listtable">
 				<thead>

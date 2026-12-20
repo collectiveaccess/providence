@@ -38,7 +38,7 @@
 if(sizeof($va_users) > 0){
 	print "<div class='dashboardWidgetHeading'>"._t("Displaying the last %1 %2 public registrations", $this->getVar("limit"), $this->getVar("registration_type"))."</div>";
 ?>
-		<form id="registrationListForm">
+		<form id="registrationListForm" method="post"><?= caHTMLCSRFTokenInput($po_request); ?>
 		<div class="dashboardWidgetScrollMedium" style="padding-left:10px;"><ul>
 <?php
 		foreach($va_users as $va_user_info) {

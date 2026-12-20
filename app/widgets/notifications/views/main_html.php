@@ -68,11 +68,11 @@
 
 <script type="text/javascript">
 	function caMarkNotificationAsRead(subject_id, notification_id) {
-		jQuery.get("<?= caNavUrl($request, 'manage', 'Notifications', 'markAsRead')?>", { subject_id: subject_id });
+		jQuery.post("<?= caNavUrl($request, 'manage', 'Notifications', 'markAsRead')?>", { subject_id: subject_id });
 		jQuery('#notificationWidgetMessage' + notification_id).parent().hide();
 	}
 	function caMarkAllNotificationsAsRead(notification_id) {
-		jQuery.get("<?= caNavUrl($request, 'manage', 'Notifications', 'markAllAsRead')?>", { }, function() {
+		jQuery.post("<?= caNavUrl($request, 'manage', 'Notifications', 'markAllAsRead')?>", { }, function() {
 			jQuery('.notificationWidgetMessages').remove();
 		});
 	}

@@ -39,6 +39,11 @@ require_once(__CA_LIB_DIR__."/BatchMediaImportProgress.php");
 
 class MediaImportController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Save', 'UploadFiles', 'DeleteFiles'];
+	# -------------------------------------------------------
 	protected $opo_app_plugin_manager;
 	protected $opo_result_context;
 

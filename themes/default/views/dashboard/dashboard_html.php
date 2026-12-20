@@ -64,8 +64,8 @@ AssetLoadManager::register('dashboard');			// adds caUI dashboard library
 </script>
 <div id="dashboardControls">
 	<div id="clearDashboardControl" style="float: left;">
-		<?= caNavLink($this->request, _t('Default dashboard'), 'button-gray', '', 'Dashboard', 'default', array(), array('id' => 'dashboardDefaultButton')); ?>
-		<?= caNavLink($this->request, _t('Clear dashboard'), 'button-gray', '', 'Dashboard', 'clear', array(), array('id' => 'dashboardClearButton')); ?> 
+		<?= caNavPostLink($this->request, _t('Default dashboard'), 'button-gray', '', 'Dashboard', 'default', array(), array('id' => 'dashboardDefaultButton')); ?>
+		<?= caNavPostLink($this->request, _t('Clear dashboard'), 'button-gray', '', 'Dashboard', 'clear', array(), array('id' => 'dashboardClearButton')); ?> 
 	</div>
 	
 	<a href="#" onclick='caDashboard.editDashboard(1);' class='button-gray' id='dashboardEditButton'><?= _t('Edit dashboard'); ?></a>
@@ -105,7 +105,7 @@ function caGetDashboardWidgetHTML($request, $column) {
 	foreach($widget_list as $vn_i => $widget_info) {
 		if (!($widget_content = $o_dashboard_manager->renderWidget($widget_info['widget'], $widget_info['widget_id'], $widget_info['settings']))) { continue; }
 		print "<div class='portlet' id='dashboardWidget_{$column}_{$vn_i}'>";
-		print caNavLink($request, caNavIcon(__CA_NAV_ICON_DELETE__, '16px'), 'dashboardRemoveWidget', '', 'Dashboard', 'removeWidget', array('widget' => $widget_info['widget'], 'widget_id' => $widget_info['widget_id']));
+		print caNavPostLink($request, caNavIcon(__CA_NAV_ICON_DELETE__, '16px'), 'dashboardRemoveWidget', '', 'Dashboard', 'removeWidget', array('widget' => $widget_info['widget'], 'widget_id' => $widget_info['widget_id']));
 		if($o_dashboard_manager->widgetHasSettings($widget_info['widget'])) {
 			print "<a href='#' class='dashboardWidgetSettingsButton' onclick='jQuery(\"#content_".$widget_info['widget_id']."\").load(\"".caNavUrl($request, '', 'Dashboard', 'getSettingsForm')."\", { widget_id: \"".$widget_info['widget_id']."\" }); return false;'>".caNavIcon(__CA_NAV_ICON_INFO__, '16px')."</a>";
 		}

@@ -44,7 +44,7 @@
 			});
 		</script>
 		<div class="sectionBox">
-			<form id="UserSortsListForm">
+			<form id="UserSortsListForm" method="post"><?= caHTMLCSRFTokenInput($this->request); ?>
 
 			<table id="caItemList" class="listtable" width="100%" border="0" cellpadding="0" cellspacing="1">
 				<thead>

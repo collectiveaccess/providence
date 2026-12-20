@@ -33,6 +33,13 @@ require_once(__CA_APP_DIR__."/helpers/batchHelpers.php");
 
 class MediaUploaderController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 * The tus endpoint is not listed: tus uses PATCH/HEAD requests, and each one must carry the key of an upload
+	 * session, which can only be created with the protected "session" action.
+	 */
+	protected static $csrf_protected_actions = ['session', 'cancel', 'complete'];
+	# -------------------------------------------------------
 	#
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

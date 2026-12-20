@@ -35,6 +35,11 @@ require_once(__CA_LIB_DIR__."/ToolsManager.php");
 
 class ToolsController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Run', 'RunJob'];
+	# -------------------------------------------------------
 	protected $opo_tools_manager;
 	# -------------------------------------------------------
 	#

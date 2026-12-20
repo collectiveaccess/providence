@@ -43,7 +43,7 @@
 					''
 				); 
 ?>
-			<form id="tagListForm" method="post">
+			<form id="tagListForm" method="post"><?= caHTMLCSRFTokenInput($this->request); ?>
 			
 			<table id="caTagsList" class="listtable">
 				<div style="text-align:right;">

@@ -30,6 +30,11 @@ require_once(__CA_LIB_DIR__."/ResultContext.php");
 
 class SetController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Delete' => ['confirm'], 'Algebra'];
+	# -------------------------------------------------------
 	protected $opn_list_set_type_id;
 	protected $ops_set_type_singular;
 	protected $ops_set_type_plural;

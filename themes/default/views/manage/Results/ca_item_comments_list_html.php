@@ -32,7 +32,7 @@
 	$item_count = 0;
 ?>
 	<div id="commentsResults">
-		<form action='#' id='commentListForm'>
+		<form action='#' id='commentListForm' method='post'><?= caHTMLCSRFTokenInput($this->request); ?>
 			<div style="text-align:right;">
 				<?= _t('Batch actions'); ?>: <a href='#' onclick='jQuery("#commentListForm").attr("action", "<?= caNavUrl($this->request, 'manage', 'Comments', 'Approve'); ?>").submit();' class='form-button'><span class='form-button approveDelete'><?= caNavIcon(__CA_NAV_ICON_APPROVE__, 1); ?><span class='formtext'><?= _t("Approve"); ?></span></span></a>
 				<a href='#' onclick='jQuery("#commentListForm").attr("action", "<?= caNavUrl($this->request, 'manage', 'Comments', 'Delete'); ?>").submit();' class='form-button'><span class='form-button approveDelete'><?= caNavIcon(__CA_NAV_ICON_DELETE__, 1); ?><span class='formtext'><?= _t("Delete"); ?></span></span></a>

@@ -30,7 +30,7 @@
 	
 ?>
 	<div id="tagsResults">
-		<form id="tagListForm"><input type="hidden" name="mode" value="search">
+		<form id="tagListForm" method="post"><input type="hidden" name="mode" value="search"><?= caHTMLCSRFTokenInput($this->request); ?>
 		
 		<div style="text-align:right;">
 			<?= _t('Batch actions'); ?>: </a>

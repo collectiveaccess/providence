@@ -35,7 +35,7 @@
 		if(sizeof($va_watched_items) > 0){
 			print '<div class="dashboardWidgetScrollMedium"><ul>';
 ?>
-			<form id="watchedItemsForm"><input type="hidden" name="mode" value="list">
+			<form id="watchedItemsForm" method="post"><input type="hidden" name="mode" value="list"><?= caHTMLCSRFTokenInput($po_request); ?>
 <?php
 			foreach($va_watched_items as $va_item){
 				$vs_idno = "";

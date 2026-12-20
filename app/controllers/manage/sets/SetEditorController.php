@@ -33,6 +33,11 @@ require_once(__CA_APP_DIR__.'/helpers/printHelpers.php');
 class SetEditorController extends BaseEditorController {
 	# -------------------------------------------------------
 	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['DuplicateItems', 'toggleAutoDelete'];
+	# -------------------------------------------------------
+	/**
 	 * name of "subject" table (what we're editing)
 	 */
 	protected $ops_table_name = 'ca_sets';

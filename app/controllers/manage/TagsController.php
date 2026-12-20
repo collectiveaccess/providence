@@ -33,6 +33,11 @@
  	class TagsController extends BaseSearchController {
  		# -------------------------------------------------------
  		/**
+ 		 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+ 		 */
+ 		protected static $csrf_protected_actions = ['Approve', 'Delete', 'DeleteTags'];
+ 		# -------------------------------------------------------
+ 		/**
  		 * Name of subject table (ex. for an object search this is 'ca_objects')
  		 */
  		protected $ops_tablename = 'ca_item_tags';

@@ -53,7 +53,7 @@ var caUI = caUI || {};
 			jQuery("." + that.columnClass).sortable({
 				connectWith: '.' + that.columnClass,
 				stop: function(event, ui) {
-					jQuery.getJSON(
+					jQuery.post(
 						that.reorderURL,
 						{
 							'sort_column1': jQuery("#dashboard_column_1").sortable('toArray').join(';'), 
@@ -64,7 +64,8 @@ var caUI = caUI || {};
 								alert('Error: ' + data.errors.join(';')); 
 							}; 
 							that.refreshDashboard(true);
-						}
+						},
+						'json'
 					);
 				}
 			});

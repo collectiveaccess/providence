@@ -10,6 +10,12 @@ const axios = require('axios');
 const tus = require("tus-js-client");
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
+// Send the per-session CSRF token (emitted by pageHeader.php) with requests; required for session/cancel/complete
+const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
+if (csrfTokenMeta && csrfTokenMeta.getAttribute('content')) {
+	axios.defaults.headers.common['X-CSRF-Token'] = csrfTokenMeta.getAttribute('content');
+}
+
 const selector = providenceUIApps.mediauploader.selector;
 const endpoint = providenceUIApps.mediauploader.endpoint;
 

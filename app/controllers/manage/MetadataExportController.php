@@ -37,6 +37,11 @@ require_once(__CA_LIB_DIR__."/BatchMetadataExportProgress.php");
 
 class MetadataExportController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['UploadExporters', 'ExternalExportSingle', 'ProcessDestination', 'Delete' => ['confirm']];
+	# -------------------------------------------------------
 	protected $opo_app_plugin_manager;
 	# -------------------------------------------------------
 	#

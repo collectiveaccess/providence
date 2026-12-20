@@ -28,6 +28,11 @@
  	
 class DownloadsController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Delete'];
+	# -------------------------------------------------------
 	public function List() {
 		AssetLoadManager::register('tableList');
 		

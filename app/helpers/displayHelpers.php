@@ -1476,14 +1476,14 @@ function caEditorInspector($view, $options=null) {
 	function caToggleAutoDelete() {
 		var url = '".caNavUrl($view->request, $view->request->getModulePath(), $view->request->getController(), 'toggleAutoDelete', [$t_item->primaryKey() => $item_id])."';
 
-		jQuery.getJSON(url, {'csrfToken': ".json_encode(caGenerateCSRFToken($view->request))."}, function(data, status) {
+		jQuery.post(url, {}, function(data, status) {
 			if (data['status'] == 'ok') {
 				jQuery('#inspectorSetAutoDeleteButton').html((data['state'] == 'autodelete') ? ".json_encode(caNavIcon(__CA_NAV_ICON_AUTO_DELETE__, '20px'))." : ".json_encode(caNavIcon(__CA_NAV_ICON_NO_AUTO_DELETE__, '20px')).");
 				jQuery('#inspectorAutoDeleteMessage').html(data['message'] ?? '');
 			} else {
 				console.log('Error toggling autodelete status for item: ' + data['errors']);
 			}
-		});
+		}, 'json');
 	}
 	</script>\n";
 				TooltipManager::add('#inspectorSetAutoDeleteButton', _t("Auto-delete set when older than %1 days?", 10));

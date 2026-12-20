@@ -37,7 +37,7 @@
 if(sizeof($va_comments) > 0){
 	print "<div class='dashboardWidgetHeading'>"._t("Displaying the last %1 %2 comments", $this->getVar("limit"), $this->getVar("comment_type"))."</div>";
 	?>
-		<form id="commentListForm">
+		<form id="commentListForm" method="post"><?= caHTMLCSRFTokenInput($po_request); ?>
 		<div class="dashboardWidgetScrollMedium" style="padding-left:10px;"><ul>
 	<?php
 		foreach($va_comments as $va_comment_info) {

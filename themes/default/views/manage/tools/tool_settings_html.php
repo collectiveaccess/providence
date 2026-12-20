@@ -37,7 +37,7 @@ $settings_visibility_map = $this->getVar('settings_visibility_map');
 	<p><?= $o_tool->getToolDescription(); ?></p>
 </div>
 <?php
-	print caFormTag($this->request, 'Run', $form_id, null, 'POST', 'multipart/form-data', '_top', array('noCSRFToken' => true, 'disableUnsavedChangesWarning' => true, 'noTimestamp' => true));
+	print caFormTag($this->request, 'Run', $form_id, null, 'POST', 'multipart/form-data', '_top', array('disableUnsavedChangesWarning' => true, 'noTimestamp' => true));
 	
 	print $control_box = caFormControlBox(
 		caFormJSButton($this->request, __CA_NAV_ICON_SAVE__, _t("Run"), "caRunTool{$tool_identifier}", array('onclick' => 'caShowConfirmToolExecutionPanel(); return false;')).' '.

@@ -266,6 +266,18 @@ function caNavPostButton($po_request, $pn_type, $ps_content, $ps_classname, $ps_
 }
 # ------------------------------------------------------------------------------------------------
 /**
+ * Return hidden form input containing the session CSRF token, for use in hand-written <form method="post">
+ * elements that are not created with caFormTag()
+ *
+ * @param RequestHTTP $po_request
+ *
+ * @return string
+ */
+function caHTMLCSRFTokenInput($po_request) : string {
+	return caHTMLHiddenInput('csrfToken', ['value' => (string)caGetSessionCSRFToken($po_request)]);
+}
+# ------------------------------------------------------------------------------------------------
+/**
  * @internal
  */
 function _caPostLinkAttributes($pa_attributes, $pa_options) : array {

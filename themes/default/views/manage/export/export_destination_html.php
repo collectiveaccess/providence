@@ -67,7 +67,7 @@ print $vs_tmp_file;
 		var file_name = jQuery('#file_name').val();
 
 		if(dest_code == 'file_download') { // for file download, really redirect to action
-			window.location.href = "<?= caNavUrl($this->request, 'manage', 'MetadataExport', 'ProcessDestination'); ?>?file_name=" + encodeURIComponent(file_name) + "&destination=file_download";
+			caUI.postToUrl("<?= caNavUrl($this->request, 'manage', 'MetadataExport', 'ProcessDestination'); ?>", { file_name: file_name, destination: 'file_download' });
 		} else { // for other destinations like github, load async
 			jQuery('#caExporterDestinationFeedback').html("<?= caBusyIndicatorIcon($this->request); ?>");
 			jQuery("#caExporterDestinationFeedback").load('<?= caNavUrl($this->request, 'manage', 'MetadataExport', 'ProcessDestination'); ?>', { file_name : file_name, destination : dest_code });
