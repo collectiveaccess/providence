@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2024 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -208,9 +208,12 @@ class MetadataImportController extends ActionController {
 				}
 				break;
 			case 'import':	// from import directory
-				$base_import_dir = Configuration::load()->get('batch_media_import_root_directory');
-				
-				$options['sourceFile'] = "{$base_import_dir}/{$options['fileImportPath']}";
+				// The file must really be in the shared import directory ("..", symbolic links resolved)
+				if (!($source_file = caIsValidMediaImportDirectory((string)$options['fileImportPath'], ['allowFiles' => true])) || !is_file($source_file)) {
+					$this->notification->addNotification(_t("Specified import directory '%1' is not valid", (string)$options['fileImportPath']), __NOTIFICATION_TYPE_ERROR__);
+					return $this->Run();
+				}
+				$options['sourceFile'] = $source_file;
 				$options['sourceFileName'] = pathinfo($options['sourceFile'], PATHINFO_FILENAME);
 				break;
 			default:		// directly uploaded file
