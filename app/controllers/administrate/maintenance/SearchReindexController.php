@@ -34,6 +34,11 @@ require_once(__CA_LIB_DIR__."/Search/SearchIndexer.php");
 require_once(__CA_LIB_DIR__.'/SearchReindexingProgress.php');
 
 class SearchReindexController extends ActionController {
+	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Reindex'];
 
 	# ------------------------------------------------	
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

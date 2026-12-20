@@ -29,6 +29,11 @@ require_once(__CA_MODELS_DIR__.'/ca_user_groups.php');
 
 class GroupsController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Save', 'Delete' => ['confirm']];
+	# -------------------------------------------------------
 	private $pt_group;
 	# -------------------------------------------------------
 	#

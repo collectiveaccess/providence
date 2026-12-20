@@ -27,6 +27,11 @@
  */
 
 class SortValuesReloadController extends ActionController {
+	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Reload'];
 	# ------------------------------------------------	
 	public function __construct(&$request, &$response, $view_paths=null) {
 		parent::__construct($request, $response, $view_paths);

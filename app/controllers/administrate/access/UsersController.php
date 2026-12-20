@@ -30,6 +30,11 @@ require_once(__CA_LIB_DIR__."/ApplicationPluginManager.php");
 
 class UsersController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Save', 'Delete' => ['confirm'], 'ResetMFA' => ['confirm'], 'Approve'];
+	# -------------------------------------------------------
 	private $pt_user;
 	private $opo_app_plugin_manager;
 	# -------------------------------------------------------

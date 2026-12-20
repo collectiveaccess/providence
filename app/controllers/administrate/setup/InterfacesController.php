@@ -31,6 +31,11 @@ require_once(__CA_LIB_DIR__.'/ResultContext.php');
 
 class InterfacesController extends BaseEditorController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['checkConfiguration'];
+	# -------------------------------------------------------
 	protected $ops_table_name = 'ca_editor_uis';		// name of "subject" table (what we're editing)
 	# -------------------------------------------------------
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {

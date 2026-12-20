@@ -33,6 +33,11 @@ require_once(__CA_APP_DIR__."/helpers/configurationHelpers.php");
 require_once(__CA_LIB_DIR__.'/HierarchicalReindexingProgress.php');
 
 class HierarchicalReindexController extends ActionController {
+	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = ['Reindex'];
 
 	# ------------------------------------------------	
 	public function __construct(&$po_request, &$po_response, $pa_view_paths=null) {
