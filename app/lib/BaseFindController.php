@@ -36,6 +36,13 @@ require_once(__CA_APP_DIR__.'/helpers/exportHelpers.php');
 
 class BaseFindController extends ActionController {
 	# ------------------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = [
+		'addToSet', 'createSetFromResult', 'addSavedSearch', 'saveResultsEditorData'
+	];
+	# -------------------------------------------------------
 	protected $opo_result_context;
 	protected $opa_items_per_page;
 	protected $opn_items_per_page_default;

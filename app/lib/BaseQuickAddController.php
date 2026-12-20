@@ -36,6 +36,13 @@ require_once(__CA_APP_DIR__.'/helpers/listHelpers.php');
 
 class BaseQuickAddController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = [
+		'Save'
+	];
+	# -------------------------------------------------------
 	protected $opo_app_plugin_manager;
 	protected $opo_result_context;
 	# -------------------------------------------------------

@@ -1359,13 +1359,13 @@ function caEditorInspector($view, $options=null) {
 	function caToggleItemWatch() {
 		var url = '".caNavUrl($view->request, $view->request->getModulePath(), $view->request->getController(), 'toggleWatch', array($t_item->primaryKey() => $item_id))."';
 
-		jQuery.getJSON(url, {'csrfToken': ".json_encode(caGenerateCSRFToken($view->request))."}, function(data, status) {
+		jQuery.post(url, {}, function(data, status) {
 			if (data['status'] == 'ok') {
 				jQuery('#caWatchItemButton').html((data['state'] == 'watched') ? '".addslashes(caNavIcon(__CA_NAV_ICON_UNWATCH__, '20px'))."' : '".addslashes(caNavIcon(__CA_NAV_ICON_WATCH__, '20px'))."');
 			} else {
 				console.log('Error toggling watch status for item: ' + data['errors']);
 			}
-		});
+		}, 'json');
 	}
 	</script>\n";
 					TooltipManager::add("#caWatchItemButton", _t('Watch/Unwatch this record'));

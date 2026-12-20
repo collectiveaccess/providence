@@ -76,7 +76,8 @@ class ActionController extends BaseObject {
 	 * An entry may be a plain action name (always protected) or an action name key with a list of 
 	 * request parameters as value. The action is then protected only when one of those parameters is 
 	 * set, which suits two-step actions such as Delete, where a GET shows a confirmation form and the 
-	 * POST with "confirm" set does the work: ['Delete' => ['confirm']]
+	 * POST with "confirm" set does the work: ['Delete' => ['confirm']]. A condition may also require a
+	 * parameter value, eg. ['Edit' => ['mode' => 'dupe']] protects Edit only when duplicating.
 	 *
 	 * @var array
 	 */
@@ -105,9 +106,11 @@ class ActionController extends BaseObject {
 			return array_key_exists('*', $protected);
 		}
 		if (!is_array($conditions = $protected[$action])) { return true; }	// unconditional
-		foreach($conditions as $param) {
+		foreach($conditions as $k => $c) {
+			list($param, $required_value) = is_int($k) ? [$c, null] : [$k, (string)$c];
 			$v = $this->opo_request->getParameter($param, pString, null, ['purify' => false]);
-			if (is_array($v) ? sizeof($v) : strlen((string)$v)) { return true; }
+			if (is_array($v)) { $v = sizeof($v) ? '1' : ''; }
+			if (is_null($required_value) ? strlen((string)$v) : ((string)$v === $required_value)) { return true; }
 		}
 		return false;
 	}

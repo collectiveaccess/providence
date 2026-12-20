@@ -32,6 +32,13 @@
 
 class BaseLookupController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = [
+		'SetSortOrder'
+	];
+	# -------------------------------------------------------
 	protected $opb_uses_hierarchy_browser = false;
 	protected $ops_table_name = '';
 	protected $ops_name_singular = '';

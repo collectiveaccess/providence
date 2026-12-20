@@ -2339,14 +2339,14 @@ var methods = {
 									
 									// Save scale factor
 									if (options.annotationSaveUrl.substr(0, 1) !== '#') {
-										jQuery.getJSON(options.annotationSaveUrl, { 'measurement': m, 'width': w, 'height': h}, function(data) {
+										jQuery.post(options.annotationSaveUrl, { 'measurement': m, 'width': w, 'height': h}, function(data) {
 											options.scale = data.scale;
 											options.measurementUnits = data.measurementUnits;
 										
 											view.needdraw = true;
 										
 											jQuery(".tileviewerImageScaleControls div.tileviewerImageScaleControlText").html(options.imageScaleControlChangeSettingText.replace("%1", "1" + options.measurementUnits + " = " + (options.scale.toFixed(2) * 100) + "% of width"));
-										});
+										}, 'json');
 									} else {
 										
 									}

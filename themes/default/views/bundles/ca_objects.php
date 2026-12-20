@@ -384,7 +384,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $settings, null
 			buttons: [{
 				'className': 'caSetRepresentationButton',
 				'callback': function(n) {
-					jQuery.getJSON('<?= caNavUrl($this->request, '*', '*', 'setRepresentation', [$t_subject->primaryKey() => $t_subject->getPrimaryKey()]); ?>/t/<?= $t_item->tableName(); ?>', {id: n, placement_id: <?= (int)$placement_id; ?>}, function(d) {
+					jQuery.post('<?= caNavUrl($this->request, '*', '*', 'setRepresentation', [$t_subject->primaryKey() => $t_subject->getPrimaryKey()]); ?>/t/<?= $t_item->tableName(); ?>', {id: n, placement_id: <?= (int)$placement_id; ?>}, function(d) {
 						if(d && d['ok'] && caBundleUpdateManager) { 
 							caBundleUpdateManager.reloadInspector(); 
 						} 
@@ -393,7 +393,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $settings, null
 						setTimeout(function() { 
 							jQuery(e).slideUp(250);
 						}, 5000);
-					});
+					}, 'json');
 				}
 			}],
 <?php } ?>

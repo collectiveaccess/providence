@@ -42,6 +42,15 @@ define('__CA_SAVE_AND_RETURN_STACK_SIZE__', 30);
 
 class BaseEditorController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 * Actions that change data; these must be POSTed with a valid CSRF token (see ActionController::$csrf_protected_actions)
+	 */
+	protected static $csrf_protected_actions = [
+		'Save', 'Delete' => ['confirm'], 'Edit' => ['mode' => 'dupe'], 'SetAccess', 'ChangeType', 'toggleWatch',
+		'SaveAnnotations', 'ProcessMedia', 'RevertMedia', 'UploadFiles', 'SetHomeLocation',
+		'ReturnToHomeLocations', 'setRepresentation', 'setAccessForRelated'
+	];
+	# -------------------------------------------------------
 	protected $opo_app_plugin_manager;
 	protected $opo_result_context;
 	# -------------------------------------------------------

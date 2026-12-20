@@ -199,14 +199,14 @@ if (!$this->request->isAjax()) {
 		});
 		vals['_label'] = label;								// special "display" title, used if all else fails
 		vals['_field_list'] = field_names					// an array for form fields to expect
-		jQuery.getJSON('<?= caNavUrl($this->request, $this->request->getModulePath(), $this->request->getController(), "addSavedSearch"); ?>', vals, function(data, status) {
+		jQuery.post('<?= caNavUrl($this->request, $this->request->getModulePath(), $this->request->getController(), "addSavedSearch"); ?>', vals, function(data, status) {
 			if ((data) && (data.md5)) {
 				jQuery('.savedSearchSelect').prepend(jQuery("<option></option>").attr("value", data.md5).text(data.label)).attr('selectedIndex', 0);		
 				jQuery.jGrowl("<?= addslashes(_t('Saved search')); ?>" + ' <em>' + data.label + '</em>'); 
 			} else {
 				jQuery.jGrowl("<?= addslashes(_t('Could not save search')); ?>"); 
 			}
-		});
+		}, 'json');
 	}
 	
 	// Show "add to set" controls if set tools is open

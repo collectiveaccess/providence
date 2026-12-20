@@ -665,12 +665,12 @@ var caUI = caUI || {};
 								var after_dom_id = jQuery(ui.item).prev().find("a").attr('id');
 								var after_item_id = jQuery("#" + after_dom_id).data('item_id');
 								
-								jQuery.getJSON(that.sortSaveUrl, {'id': dragged_item_id, 'after_id': after_item_id}, function(d) {
+								jQuery.post(that.sortSaveUrl, {'id': dragged_item_id, 'after_id': after_item_id}, function(d) {
 									if (!d) { alert("Could not save reordering"); return false; }
 									if (d.errors.length > 0) { alert("Could not save reordering: " + d.errors.join('; ')); return false; }
 									if (d.timestamp) { jQuery("#" + newLevelListID).closest('form').find('input[name=form_timestamp]').val(d.timestamp); }
 									return false;
-								});
+								}, 'json');
 								
 							},
 							start: function(e, ui) {
