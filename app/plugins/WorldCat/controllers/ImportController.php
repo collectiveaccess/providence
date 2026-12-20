@@ -33,6 +33,11 @@ require_once(__CA_APP_DIR__.'/helpers/importHelpers.php');
 class ImportController extends ActionController {
 	# -------------------------------------------------------
 	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['Run', 'RunImport'];
+	# -------------------------------------------------------
+	/**
 	 *
 	 */
 	protected $opo_config;		// plugin configuration file

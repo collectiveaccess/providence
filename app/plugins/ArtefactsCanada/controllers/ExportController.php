@@ -33,6 +33,11 @@ require_once(__CA_MODELS_DIR__.'/ca_bundle_displays.php');
 class ExportController extends ActionController {
 	# -------------------------------------------------------
 	/**
+	 * Actions requiring a POST request with a valid CSRF token (see ActionController::requestRequiresCSRFToken())
+	 */
+	protected static $csrf_protected_actions = ['Run', 'RunExport'];
+	# -------------------------------------------------------
+	/**
 	 *
 	 */
 	protected $config;		// plugin configuration file
