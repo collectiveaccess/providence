@@ -130,6 +130,28 @@ class ResultContext {
 	}
 	# ------------------------------------------------------------------
 	/**
+	 * Return the search expression passed in the "search" request parameter, purified then decoded.
+	 *
+	 * The expression is URL-decoded after purification, and is decoded again downstream (entities in
+	 * BaseSearchController, URL encoding in BrowseEngine::addCriteria() before the search is run and
+	 * logged). Decoding is therefore repeated here, with tag stripping, until the value no longer
+	 * changes: encoded markup (eg. %3Cb%3E, %253Cb%253E, %26lt;b%26gt;) can then neither reach the
+	 * context nor reappear further on. An expression still changing after 10 rounds is discarded.
+	 *
+	 * @return string The expression; an empty string if none or if discarded
+	 */
+	private function _getSearchExpressionFromRequest() : string {
+		$search = urldecode(strip_tags(html_entity_decode((string)$this->opo_request->getParameter('search', pString, null, ['forcePurify' => true]))));
+		for($i = 0; $i < 10; $i++) {
+			// Each step only ever shortens the value, so an unchanged value is unchanged by each step
+			$decoded = strip_tags(html_entity_decode(rawurldecode($search)));
+			if ($decoded === $search) { return $search; }
+			$search = $decoded;
+		}
+		return '';
+	}
+	# ------------------------------------------------------------------
+	/**
 	 * Determines if the search expression is changing during this request
 	 *
 	 * @param $pb_from_context_only boolean Optional; if true then search expression is returned from context only and any search expression request parameter is ignored. Default is false.

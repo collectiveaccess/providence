@@ -272,4 +272,43 @@ function caValidatePostedCSRFToken(?RequestHTTP $request=null, ?NotificationMana
 	}
 	return true;
 }
+# ------------------------------------------------------
+/**
+ * Criterion key of a search expression: characters the purifier removes before parsing (NUL, C0 controls,
+ * invalid UTF-8) are removed first, then tag-like sequences; the expression is then purified and tag-like
+ * sequences removed again. The whole sequence is repeated until the value no longer changes, so that no
+ * combination of these steps can leave a tag. Bare "<" and ">" search operators are kept.
+ *
+ * @param string $value URL-decoded search expression
+ * @param HTMLPurifier $purifier
+ * @return string
+ */
+function caSearchExpressionKey(string $value, $purifier) : string {
+	for($i = 0; $i < 16; $i++) {
+		$prev = $value;
+		do {
+			$before = $value;
+			$value = caStripTagLike(HTMLPurifier_Encoder::cleanUTF8($value));
+		} while ($value !== $before);
+		$value = caStripTagLike(caRestoreBareAmpersands($purifier->purify($value)));
+		if ($value === $prev) { return $value; }
+	}
+	// no fixed point (not expected): keep no markup character at all
+	return str_replace(['<', '>'], '', $value);
+}
+# ------------------------------------------------------
+/**
+ * Remove tag-like sequences ("<" followed by a letter, "/", "!" or "?", up to the next ">" or the end
+ * of the string) until none is left. Other text, including a bare "<" or ">" (eg. "x <= 3"), is unchanged.
+ *
+ * @param string $value
+ * @return string
+ */
+function caStripTagLike(string $value) : string {
+	do {
+		$prev = $value;
+		$value = preg_replace('!<[A-Za-z/\!?][^>]*(?:>|\z)!', '', $value) ?? '';
+	} while ($value !== $prev);
+	return $value;
+}
 # ---------------------------------------------------------------------------------------------

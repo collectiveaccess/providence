@@ -398,7 +398,7 @@ class BrowseEngine extends BaseFindEngine {
 		foreach($pa_row_ids as $vn_i => $vn_row_id) {
 			// The search expression is URL-decoded before purification: remove tag-like sequences produced by decoding (eg. %3Cb%3E)
 			// or by the purifier's own normalization (eg. "<\0img"), keeping bare "<" and ">" search operators
-			$vn_row_id = ($ps_facet_name === '_search') ? self::_searchExpressionKey(rawurldecode($vn_row_id), $purifier) : caRestoreBareAmpersands($purifier->purify(rawurldecode($vn_row_id))); // sanitize facet values
+			$vn_row_id = ($ps_facet_name === '_search') ? caSearchExpressionKey(rawurldecode($vn_row_id), $purifier) : caRestoreBareAmpersands($purifier->purify(rawurldecode($vn_row_id))); // sanitize facet values
 
 			$va_criteria[$ps_facet_name][$vn_row_id] = true;
 			
