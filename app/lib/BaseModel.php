@@ -1480,6 +1480,7 @@ class BaseModel extends BaseObject {
 	 *
 	 * for text fields:
 	 *	- purify : if set then text input is run through HTML Purifier before being set
+	 *	- legacyPurifyFields : list of fields for which all "&amp;" are restored to "&" after purification (historical behaviour)
 	 *
 	 * for parent_id field:
 	 *	- treatParentIDAsIdno: force parent_id value to be used as idno lookup rather than a primary key value
@@ -1786,6 +1787,11 @@ class BaseModel extends BaseObject {
 						
 						if ((isset($pa_options['purify']) && ($pa_options['purify'])) || ((bool)$this->opb_purify_input) || ($this->getFieldInfo($vs_field, "PURIFY"))) {
 							$vm_value = str_replace("&amp;", "&", BaseModel::getPurifier()->purify((string)$vm_value));
+							$vm_value = BaseModel::getPurifier()->purify((string)$vm_value);
+							// legacyPurifyFields: fields that must keep the historical transformation 
+							// (e.g. login names compared to legacyPurify request values)
+							$vm_value = in_array($vs_field, (array)caGetOption('legacyPurifyFields', $pa_options, []), true) ? str_replace("&amp;", "&", $vm_value) : caRestoreBareAmpersands($vm_value);
+
 						}
 						
 						if ($this->getFieldInfo($vs_field, "DISPLAY_TYPE") == DT_LIST_MULTIPLE) {

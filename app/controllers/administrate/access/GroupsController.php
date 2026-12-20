@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2008-2025 Whirl-i-Gig
+ * Copyright 2008-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -57,7 +57,7 @@ class GroupsController extends ActionController {
 		
 		$t_group->set('user_id', null);
 
-		if ($this->request->getParameter('password', pString) != $this->request->getParameter('password_confirm', pString)) {
+		if ($this->request->getParameter('password', pString, null, ['legacyPurify' => true]) != $this->request->getParameter('password_confirm', pString, null, ['legacyPurify' => true])) {
 			$this->request->addActionError(new ApplicationError(1050, _t("Password does not match confirmation. Please try again."), "administrate/GroupsController->Save()", '', false, false), 'field_password');
 		} 
 		

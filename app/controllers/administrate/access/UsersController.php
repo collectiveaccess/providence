@@ -103,7 +103,7 @@ class UsersController extends ActionController {
 		}
 
 		if(AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_UPDATE_PASSWORDS__)) {
-			if ($this->request->getParameter('password', pString) != $this->request->getParameter('password_confirm', pString)) {
+			if ($this->request->getParameter('password', pString, null, ['legacyPurify' => true]) != $this->request->getParameter('password_confirm', pString, null, ['legacyPurify' => true])) {
 				$this->request->addActionError(new ApplicationError(1050, _t("Password does not match confirmation. Please try again."), "administrate/UserController->Save()", '', false, false), 'field_password');
 			}
 		}

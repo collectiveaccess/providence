@@ -4357,7 +4357,7 @@ function caFileIsIncludable($ps_file) {
 							if (is_array($vm_list_val[1]) && $o_purifier) {
 								$va_vals_proc = [];
 								foreach($vm_list_val[1] as $vm_sublist_val) {
-									$va_vals_proc[] = !is_null($vm_sublist_val) ? str_replace("&amp;", "&", $o_purifier->purify($vm_sublist_val)) : $vm_sublist_val;
+									$va_vals_proc[] = !is_null($vm_sublist_val) ? caRestoreBareAmpersands($o_purifier->purify($vm_sublist_val)) : $vm_sublist_val;
 								}
 
 								if (!is_numeric($vs_key2)) {
@@ -4367,9 +4367,9 @@ function caFileIsIncludable($ps_file) {
 								}
 							} else {
 								if (!is_numeric($vs_key2)) {
-									$va_values_proc[$vs_key][$vs_key2][] = [$vm_list_val[0], $o_purifier && !is_null($vm_list_val[1]) ? str_replace("&amp;", "&", $o_purifier->purify($vm_list_val[1])) : $vm_list_val[1]];
+									$va_values_proc[$vs_key][$vs_key2][] = [$vm_list_val[0], $o_purifier && !is_null($vm_list_val[1]) ? caRestoreBareAmpersands($o_purifier->purify($vm_list_val[1])) : $vm_list_val[1]];
 								} else {
-									$va_values_proc[$vs_key][] = [$vm_list_val[0], $o_purifier && !is_null($vm_list_val[1]) ? str_replace("&amp;", "&", $o_purifier->purify($vm_list_val[1])) : $vm_list_val[1]];
+									$va_values_proc[$vs_key][] = [$vm_list_val[0], $o_purifier && !is_null($vm_list_val[1]) ? caRestoreBareAmpersands($o_purifier->purify($vm_list_val[1])) : $vm_list_val[1]];
 								}
 							}
 						} else {
@@ -4378,7 +4378,7 @@ function caFileIsIncludable($ps_file) {
 					}
 				}
 			} else {
-				$va_values_proc[$vs_key][] = [is_null($vm_val) ? 'IS' : '=', $o_purifier && !is_null($vm_val) ? str_replace("&amp;", "&", $o_purifier->purify($vm_val)) : $vm_val];
+				$va_values_proc[$vs_key][] = [is_null($vm_val) ? 'IS' : '=', $o_purifier && !is_null($vm_val) ? caRestoreBareAmpersands($o_purifier->purify($vm_val)) : $vm_val];
 			}
 		}
 		return $va_values_proc;
@@ -5397,5 +5397,20 @@ function caFileIsIncludable($ps_file) {
 			if(in_array($e, $excluded_extensions, true)) { return true; }
 		}
 		return false;
+	}
+	 # ----------------------------------------
+	/**
+	 * Restore bare ampersands escaped by HTMLPurifier ("&amp;" => "&"), without turning
+	 * an escaped character reference back into a live one. "&amp;" is kept when it is
+	 * followed by "#" (numeric reference, with or without a terminating semicolon) or by
+	 * a name terminated by a semicolon (eg. "&amp;colon;", which HTMLPurifier does not
+	 * know but browsers decode to ":"). Replaces str_replace("&amp;", "&", ...) applied
+	 * to HTMLPurifier output, which re-enabled such references (eg. "javascript&colon;").
+	 *
+	 * @param string $text HTMLPurifier output
+	 * @return string
+	 */
+	function caRestoreBareAmpersands($text) : string {
+		return preg_replace('/&amp;(?!#|[A-Za-z][A-Za-z0-9]*;)/', '&', (string)$text);
 	}
 	# ----------------------------------------

@@ -109,7 +109,7 @@ class ResultContext {
 	 * @return string - expression or null if no expression is defined
 	 */
 	public function getSearchExpression($pb_from_context_only=false) {
-		if(!$pb_from_context_only && ($ps_search = urldecode((strip_tags(html_entity_decode($this->opo_request->getParameter('search', pString, ['forcePurify' => true])))))) != ''){
+		if(!$pb_from_context_only && ($ps_search = $this->_getSearchExpressionFromRequest()) != ''){
 			// search specified by request parameter
 			if ($ps_search != $this->getContextValue('expression')) {
 				$this->setContextValue('expression', $ps_search);
@@ -138,7 +138,7 @@ class ResultContext {
 	public function searchExpressionHasChanged($pb_from_context_only=false) {
 		if (!is_null($this->opb_search_expression_has_changed)) { return $this->opb_search_expression_has_changed; }
 		 
-		if(!$pb_from_context_only && ($ps_search = urldecode((strip_tags($this->opo_request->getParameter('search', pString, ['forcePurify' => true]))))) != ''){
+		if(!$pb_from_context_only && ($ps_search = $this->_getSearchExpressionFromRequest()) != ''){
 			// search specified by request parameter
 			if ($ps_search != $this->getContextValue('expression')) {
 				return $this->opb_search_expression_has_changed = true;
@@ -225,7 +225,7 @@ class ResultContext {
 	 * @return integer - number of page; the first page is 1 (*not* zero). Returns 1 as default if no page has been set for the current context.
 	 */
 	public function getCurrentResultsPageNumber() {
-		if (($pn_page = intval($this->opo_request->getParameter('page', pString, ['forcePurify' => true]))) < 1) { 
+		if (($pn_page = intval($this->opo_request->getParameter('page', pString, null, ['forcePurify' => true]))) < 1) { 
 			// no page in request so fetch from context 
 			if ($va_context = $this->getContext()) {
 				$pn_page = $va_context['page'] ?? 1;
@@ -373,7 +373,7 @@ class ResultContext {
 	 * @return string - First letter of results to display on results page, or null if no value is set
 	 */
 	public function getLetterBarPage() {
-		if (!($ps_letter_bar_page = htmlspecialchars(strip_tags($this->opo_request->getParameter('l', pString, ['forcePurify' => true]))))) {
+		if (!($ps_letter_bar_page = htmlspecialchars(strip_tags($this->opo_request->getParameter('l', pString, null, ['forcePurify' => true]))))) {
 			if ($va_context = $this->getContext()) {
 				return ($va_context['letter_bar_page'] ?? null) ? $va_context['letter_bar_page'] : null;
 			}
@@ -408,7 +408,7 @@ class ResultContext {
 	 * @return string - the view to use
 	 */
 	public function getCurrentView() {
-		if (!($ps_view = htmlspecialchars($this->opo_request->getParameter('view', pString, ['forcePurify' => true])))) {
+		if (!($ps_view = htmlspecialchars($this->opo_request->getParameter('view', pString, null, ['forcePurify' => true])))) {
 			if ($va_context = $this->getContext()) {
 				return ($va_context['view'] ?? null) ? $va_context['view'] : null;
 			}
@@ -443,7 +443,7 @@ class ResultContext {
 	 * @return string - the field (or fields in a comma separated list) to sort by
 	 */
 	public function getCurrentSort() {
-		if (!($ps_sort = htmlspecialchars($this->opo_request->getParameter('sort', pString, ['forcePurify' => true])))) {
+		if (!($ps_sort = htmlspecialchars($this->opo_request->getParameter('sort', pString, null, ['forcePurify' => true])))) {
 			if ($va_context = $this->getContext()) {
 				return ($va_context['sort'] ?? null) ? $va_context['sort'] : null;
 			}
@@ -481,7 +481,7 @@ class ResultContext {
 	 * @return string - the field (or fields in a comma separated list) to refine the primary sort by
 	 */
 	public function getCurrentSecondarySort() {
-		if (!($ps_secondary_sort = htmlspecialchars($this->opo_request->getParameter('secondarySort', pString, ['forcePurify' => true])))) {
+		if (!($ps_secondary_sort = htmlspecialchars($this->opo_request->getParameter('secondarySort', pString, null, ['forcePurify' => true])))) {
 			if ($va_context = $this->getContext()) {
 				return ($va_context['secondarySort'] ?? null) ? $va_context['secondarySort'] : null;
 			}
@@ -516,7 +516,7 @@ class ResultContext {
 	 * @return string - the sort direction
 	 */
 	public function getCurrentSortDirection() {
-		if (!($ps_sort_direction = htmlspecialchars($this->opo_request->getParameter('direction', pString, ['forcePurify' => true])))) {
+		if (!($ps_sort_direction = htmlspecialchars($this->opo_request->getParameter('direction', pString, null, ['forcePurify' => true])))) {
 			if ($va_context = $this->getContext()) {
 				return in_array($va_context['sort_direction'] ?? null, array('asc', 'desc')) ? $va_context['sort_direction'] : 'asc';
 			}
@@ -559,7 +559,7 @@ class ResultContext {
 		if((bool)$this->opo_request->getParameter('clearType', pInteger)) {
 			$this->opb_type_restriction_has_changed = $pb_type_restriction_has_changed = true;
 			return null;
-		} elseif (!($pn_type_id = htmlspecialchars(html_entity_decode($this->opo_request->getParameter('type_id', pString, ['forcePurify' => true]))))) {
+		} elseif (!($pn_type_id = htmlspecialchars(html_entity_decode($this->opo_request->getParameter('type_id', pString, null, ['forcePurify' => true]))))) {
 			if ($va_context = $this->getContext()) {
 				return ($va_context['type_id'] ?? null) ? $va_context['type_id'] : null;
 			}
@@ -624,7 +624,7 @@ class ResultContext {
 	 * @return int Display_id of ca_bundle_displays row to use
 	 */
 	public function getCurrentBundleDisplay($pn_type_id=null, $ps_show_in=null) {
-		if (!strlen($pn_display_id = htmlspecialchars($this->opo_request->getParameter('display_id', pString, ['forcePurify' => true])))) { 
+		if (!strlen($pn_display_id = htmlspecialchars($this->opo_request->getParameter('display_id', pString, null, ['forcePurify' => true])))) { 
 			if ($va_context = $this->getContext()) {
 				$pn_display_id = $va_context[$pn_type_id ? "display_id_{$pn_type_id}" : "display_id"] ?? null;
 			}
@@ -679,7 +679,7 @@ class ResultContext {
 	 * @return string Display mode (one of: "show", "hide", "alwaysShow", "alwaysHide")
 	 */
 	public function getCurrentChildrenDisplayMode() {
-		if (!($ps_children_display_mode = $this->opo_request->getParameter('children', pString, ['forcePurify' => true]))) {
+		if (!($ps_children_display_mode = $this->opo_request->getParameter('children', pString, null, ['forcePurify' => true]))) {
 			if ($va_context = $this->getContext()) {
 				$o_config = Configuration::load();
 				return (in_array(strtolower($va_context['children_display_mode'] ?? 'show'), ['show', 'hide', 'alwaysshow', 'alwayshide']) ? ($va_context['children_display_mode'] ?? false) : (($vs_children_display_mode_default = $o_config->get($this->ops_table_name."_children_display_mode_in_results")) ? $vs_children_display_mode_default : "alwaysShow"));
@@ -735,7 +735,7 @@ class ResultContext {
 	 * @return string Display mode (one of: "show", "hide", "alwaysShow", "alwaysHide")
 	 */
 	public function getCurrentDeaccessionDisplayMode() {
-		if (!($deaccession_display_mode = $this->opo_request->getParameter('deaccession', pString, ['forcePurify' => true]))) {
+		if (!($deaccession_display_mode = $this->opo_request->getParameter('deaccession', pString, null, ['forcePurify' => true]))) {
 			if ($context = $this->getContext()) {
 				$o_config = Configuration::load();
 				return (in_array(strtolower($context['deaccession_display_mode'] ?? 'show'), ['show', 'hide', 'alwaysshow', 'alwayshide']) ? ($context['deaccession_display_mode'] ?? false) : (($vs_deaccession_display_mode_default = $o_config->get($this->ops_table_name."_deaccession_display_mode_in_results")) ? $vs_deaccession_display_mode_default : "alwaysShow"));
@@ -763,7 +763,7 @@ class ResultContext {
 				return $va_context['param_'.$ps_param] ?? null ? $va_context['param_'.$ps_param] : null;
 			}
 		} else {
-			if (!isset($_REQUEST[$ps_param]) && (!$this->opo_request || !$this->opo_request->getParameter($ps_param, pString, ['forcePurify' => true]))) {
+			if (!isset($_REQUEST[$ps_param]) && (!$this->opo_request || !$this->opo_request->getParameter($ps_param, pString, null, ['forcePurify' => true]))) {
 				if ($va_context = $this->getContext()) {
 					if (is_array($va_context['param_'.$ps_param] ?? null)) {
 						return $va_context['param_'.$ps_param];
@@ -772,7 +772,7 @@ class ResultContext {
 					}
 				}
 			} else {
-				$vs_value = $this->opo_request->getParameter($ps_param, pString, ['forcePurify' => true]);
+				$vs_value = $this->opo_request->getParameter($ps_param, pString, null, ['forcePurify' => true]);
 				$this->setContextValue('param_'.$ps_param, $vs_value);
 				return $vs_value;
 			}
@@ -933,7 +933,7 @@ class ResultContext {
 		if (is_array($va_nav['params'] ?? null)) {
 			foreach ($va_nav['params'] as $vs_param) {
 				if (!($vs_param = trim($vs_param))) { continue; }
-				if(strlen($v = trim($po_request->getParameter($vs_param, pString, ['forcePurify' => true])))) {
+				if(strlen($v = trim($po_request->getParameter($vs_param, pString, null, ['forcePurify' => true])))) {
 					$va_params[$vs_param] = $v;
 				} elseif(strlen($v = trim($o_context->getParameter($vs_param)))) {
 					$va_params[$vs_param] = $v;
@@ -1006,7 +1006,7 @@ class ResultContext {
 		if (is_array($va_nav['params'] ?? null)) {
 			foreach ($va_nav['params'] as $vs_param) {
 				if (!($vs_param = trim($vs_param))) { continue; }
-				if(strlen($v = trim($po_request->getParameter($vs_param, pString, ['forcePurify' => true])))) {
+				if(strlen($v = trim($po_request->getParameter($vs_param, pString, null, ['forcePurify' => true])))) {
 					$va_params[$vs_param] = $v;
 				} elseif(strlen($v = trim($o_context->getParameter($vs_param)))) {
 					$va_params[$vs_param] = $v;

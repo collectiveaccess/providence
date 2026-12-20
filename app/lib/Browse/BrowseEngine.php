@@ -396,7 +396,10 @@ class BrowseEngine extends BaseFindEngine {
 		if(($va_facet_info['type'] ?? null) == 'hierarchy') { $va_criteria[$ps_facet_name] = []; }
 		
 		foreach($pa_row_ids as $vn_i => $vn_row_id) {
-			$vn_row_id = str_replace("&amp;", "&", $purifier->purify(rawurldecode($vn_row_id))); // sanitize facet values
+			// The search expression is URL-decoded before purification: remove tag-like sequences produced by decoding (eg. %3Cb%3E)
+			// or by the purifier's own normalization (eg. "<\0img"), keeping bare "<" and ">" search operators
+			$vn_row_id = ($ps_facet_name === '_search') ? self::_searchExpressionKey(rawurldecode($vn_row_id), $purifier) : caRestoreBareAmpersands($purifier->purify(rawurldecode($vn_row_id))); // sanitize facet values
+
 			$va_criteria[$ps_facet_name][$vn_row_id] = true;
 			
 			if (isset($pa_display_strings[$vn_i])) { $va_criteria_display_strings[$ps_facet_name][urldecode($vn_row_id)] = $pa_display_strings[$vn_i]; }

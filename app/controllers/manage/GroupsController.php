@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2008-2011 Whirl-i-Gig
+ * Copyright 2008-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -81,9 +81,8 @@
  				}
  			}
  			$t_group->set('user_id', $this->request->user->getUserID());
- 			//$t_group->set('code', $this->request->user->getUserID().'_'.substr(preg_replace('![^A-Za-z0-9]+!', '_', $_REQUEST['name']), 0, 10));
 
- 			if ($this->request->getParameter('password', pString) != $this->request->getParameter('password_confirm', pString)) {
+ 			if ($this->request->getParameter('password', pString, null, ['legacyPurify' => true]) != $this->request->getParameter('password_confirm', pString, null, ['legacyPurify' => true])) {
  				$this->request->addActionError(new ApplicationError(1050, _t("Password does not match confirmation. Please try again."), "manage/GroupsController->Save()", '', false, false), 'field_password');
  			} 
  			

@@ -289,7 +289,13 @@ class RequestHTTP extends Request {
 			}
 			return $this->opa_params['GET']['download'];
 		} else {
-			return $this->getParameter('download', pInteger) ? true : false;
+			// Read "download" directly from the query string, form data or URL path, never from cookies,
+			// and without getParameter(): an invalid value must not abort every page
+			foreach(array('GET', 'POST', 'PATH') as $vs_method) {
+				$vm_val = $this->opa_params[$vs_method]['download'] ?? null;
+				if (isset($vm_val) && !is_array($vm_val) && strlen($vm_val)) { return (bool)(int)$vm_val; }
+			}
+			return false;
 		}
 	}
 	# -------------------------------------------------------
@@ -597,21 +603,49 @@ class RequestHTTP extends Request {
 		}
 		return RequestHTTP::$html_purifier;
 	}
+	 # -------------------------------------------------------
+	/**
+	 * Purify a single request value with HTMLPurifier
+	 *
+	 * @param string $value
+	 * @param bool $legacy Restore every "&amp;" to "&" as before (re-enables escaped character references; only for values compared with data computed that way, such as passwords)
+	 * @return string
+	 */
+	static private function purifyParameterValue($value, bool $legacy=false) : string {
+		$value = RequestHTTP::getPurifier()->purify((string)$value);
+		return $legacy ? str_replace("&amp;", "&", $value) : caRestoreBareAmpersands($value);
+	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
 	public function parameterExists($pa_name, $ps_http_method=null, $pa_options=array()) {
+		return $this->_findParameter($pa_name, $ps_http_method)[0];
+	}
+	# -------------------------------------------------------
+	/**
+	 * Find a request parameter and the source it was read from
+	 *
+	 * @param string|array $pa_name Parameter name, or list of names to try in order
+	 * @param string $ps_http_method Source to read (GET, POST, COOKIE, PATH or REQUEST); if omitted, GET, POST, PATH and REQUEST are tried in that order
+	 * @return array Value (null if not set) and name of source (null if not set)
+	 */
+	private function _findParameter($pa_name, $ps_http_method=null) : array {
 		if(!is_array($pa_name)) { $pa_name = [$pa_name]; }
 		
-		$vm_val = null;
+		$vm_val = $vs_source = null;
 		foreach($pa_name as $ps_name) {
+			$vs_source = null;
 			if (in_array($ps_http_method, array('GET', 'POST', 'COOKIE', 'PATH', 'REQUEST'))) {
-				$vm_val = $this->opa_params[$ps_http_method][$ps_name];
+				$vm_val = $this->opa_params[$ps_http_method][$ps_name] ?? null;
+				$vs_source = $ps_http_method;
 			} else {
-				foreach(array('GET', 'POST', 'PATH', 'COOKIE', 'REQUEST') as $http_method) {
-					$vm_val = (array_key_exists($http_method, $this->opa_params) && array_key_exists($ps_name, $this->opa_params[$http_method])) ? $this->opa_params[$http_method][$ps_name] : null;
-					if (isset($vm_val)) {
+				// Cookies are only read when explicitly requested: no request parameter is expected from a cookie,
+				// and a cookie set by a sibling host would otherwise override every page reading that name
+				foreach(array('GET', 'POST', 'PATH', 'REQUEST') as $http_method) {
+ 					$vm_val = (array_key_exists($http_method, $this->opa_params) && array_key_exists($ps_name, $this->opa_params[$http_method])) ? $this->opa_params[$http_method][$ps_name] : null;
+ 					if (isset($vm_val)) {
+						$vs_source = $http_method;
 						break;
 					}
 				}
@@ -620,24 +654,32 @@ class RequestHTTP extends Request {
 			if (is_array($vm_val) || (strlen($vm_val) > 0)) { break; } 
 		}
 		
-		return $vm_val;
+		return [$vm_val, $vs_source];
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
 	public function getParameter($pa_name, $pn_type, $ps_http_method=null, $pa_options=array()) {
-		$vm_val = $this->parameterExists($pa_name, $ps_http_method, $pa_options);
+		list($vm_val, $vs_source) = $this->_findParameter($pa_name, $ps_http_method);
 		if (!isset($vm_val)) { return ""; }
 		
 		if(!is_array($vm_val)) { $vm_val = str_replace("\0", '', $vm_val); }
 		
+		// The legacyPurify option keeps the former transformation byte for byte, for values compared
+		// with data computed from it (eg. passwords, whose stored hashes were computed on purified input)
+		$legacy = (bool)caGetOption('legacyPurify', $pa_options, false);
+		
+		// PHP has already decoded GET and POST values: only path parameters, taken from the raw
+		// request URI, are URL-decoded here (decoding twice altered "%" in data and hid payloads)
+		$urldecode = $legacy || ($vs_source === 'PATH');
+		
 		$purified = false;
 		if((caGetOption('purify', $pa_options, true) && $this->config->get('purify_all_text_input')) || caGetOption('forcePurify', $pa_options, false)) {
 		    if(is_array($vm_val)) {
-		        $vm_val = array_map(function($v) { return is_array($v) ? $v : str_replace("&amp;", "&", RequestHTTP::getPurifier()->purify(rawurldecode($v))); }, $vm_val);
+		    	$vm_val = array_map(function($v) use ($legacy, $urldecode) { return is_array($v) ? $v : RequestHTTP::purifyParameterValue($urldecode ? rawurldecode($v) : $v, $legacy); }, $vm_val);
 		    } else {
-		        $vm_val = str_replace("&amp;", "&", RequestHTTP::getPurifier()->purify(rawurldecode($vm_val)));
+		        $vm_val = RequestHTTP::purifyParameterValue($urldecode ? rawurldecode($vm_val) : $vm_val, $legacy);
 		    }
 		    $purified = true;
 		}
@@ -662,7 +704,7 @@ class RequestHTTP extends Request {
 			# -----------------------------------------
 			case pString:
 				if (is_string($vm_val)) {
-					if(!$purified && caGetOption('urldecode', $pa_options, true)) {
+					if(!$purified && $urldecode && caGetOption('urldecode', $pa_options, true)) {
 						$vm_val = rawurldecode($vm_val);
 					}
 					return $vm_val;

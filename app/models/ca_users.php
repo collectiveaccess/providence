@@ -691,8 +691,13 @@ class ca_users extends BaseModel {
 				return false;
 			}
 		}
+		
+		// Login name and email are compared at login and password reset with values read through
+		// getParameter(..., ['legacyPurify' => true]): keep the same transformation when storing them
+		if(!is_array($pa_options)) { $pa_options = []; }
+		$pa_options['legacyPurifyFields'] = ['user_name', 'email'];
 
-		return parent::set($pa_fields,$pm_value,$pa_options);
+		return parent::set($pa_fields, $pm_value, $pa_options);
 	}
 	# ----------------------------------------
 	# --- Utility

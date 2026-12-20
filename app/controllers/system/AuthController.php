@@ -79,7 +79,7 @@ class AuthController extends ActionController {
 		global $g_ui_locale;
 		
 		$redirect_url = $this->_getRedirectUrl();
-		if (!$this->request->doAuthentication(array('dont_redirect_to_login' => true, 'redirect' => $redirect_url, 'noPublicUsers' => true, 'user_name' => $this->request->getParameter('username', pString), 'password' => $this->request->getParameter('password', pString)))) {
+		if (!$this->request->doAuthentication(array('dont_redirect_to_login' => true, 'redirect' => $redirect_url, 'noPublicUsers' => true, 'user_name' => $this->request->getParameter('username', pString, null, ['legacyPurify' => true]), 'password' => $this->request->getParameter('password', pString, null, ['legacyPurify' => true])))) {
 			$this->notification->addNotification(_t("Login was invalid"), __NOTIFICATION_TYPE_ERROR__);
 			
 			$this->view->setVar('notifications', $this->notification->getNotifications());
@@ -227,7 +227,7 @@ class AuthController extends ActionController {
 	public function RequestPassword() {
 		if(!AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_RESET_PASSWORDS__)) { $this->Login(); return; }
 		if (caValidateCSRFToken($this->request, null, ['notifications' => $this->notification])) {
-			$username = $this->getRequest()->getParameter('username',pString);
+			$username = $this->getRequest()->getParameter('username', pString, null, ['legacyPurify' => true]);
 			$t_user = new ca_users();
 
 			if($t_user->load($username)) {
@@ -248,7 +248,7 @@ class AuthController extends ActionController {
 		if(!AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_RESET_PASSWORDS__)) { $this->Login(); return; }
 
 		$token = $this->getRequest()->getParameter('token',pString);
-		$username = $this->getRequest()->getParameter('username',pString);
+		$username = $this->getRequest()->getParameter('username', pString, null, ['legacyPurify' => true]);
 		$t_user = new ca_users();
 
 		$vb_render_form = false;
@@ -276,11 +276,12 @@ class AuthController extends ActionController {
 		}
 
 		$token = $this->getRequest()->getParameter('token',pString);
-		$username = $this->getRequest()->getParameter('username',pString);
+		$username = $this->getRequest()->getParameter('username', pString, null, ['legacyPurify' => true]);
 		$t_user = new ca_users();
 
-		$pw = $this->getRequest()->getParameter('password',pString);
-		$pw_check = $this->getRequest()->getParameter('password2',pString);
+		$pw = $this->getRequest()->getParameter('password', pString, null, ['legacyPurify' => true]);
+		$pw_check = $this->getRequest()->getParameter('password2', pString, null, ['legacyPurify' => true]);
+
 
 		if($t_user->load($username)) {
 			if($t_user->isValidToken($token)) {
