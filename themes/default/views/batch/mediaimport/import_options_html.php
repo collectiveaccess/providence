@@ -30,6 +30,7 @@ AssetLoadManager::register("fileupload");
 $t_instance = $this->getVar('t_instance');
 $o_config = $t_instance->getAppConfig();
 $t_rep = $this->getVar('t_rep');
+$csrf_token = caGenerateCSRFToken($this->request);
 
 $va_last_settings = $this->getVar('batch_mediaimport_last_settings');
 
@@ -91,6 +92,7 @@ print $vs_control_box = caFormControlBox(
 			uploadProgressStatusID: "batchProcessingTableStatus",
 			allowDragAndDropUpload: <?= (sizeof(array_filter(caGetAvailableMediaUploadPaths(), 'is_writable')) > 0) ? "true" : "false"; ?>,
 			dragAndDropUploadUrl: "<?= caNavUrl($this->request, 'batch', 'MediaImport', 'UploadFiles'); ?>",
+			dragAndDropUploadCSRFToken: <?= json_encode($csrf_token); ?>,
 
 			initItemID: <?= json_encode($va_last_settings['importFromDirectory'] ?? null); ?>,
 			indicator: "<?= caNavIcon(__CA_NAV_ICON_SPINNER__, 1); ?>",

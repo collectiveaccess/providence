@@ -6,7 +6,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2013-2025 Whirl-i-Gig
+ * Copyright 2013-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -24,7 +24,6 @@
  *
  * ----------------------------------------------------------------------
  */
- 
 var caUI = caUI || {};
 
 (function ($) {
@@ -66,6 +65,7 @@ var caUI = caUI || {};
 			
 			allowDragAndDropUpload: true,
 			dragAndDropUploadUrl: null,
+			dragAndDropUploadCSRFToken: null,
 			uploadProgressID: null,
 			uploadProgressBarID: null,
 			uploadProgressStatusID: null,
@@ -201,6 +201,7 @@ var caUI = caUI || {};
 				jQuery('#' + newLevelDivID).fileupload({
 					dataType: 'json',
 					url: that.dragAndDropUploadUrl + "?path=" + encodeURIComponent("/" + cpath.join("/")),
+					formData: that.dragAndDropUploadCSRFToken ? [{name: 'csrfToken', value: that.dragAndDropUploadCSRFToken}] : [],
 					dropZone: jQuery('#' + newLevelDivID),
 					singleFileUploads: false,
 					done: function (e, data) {
@@ -210,7 +211,7 @@ var caUI = caUI || {};
 								jQuery("#" + that.uploadProgressStatusID).html(data.result.error);
 								setTimeout(function() {
 									jQuery("#" + that.uploadProgressID).hide(250);
-								}, 3000);
+								}, 5000);
 							}
 						} else {
 							var msg = [];
@@ -224,7 +225,7 @@ var caUI = caUI || {};
 							jQuery("#" + that.uploadProgressStatusID).html(msg.join('; '));
 							setTimeout(function() {
 									jQuery("#" + that.uploadProgressID).hide(250);
-								}, 3000);
+								}, 5000);
 							that.setUpHierarchyLevel(level, item_id, false, selected_item_id, true);	// reload file list
 						}
 					},
