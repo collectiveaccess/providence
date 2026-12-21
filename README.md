@@ -1,4 +1,4 @@
-# README: Providence version 2.0.12
+# README: Providence version 2.0.13
 
 ### About CollectiveAccess
 
@@ -8,33 +8,23 @@ A web-based suite of applications providing a framework for management, descript
 
 CollectiveAccess is freely available under the open source GNU Public License version 3, meaning that it is free to download, use and share without licensing restrictions.
 
-### About CollectiveAccess 2.0.12
+### About CollectiveAccess 2.0.13
 
 This version of CollectiveAccess is compatible with PHP versions 8.2, 8.3, 8.4 and 8.5. It cannot be run with PHP versions prior to 8.2. 
 
-Version 2.0.12 provides many bug fixes, minor improvements and a handful of new features:
+Version 2.0.13 provides bug fixes, minor improvements and a handful of new features:
 
-* Cleaned up user interface translations and implemented new built-in system for generating GNU GetText-compatible locale files. (Thanks @yelto)
-* Expanded display template system now supports display of previous metadata values and value histories.
-* Updated Getty vocabularies support (AAT, TGN and ULAN) for operation with new-architecture Getty services.
-* Added integration with FotoWare DAMS application. FotoWare URLs entered into media representation bundle URL field will cause FotoWare-hosted media to be pulled into CollectiveAccess.
-* Whisper-generated transcriptions for audio and video files are now indexed with timecode for search, enabling the search engine to return audio/video matches cued to specified timecode.
-* Added additional fine-grain options to control where `prepopulate` plugin rules are applied.
-* Extended `prepopulate` plugin to support triggering of rules when related (dependent) records are modified.
-* Added support for HTML5 elements in HTMLPurifier-filtered content. (Thanks @Monica-Wood)
-* MP4 videos that are not encoded for playback in web browsers are now detected and transcoded.
-* Replication framework now supports simultaneous synchronization of multiple systems.
-* Expanded checks to prevent unintended multiple-submission of forms.
-* JWT signing keys used by the GraphQL API are now automatically generated, removing need for configuration.
-* Options to disable API services are now provided in `app.conf`. Services are now disabled by default.
-* Implemented support for Orbitvu 360 degree image format.
-* Implemented support for Japanese Gengo dates
+* Sites running behind a reverse proxy must now configure IP address(es) of the proxy in the `request_ip_trusted_proxies` setting in `app.conf`. 
+* Now possible to define relationship type-ahead lookup bundle templates on a per-type basis.
+* Fixed bug where preferred and non-preferred templates consisting of a single zero would not be saved
+* GraphQL API edit mutation is now restricted from writing to authentication tables to prevent possible privilege escalation.
+* Now output rich text as HTML in XLSX exports.
+* `assume_eof_on_blank_row` setting in `app.conf` now defaults to on.
+* Added support for embeded videos hosted on livid.com.
+* Fixed issues where user preferences for QuickSearch were not honored.
+* Updated map geocoding userface to currently supported and functional version.
 
-Thanks to @yelto, @monica-wood, @behnaz-zarriz, @peterjanssens, @mthsps, @mark1ewis and @wrockwood for contributions to version 2.0.12.
-
-Please note that updating to 2.0.12 will clear the search index and require a **full reindex**. For very large systems reindexing may take several hours during which search functionality will be degraded. Please plan the timing of your update accordingly.
-
-Also please note that the REST, GraphQL, replication and "Simple" service APIs are now disabled by default. If you are using any of these service interfaces you must set the relevant option in `app.conf`: `graphql_services_enabled`, `simple_services_enabled`, `replication_services_enabled` and/or `rest_services_enabled`.
+*Note:* If you are running behind a reverse proxy you must set the new `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used.
 
 
 ### What's New in 2.0

@@ -2095,16 +2095,16 @@ class ca_sets extends BundlableLabelableBaseModelWithAttributes implements IBund
 
 		$set_processed_templates = $va_processed_templates = null;
 		if($ps_template = caGetOption('template', $pa_options, null)) {
-			$va_processed_templates = caProcessTemplateForIDs($ps_template, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true));
+			$va_processed_templates = caProcessTemplateForIDs($ps_template, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
 			$qr_res->seek(0);
 		}
 		if($set_item_template = caGetOption('setItemTemplate', $pa_options, null)) {
-			$set_processed_templates = caProcessTemplateForIDs($set_item_template, 'ca_set_items', $qr_res->getAllFieldValues('set_item_id'), array('returnAsArray' => true));
+			$set_processed_templates = caProcessTemplateForIDs($set_item_template, 'ca_set_items', $qr_res->getAllFieldValues('set_item_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
 			$qr_res->seek(0);
 		}
 
 		if($ps_templateDescription = caGetOption('templateDescription', $pa_options, null)) {
-			$va_processed_templates_description = caProcessTemplateForIDs($ps_templateDescription, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true));
+			$va_processed_templates_description = caProcessTemplateForIDs($ps_templateDescription, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
 			$qr_res->seek(0);
 		}
 		
@@ -2118,7 +2118,7 @@ class ca_sets extends BundlableLabelableBaseModelWithAttributes implements IBund
 
 		while($qr_res->nextRow()) {
 			$va_row = $qr_res->getRow();
-			$row_ids[] = $va_row['row_id'];
+			$row_ids[] = $row_id = $va_row['row_id'];
 			
 			unset($va_row['media']);
 			
@@ -2204,13 +2204,13 @@ class ca_sets extends BundlableLabelableBaseModelWithAttributes implements IBund
 
 			$va_row['displayTemplate'] = '';
 			if($ps_template) {
-				$va_row['displayTemplate'] = array_shift($va_processed_templates);
+				$va_row['displayTemplate'] = $va_processed_templates[$row_id];
 			}
 			if($set_item_template) {
-				$va_row['displayTemplate'] .= array_shift($set_processed_templates);
+				$va_row['displayTemplate'] .= $set_processed_templates[$row_id];
 			}
 			if($ps_templateDescription) {
-				$va_row['displayTemplateDescription'] = array_shift($va_processed_templates_description);
+				$va_row['displayTemplateDescription'] = $va_processed_templates_description[$row_id];
 			}
 		
 			$va_items[$qr_res->get('set_item_id')][($qr_res->get('rel_locale_id') ? $qr_res->get('rel_locale_id') : 0)] = $va_row;

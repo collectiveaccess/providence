@@ -47,23 +47,26 @@ class View extends BaseObject {
 	/**
 	 *
 	 */
-	public function __construct($po_request, $pm_path=null, $ps_character_encoding='UTF8', $pa_options=null) {
+	public function __construct($request, $path=null, $character_encoding='UTF8', $options=null) {
 		parent::__construct();
 		
-		$this->opo_request = $po_request;
-		$this->opa_view_paths = array();
-		$this->opa_view_vars = array();
+		$this->opo_request = $request;
+		$this->opa_view_paths = [];
+		$this->opa_view_vars = [];
 		
 		$this->opo_appconfig = Configuration::load();
 		
-		$this->ops_character_encoding = $ps_character_encoding;
+		$this->ops_character_encoding = $character_encoding;
 		
-		if (!$pm_path) { $pm_path = array(); }
-		$this->setViewPath($pm_path, $pa_options);
+		if (!$path) { $path = []; }
+		$this->setViewPath($path, $options);
 	}
 	# -------------------------------------------------------
-	public function __get($ps_key) {
-		switch($ps_key) {
+	/**
+	 *
+	 */
+	public function __get($key) {
+		switch($key) {
 			case 'request':
 				return $this->opo_request;
 				break;
@@ -71,96 +74,120 @@ class View extends BaseObject {
 				return $this->opo_appconfig;
 				break;
 			default:
-				return $this->{$ps_key};
+				return $this->{$key};
 				break;
 		}
 	}
 	# -------------------------------------------------------
-	public function setRequest(&$po_request) {
-		$this->opo_request = $po_request;
+	/**
+	 *
+	 */
+	public function setRequest(&$request) {
+		$this->opo_request = $request;
 	}
 	# -------------------------------------------------------
-	public function setViewPath($pm_path, $pa_options=null) {
-		if (!is_array($pm_path)) { 
-			$pm_path = array($pm_path);
+	/**
+	 *
+	 */
+	public function setViewPath($path, $options=null) {
+		if (!is_array($path)) { 
+			$path = [$path];
 		}
-		foreach($pm_path as $ps_path) {
+		foreach($path as $p) {
 			// Preserve any path suffix after "views"
 			// Eg. if path is /web/myinstall/themes/mytheme/views/bundles then we want to retain "/bundles" on the default path
-			$va_suffix_bits = array();
-			$va_tmp = array_reverse(explode("/", $ps_path));
-			foreach($va_tmp as $vs_path_element) {
-				if ($vs_path_element == 'views') { break; }
-				array_push($va_suffix_bits, $vs_path_element);
+			$suffix_bits = [];
+			$tmp = array_reverse(explode("/", $p));
+			foreach($tmp as $path_element) {
+				if ($path_element == 'views') { break; }
+				array_push($suffix_bits, $path_element);
 			}
-			if ($vs_suffix = join("/", array_reverse($va_suffix_bits))) { $vs_suffix = '/'.$vs_suffix; break;}
+			if ($suffix = join("/", array_reverse($suffix_bits))) { $suffix = '/'.$suffix; break;}
 		}
-		if (caGetOption('allowThemeInheritance', $pa_options, true)) {
+		if (caGetOption('allowThemeInheritance', $options, true)) {
 			if(file_exists(__CA_THEME_DIR__.'/conf/app.conf')) {
 				$o_config = Configuration::load(__CA_THEME_DIR__.'/conf/app.conf');
 				$i=0;
-				while($vs_inherit_from_theme = trim(trim($o_config->get(['inheritFrom', 'inherit_from'])), "/")) {
+				while($inherit_from_theme = trim(trim($o_config->get(['inheritFrom', 'inherit_from'])), "/")) {
 					$i++;
-					$vs_inherited_theme_path = __CA_THEMES_DIR__."/{$vs_inherit_from_theme}/views{$vs_suffix}";
-					if (!in_array($vs_inherited_theme_path, $pm_path) && !in_array($vs_inherited_theme_path.'/', $pm_path)) {
-						array_unshift($pm_path, $vs_inherited_theme_path);
+					$inherited_theme_path = __CA_THEMES_DIR__."/{$inherit_from_theme}/views{$suffix}";
+					if (!in_array($inherited_theme_path, $path) && !in_array($inherited_theme_path.'/', $path)) {
+						array_unshift($path, $inherited_theme_path);
 					}
-					if(!file_exists(__CA_THEMES_DIR__."/{$vs_inherit_from_theme}/conf/app.conf")) { break; }
-					$o_config = Configuration::load(__CA_THEMES_DIR__."/{$vs_inherit_from_theme}/conf/app.conf", false, false, true);
+					if(!file_exists(__CA_THEMES_DIR__."/{$inherit_from_theme}/conf/app.conf")) { break; }
+					$o_config = Configuration::load(__CA_THEMES_DIR__."/{$inherit_from_theme}/conf/app.conf", false, false, true);
 					if ($i > 10) {break;} // max 10 levels
 				}
 			}
 		}
-		if (caGetOption('includeDefaultThemePath', $pa_options, true)) {
-				$vs_default_theme_path = $this->opo_request ? $this->opo_request->getDefaultThemeDirectoryPath().'/views'.$vs_suffix : __CA_THEME_DIR__."/default/views{$vs_suffix}";
-				if (!in_array($vs_default_theme_path, $pm_path) && !in_array($vs_default_theme_path.'/', $pm_path)) {
-					array_unshift($pm_path, $vs_default_theme_path);
+		if (caGetOption('includeDefaultThemePath', $options, true)) {
+				$default_theme_path = $this->opo_request ? $this->opo_request->getDefaultThemeDirectoryPath().'/views'.$suffix : __CA_THEME_DIR__."/default/views{$suffix}";
+				if (!in_array($default_theme_path, $path) && !in_array($default_theme_path.'/', $path)) {
+					array_unshift($path, $default_theme_path);
 			}
 		}
-		$this->opa_view_paths = $pm_path;
+		$this->opa_view_paths = $path;
 	}
 	# -------------------------------------------------------
-	public function addViewPath($pm_path) {
-		if (is_array($pm_path)) {
-			foreach($pm_path as $vs_path) {
-				$this->opa_view_paths[] = $vs_path;
+	/**
+	 *
+	 */
+	public function addViewPath($path) {
+		if (is_array($path)) {
+			foreach($path as $path) {
+				$this->opa_view_paths[] = $path;
 			}
 		} else {
-			$this->opa_view_paths[] = $pm_path;
+			$this->opa_view_paths[] = $path;
 		}
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function getViewPaths() {
 		return $this->opa_view_paths;
 	}
 	# -------------------------------------------------------
-	public function setVar($ps_key, $pm_value) {
-		$this->opa_view_vars[$ps_key] = $pm_value;
+	/**
+	 *
+	 */
+	public function setVar($key, $value) {
+		$this->opa_view_vars[$key] = $value;
 	}
 	# -------------------------------------------------------
-	public function getVar($ps_key) {
-		return isset($this->opa_view_vars[$ps_key]) ? $this->opa_view_vars[$ps_key] : null;
+	/**
+	 *
+	 */
+	public function getVar($key) {
+		return isset($this->opa_view_vars[$key]) ? $this->opa_view_vars[$key] : null;
 	}
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function getAllVars() {
 		return $this->opa_view_vars;
 	}
 	# -------------------------------------------------------
-	public function assignVars($pa_values) {
-		foreach($pa_values as $vs_key => $vm_value) {
-			$this->opa_view_vars[$vs_key] = $vm_value;
+	/**
+	 *
+	 */
+	public function assignVars($values) {
+		foreach($values as $key => $value) {
+			$this->opa_view_vars[$key] = $value;
 		}
 	}
 	# -------------------------------------------------------
 	/**
 	 * Checks if the specified view exists in any of the configured view paths
 	 *
-	 * @param string $ps_filename Filename of view
+	 * @param string $filename Filename of view
 	 * @param boolean - return true if view exists, false if not
 	 */ 
-	public function viewExists($ps_filename) {
-		foreach(array_reverse($this->opa_view_paths) as $vs_path) {
-			if (file_exists($vs_path.'/'.$ps_filename)) {
+	public function viewExists($filename) {
+		foreach(array_reverse($this->opa_view_paths) as $path) {
+			if (file_exists($path.'/'.$filename)) {
 				return true;
 			}
 		}
@@ -170,148 +197,162 @@ class View extends BaseObject {
 	/**
 	 *
 	 */
-	public function isCompiled($ps_filepath) {
+	public function isCompiled($filepath) {
 		global $g_ui_locale;
-		$vs_compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($ps_filepath.$g_ui_locale);
-		if (!file_exists($vs_compiled_path)) { return false; }
-		if (filesize($vs_compiled_path) === 0) { return false; }
+		$compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($filepath.$g_ui_locale);
+		if (!file_exists($compiled_path)) { return false; }
+		if (filesize($compiled_path) === 0) { return false; }
 		
 		// Check if template change date is newer than compiled
-		$va_view_stat = @stat($ps_filepath);
-		$va_compiled_stat = @stat($vs_compiled_path);
-		if ($va_view_stat['mtime'] > $va_compiled_stat['mtime']) { return false; }
-		
-		return $vs_compiled_path;
+		$view_stat = @stat($filepath);
+		$compiled_stat = @stat($compiled_path);
+		if ($view_stat['mtime'] > $compiled_stat['mtime']) { return false; }
+		return $compiled_path;
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
-	public function compile($ps_filepath, $pb_force_recompile=false, $pa_options=null) {
+	public function compile($filepath, $force_recompile=false, $options=null) {
 		global $g_ui_locale;
-		if (!$pb_force_recompile && ($vs_compiled_path = $this->isCompiled($ps_filepath))) { 
-			$va_tags = json_decode(file_get_contents($vs_compiled_path), true);
-			if (is_array($va_tags)) { return $va_tags; }
+		if (!$force_recompile && ($compiled_path = $this->isCompiled($filepath))) { 
+			$tags = json_decode(file_get_contents($compiled_path), true);
+			if (is_array($tags)) { return $tags; }
 		}
 		
-		$pb_string = caGetOption('string', $pa_options, false);
+		$string = caGetOption('string', $options, false);
 		
-		$vs_buf = $this->_render($ps_filepath);
+		$buf = $this->_render($filepath);
 		
-		$vs_compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($ps_filepath.$g_ui_locale);
-		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $vs_buf, $va_matches);
+		$compiled_path = __CA_TEMP_DIR__."/caCompiledView".md5($filepath.$g_ui_locale);
+		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $buf, $matches);
 		
-		$va_tags = $va_matches[1];
+		$tags = $matches[1];
 		
-		$vs_raw_buf = $pb_string ? $ps_filepath : file_get_contents($ps_filepath);
-		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $vs_raw_buf, $va_matches);
+		$raw_buf = $string ? $filepath : file_get_contents($filepath);
+		preg_match_all("!(?<=\{\{\{)(?s)(.*?)(?=\}\}\})!", $raw_buf, $matches);
 		
-		// Remove any tag that has embedded PHP - we can't cache those
-		foreach($va_matches[1] as $vn_i => $vs_potential_tag) {
-			if (strpos($vs_potential_tag, "<?php") !== false) { unset($va_matches[1][$vn_i]); }
+		// We can cache tenplates that have embedded PHP in tags
+		$cant_cache = false;
+		foreach($matches[1] as $vn_i => $potential_tag) {
+			if (
+				(strpos($potential_tag, "<?php") !== false) 
+				|| 
+				((strpos($potential_tag, "<?=") !== false) && (strpos($potential_tag, "<?= _t") === false))
+			) { 
+				$cant_cache = true;
+				break;
+			}
 		}
-		$va_tags = array_merge($va_tags, $va_matches[1]);
-		$va_tags = array_unique($va_tags);
+		$tags = array_merge($tags, $matches[1]);
+		$tags = array_unique($tags);
 		
-		if (!is_array($va_tags)) { $va_tags = array(); }
-		
-		if($vs_tags = json_encode($va_tags)) {
-			@file_put_contents($vs_compiled_path, $vs_tags);
+		if (!is_array($tags)) { $tags = []; }
+		if($cant_cache && defined("__CA_DEBUG_VIEWS__") && __CA_DEBUG_VIEWS__) { 
+			if($log = caGetLogger()) { $log->logWarn(_t("Cannot cache tag list for view %1 because some tags include embedded PHP", $filepath)); }
+		}
+		if(!$cant_cache && ($encoded_tags = json_encode($tags))) {
+			@file_put_contents($compiled_path, $encoded_tags);
 		} else {
-			@unlink($vs_compiled_path);
+			@unlink($compiled_path);
 		}
-		return $va_tags;
+		return $tags;
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
-	public function getTagList($ps_filename, $pa_options=null) {
+	public function getTagList($filename, $options=null) {
 		global $g_ui_locale;
 		
 		$vb_output = false;
 		
-		$va_tags = null;
-		if (caGetOption('string', $pa_options, false)) {
-		    $va_tags = $this->compile($ps_filename, false, $pa_options);
+		$tags = null;
+		if (caGetOption('string', $options, false)) {
+		    $tags = $this->compile($filename, false, $options);
 		} else {
-            foreach(array_reverse($this->opa_view_paths) as $vs_path) {
-                if (file_exists($vs_path.'/'.$ps_filename.".".$g_ui_locale)) {
+            foreach(array_reverse($this->opa_view_paths) as $path) {
+                if (file_exists($path.'/'.$filename.".".$g_ui_locale)) {
                     // if a l10ed view is at same path than normal but having the locale as last extension, display it (eg. splash_intro_text_html.php.fr_FR)
-                    $va_tags = $this->compile($vs_path.'/'.$ps_filename.".".$g_ui_locale, false, $pa_options);
+                    $tags = $this->compile($path.'/'.$filename.".".$g_ui_locale, false, $options);
                     break;
                 }
-                elseif (file_exists($vs_path.'/'.$ps_filename)) {
+                elseif (file_exists($path.'/'.$filename)) {
                     // if no l10ed version of the view, render the default one which has no locale as last extension (eg. splash_intro_text_html.php)
-                    $va_tags = $this->compile($vs_path.'/'.$ps_filename, false, $pa_options);
+                    $tags = $this->compile($path.'/'.$filename, false, $options);
                     break;
-                } elseif (file_exists($ps_filename)) {
-                    $va_tags = $this->compile($ps_filename, false, $pa_options);
+                } elseif (file_exists($filename)) {
+                    $tags = $this->compile($filename, false, $options);
                     break;
                 }
             }
         }
-		return $va_tags;
+		return $tags;
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
-	public function clearViewTagsVars($ps_filename) {
-		$va_tags = $this->getTagList($ps_filename);
+	public function clearViewTagsVars($filename) {
+		$tags = $this->getTagList($filename);
 		
-		foreach($va_tags as $vs_tag) {
-			unset($this->opa_view_vars[$vs_tag]);
+		foreach($tags as $tag) {
+			unset($this->opa_view_vars[$tag]);
 		}
 	}
 	# -------------------------------------------------------
 	/**
 	 *
 	 */
-	public function render($ps_filename, $pb_dont_do_var_replacement=false, $pa_options=null) {
+	public function render($filename, $dont_do_var_replacement=false, $options=null) {
 		global $g_ui_locale;
 		$this->ops_last_render = null;
-		
 		$vb_output = false;
-		$vs_buf = $vs_path = null;
-		if (caGetOption('string', $pa_options, false)) {
-			$vs_buf = $ps_filename;
+		$buf = $path = null;
+		if (caGetOption('string', $options, false)) {
+			$buf = $filename;
 			$vb_output = true;
-		} elseif (($ps_filename[0] == '/') || (preg_match("!^[A-Za-z]{1}:!", $ps_filename))) { 	// absolute path
-			$vs_buf = $this->_render($ps_filename);
+		} elseif (($filename[0] == '/') || (preg_match("!^[A-Za-z]{1}:!", $filename))) { 	// absolute path
+			$buf = $this->_render($filename);
 			$vb_output = true;
 		} else {
-			foreach(array_reverse($this->opa_view_paths) as $vs_path) {
-				if (file_exists($vs_path.'/'.$ps_filename.".".$g_ui_locale)) {
+			foreach(array_reverse($this->opa_view_paths) as $path) {
+				if (file_exists($path.'/'.$filename.".".$g_ui_locale)) {
 					// if a l10ed view is at same path than normal but having the locale as last extension, display it (eg. splash_intro_text_html.php.fr_FR)
-					$vs_buf = $this->_render($vs_path.'/'.$ps_filename.".".$g_ui_locale);
+					$buf = $this->_render($path.'/'.$filename.".".$g_ui_locale);
 					$vb_output = true;
 					break;
 				}
-				elseif (file_exists($vs_path.'/'.$ps_filename)) {
+				elseif (file_exists($path.'/'.$filename)) {
 					// if no l10ed version of the view, render the default one which has no locale as last extension (eg. splash_intro_text_html.php)
-					$vs_buf = $this->_render($vs_path.'/'.$ps_filename);
+					$buf = $this->_render($path.'/'.$filename);
 					$vb_output = true;
 					break;
 				}
 			}
 			if (!$vb_output) {
-				$this->postError(2400, _t("View %1 was not found", $ps_filename), "View->render()");
+				$this->postError(2400, _t("View %1 was not found", $filename), "View->render()");
 			}
 		}
-		if (!$pb_dont_do_var_replacement && $vb_output) {
-			$va_compile = $this->compile(($vs_path ? "{$vs_path}/" : "").$ps_filename, false, $pa_options);
+		if (!$dont_do_var_replacement && $vb_output) {
+			$compile = $this->compile(($path ? "{$path}/" : "").$filename, false, $options);
 			
-			$va_vars = $this->getAllVars();
-			
-			foreach($va_compile as $vs_var) {
-				$vm_val = isset($va_vars[$vs_var]) ? $va_vars[$vs_var] : '';
+			$vars = $this->getAllVars();
+			foreach($compile as $var) {
+				$val = isset($vars[$var]) ? $vars[$var] : '';
 				$vn_count = 0;
-				$vs_buf = str_replace('{{{'.$vs_var.'}}}', $vm_val, $vs_buf, $vn_count);				
+				$buf = str_replace('{{{'.$var.'}}}', $val, $buf, $vn_count);				
+			}
+			
+			// Replace ~~~xxx~~~ tags with view vars
+			foreach($vars as $var => $val) {
+				if(preg_match("!~~~[A-Za-z0-9_]+~~~$!", $var)) {
+					$buf = str_replace($var, $val, $buf);	
+				}
 			}
 		}
 		
-		return $vs_buf;
+		return $buf;
 	}
 	# -------------------------------------------------------
 	/**
@@ -345,30 +386,39 @@ class View extends BaseObject {
 	/**
 	 *
 	 */
-	private function _render($ps_filename) {
+	private function _render($filename) {
 		if ($this->ops_last_render) { return $this->ops_last_render; }
-		if (!file_exists($ps_filename)) { return null; }
+		if (!file_exists($filename)) { return null; }
 		ob_start();
 		
-		require($ps_filename);
+		require($filename);
 			
 		return $this->ops_last_render = ob_get_clean();
 	}
 	# -------------------------------------------------------
 	# Character encodings
 	# -------------------------------------------------------
-	public function setEncoding($ps_character_encoding) {
-		$this->ops_character_encoding = $ps_character_encoding;
+	/**
+	 *
+	 */
+	public function setEncoding($character_encoding) {
+		$this->ops_character_encoding = $character_encoding;
 	}
 	# -------------------------------------------------------
-	public function getEncoding($ps_character_encoding) {
+	/**
+	 *
+	 */
+	public function getEncoding($character_encoding) {
 		return $this->ops_character_encoding;
 	}
 	# -------------------------------------------------------
 	# Utils
 	# -------------------------------------------------------
-	public function escape($ps_text) {
-		return htmlspecialchars($ps_text, ENT_QUOTES, $this->ops_character_encoding, false);
+	/**
+	 *
+	 */
+	public function escape($text) {
+		return htmlspecialchars($text, ENT_QUOTES, $this->ops_character_encoding, false);
 	}
 	# -------------------------------------------------------
 }

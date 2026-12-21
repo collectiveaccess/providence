@@ -2049,9 +2049,8 @@ class LabelableBaseModelWithAttributes extends BaseModelWithAttributes implement
 			$t_label = $this->getLabelTableInstance();
 			if (!$t_label->load($ps_label_id)) { $t_label = null; }
 		}
-		
 		foreach($va_fields as $vs_field) {
-			if ($vs_val = $po_request->getParameter($ps_form_prefix.$vs_pref_key.$vs_field.'_'.$ps_label_id, pString)) {
+			if (strlen($vs_val = $po_request->getParameter($ps_form_prefix.$vs_pref_key.$vs_field.'_'.$ps_label_id, pString))) {
 				$va_values[$vs_field] = $vs_val;
 				$vb_value_set = true;
 			} else {
@@ -2062,7 +2061,6 @@ class LabelableBaseModelWithAttributes extends BaseModelWithAttributes implement
 				}
 			}
 		}
-		
 		return ($vb_value_set) ? $va_values: null;
 	}
 	# ------------------------------------------------------------------
@@ -3728,7 +3726,7 @@ class LabelableBaseModelWithAttributes extends BaseModelWithAttributes implement
 						'log_id' => $l['log_id'],
 						'log_datetime' => $l['log_datetime'],
 						'log_datetime_display' => caGetLocalizedDate($l['log_datetime'], ['timeOmit' => false]),						
-						'user_id' => $l['user_id'],
+						'user_id' => (int)$l['user_id'],
 						'user_name' => $l['user_name'],
 						'user_email' => $l['user_email'],
 						'user_fname' => $l['user_fname'],
