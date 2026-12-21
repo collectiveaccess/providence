@@ -82,9 +82,11 @@ class CollectiveAccessDataReader extends BaseDataReader {
 		
 		try {
 			$this->opo_client = new \GuzzleHttp\Client();
-			$this->ops_url_root = $url_root = $url['scheme']."://".$url['user'].":".$url['pass']."@".$url['host'].((($url['port'] ?? null) && ($url['port'] != 80)) ? ":{$url['port']}": '');
-			
-			$response = $this->opo_client->request("GET", $url_root.($path ? "{$path}" : "")."/service.php/json/find/{$table}?".$url['query']);
+		
+			$user_info = (strlen($url['user'] ?? '') || strlen($url['pass'] ?? '')) ? ($url['user'] ?? '').":".($url['pass'] ?? '')."@" : '';
+			$this->ops_url_root = $url_root = $url['scheme']."://".$user_info.$url['host'].((($url['port'] ?? null) && ($url['port'] != 80)) ? ":{$url['port']}": '');
+ 			
+			$response = caGuzzleRequestToAcceptableUrl($this->opo_client, 'GET', $url_root.($path ? "{$path}" : "")."/service.php/json/find/{$table}?".($url['query'] ?? ''));
 			$data = json_decode($response->getBody(), true);
 			
 			if (isset($data['ok']) && ($data['ok'] == 1) && is_array($data['results'])) {
@@ -113,7 +115,8 @@ class CollectiveAccessDataReader extends BaseDataReader {
 			
 			$this->opn_current_row++;
 			try {
-				$response = $this->opo_client->request("GET", $this->ops_url_root.($this->ops_path ? $this->ops_path : "")."/service.php/json/item/{$this->ops_table}/id/{$vn_id}?pretty=1&format=import");
+				$response = caGuzzleGetToAcceptableUrl($this->opo_client, 'GET', $this->ops_url_root.($this->ops_path ? $this->ops_path : "")."/service.php/json/item/{$this->ops_table}/id/".rawurlencode((string)$vn_id)."?pretty=1&format=import");
+
 				$data = json_decode($response->getBody(), true);
 				$this->opa_row_buf[$this->opn_current_row] = $data;
 			} catch (Exception $e) {

@@ -319,7 +319,7 @@ function caFileIsIncludable($ps_file) {
 	 *		returnAsTotal = Return integer count of files + directories. [Default is false]
 	 * @return mixed An array of counts with two keys: 'directories' and 'files' unless returnAsTotal option is set, in which case an integer sum of both keys is returned.
 	 */
-	function caGetDirectoryContentsCount($dir, $pb_recursive=true, $pb_include_hidden_files=false, array $options=null) {
+	function caGetDirectoryContentsCount($dir, $pb_recursive=true, $pb_include_hidden_files=false, ?array $options=null) {
 		$vn_file_count = 0;
 		if(substr($dir, -1, 1) == "/"){
 			$dir = substr($dir, 0, strlen($dir) - 1);
@@ -420,7 +420,7 @@ function caFileIsIncludable($ps_file) {
 	 *		returnAll = return array with size in bytes, human readable size and file count
 	 * @return mixed Size of directory contents (including all sub-directories) in bytes; human-readable version of size or array with size and count
 	 */
-	function caDirectorySize($dir, array $options=null) {
+	function caDirectorySize($dir, ?array $options=null) {
 		$size = $c = $dc = 0;
 		
 		if ($dir) {
@@ -718,7 +718,7 @@ function caFileIsIncludable($ps_file) {
 	 *		dontCreateDirectory = don't create user directory if it does not exist. [Default is false]
 	 * @return string 
 	 */
-	function caGetUserMediaDirectoryPath(int $user_id, array $options=null) {
+	function caGetUserMediaDirectoryPath(int $user_id, ?array $options=null) {
 	    $config = Configuration::load();
 		if (!is_writeable($tmp_directory = $config->get('ajax_media_upload_tmp_directory'))) {
 			$tmp_directory = caGetTempDirPath();
@@ -2290,6 +2290,16 @@ function caFileIsIncludable($ps_file) {
       		return true;
       	}
       	return false;
+	}
+	# ---------------------------------------
+	/**
+	 * Determines if current request is a web request
+	 *
+	 * @return bool
+	 */
+	function caIsWebRequest() : bool {
+		global $g_reqeust;
+		return ((!in_array(PHP_SAPI, ['cli', 'phpdbg', 'embed'], true)) && $g_request);
 	}
 	# ---------------------------------------
 	/**
@@ -4079,7 +4089,7 @@ function caFileIsIncludable($ps_file) {
 	 *
 	 * @return array A one-dimensional array
 	 */
-	function caFlattenArray(array $pa_array, array $pa_options=null) {
+	function caFlattenArray(array $pa_array, ?array $pa_options=null) {
 		$va_return = array();
 		array_walk_recursive($pa_array, function($a) use (&$va_return) { $va_return[] = $a; });
 
@@ -4839,7 +4849,7 @@ function caFileIsIncludable($ps_file) {
 	 * @throws UrlFetchException
 	 * @return string Path to file
 	 */
-	function caFetchFileFromUrl($url, $dest=null, array $options=null) {
+	function caFetchFileFromUrl($url, $dest=null, ?array $options=null) {
 		$tmp_file = $dest ? $dest : tempnam(__CA_TEMP_DIR__, 'caUrlCopy');
 		$headers = caGetOption('headers', $options, null);
 		$config = Configuration::load();
@@ -4898,6 +4908,74 @@ function caFileIsIncludable($ps_file) {
 			}
 		}
 		return $tmp_file;
+	}
+	# ----------------------------------------
+	/**
+	 * Send a request with a Guzzle client, with the checks described for caGuzzleGetFromAcceptableUrl().
+	* Send a request with a Guzzle client. While a web request is served (the URL may come from the request, see
+	 * caIsServingWebRequest()), the URL and every redirection must be plain http or https URLs of a public host (see
+	 * caIsAcceptableDataSourceUrl()); redirections are followed one by one (at most 5) and the connection is made to the
+	 * address that was checked, so that a second DNS resolution cannot lead to another address. Otherwise the request
+	 * is sent as before (redirections followed by Guzzle).
+	 *
+	 * @param \GuzzleHttp\Client $client
+	 * @param string $method HTTP method (GET, HEAD)
+	 * @param string $url Absolute URL
+	 * @param array $options Guzzle request options
+	 * @param array $check_options Options include:
+	 *		always = Apply the checks on the command line too. [Default is false]
+	 *		hosts = List of the only host names accepted for the URL and every redirection (exact match). [Default is null: any public host]
+	 * @return \Psr\Http\Message\ResponseInterface
+	 * @throws Exception If the URL or a redirection is refused, or on request error
+	 */
+	function caGuzzleRequestToAcceptableUrl($client, string $method, string $url, ?array $options=null, ?array $check_options=null) {
+		if (!is_array($options)) { $options = []; }
+		$hosts = is_array($check_options['hosts'] ?? null) ? array_map('strtolower', $check_options['hosts']) : null;
+		if (empty($check_options['always']) && !caIsWebRequest()) {
+			return $client->request($method, $url, $options);
+		}
+		$max_redirects = 5;
+		$fetch_url = $url;
+		for($hop = 0; ; $hop++) {
+			if (
+				!caIsAcceptableDataSourceUrl($fetch_url) || !is_array($parts = parse_url($fetch_url))
+				|| ($hosts && !in_array(strtolower($parts['host'] ?? ''), $hosts, true))
+				|| !($address = caGetPublicNetworkHostAddress($host = ($parts['host'] ?? '')))
+			) {
+				throw new Exception(_t('URL [%1] is not acceptable: only an http or https URL of a public host is accepted', $fetch_url));
+			}
+			$port = (int)($parts['port'] ?? ((strtolower($parts['scheme']) === 'https') ? 443 : 80));
+			$curl_options = (isset($options['curl']) && is_array($options['curl'])) ? $options['curl'] : [];
+			$curl_options[CURLOPT_RESOLVE] = [trim($host, '[]').":{$port}:".((strpos($address, ':') !== false) ? "[{$address}]" : $address)];
+			if (defined('CURLOPT_PROTOCOLS_STR')) {
+				$curl_options[CURLOPT_PROTOCOLS_STR] = 'http,https';
+			} else {
+				$curl_options[CURLOPT_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
+			}
+			// Never a proxy from the environment (it would resolve the host again): the configured proxy or none
+			$curl_options[CURLOPT_PROXY] = $proxy = caGetWebServiceProxy();
+			$response = $client->request($method, $fetch_url, array_merge($options, ['allow_redirects' => false, 'curl' => $curl_options, 'proxy' => $proxy]));
+			$location = $response->getHeaderLine('Location');
+			if (!in_array((int)$response->getStatusCode(), [301, 302, 303, 307, 308], true) || !strlen($location)) {
+				return $response;
+			}
+			if ($hop >= $max_redirects) {
+				throw new Exception(_t('URL [%1] is not acceptable: too many redirections', $url));
+			}
+			$fetch_url = (string)\GuzzleHttp\Psr7\UriResolver::resolve(new \GuzzleHttp\Psr7\Uri($fetch_url), new \GuzzleHttp\Psr7\Uri($location));
+		}
+		return null;
+	}
+	# ----------------------------------------
+	/**
+	 * Proxy for checked outgoing request using the proxy set in the application configuration (web_services_proxy_url), or
+	 * an empty string meaning "no proxy". Proxies set in the environment (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY...) are never
+	 * used.
+	 *
+	 * @return string
+	 */
+	function caGetWebServiceProxy() : string {
+		return (string)Configuration::load()->get('web_services_proxy_url');
 	}
 	# ----------------------------------------
 	/**
