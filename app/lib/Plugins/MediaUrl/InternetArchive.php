@@ -85,7 +85,7 @@ class InternetArchive Extends BaseMediaUrlPlugin {
  		
  		// Is detail URL?
  		if (preg_match('!^/details/[A-Za-z0-9_\-\.]+!', $parsed_url['path'], $m)) {
- 			$content = file_get_contents($url);
+ 			$content = caFetchFileFromUrl($url);
  			if(preg_match('!<meta property="og:video" content="([^"]+)">!', $content, $m)) {
  				return ['url' => $m[1], 'originalUrl' => $url, 'plugin' => 'InternetArchive', 'format' => pathInfo($m[1], PATHINFO_EXTENSION), 'originalFilename' => pathInfo($m[1], PATHINFO_BASENAME)];
  			}

@@ -121,7 +121,7 @@ class GoogleDrive Extends BaseMediaUrlPlugin {
 		}
 		
 		// Get doc title
- 		if(!strlen($content = @file_get_contents($url))) { return false; }
+ 		if(!strlen($content = caFetchFileFromUrl($url))) { return false; }
  		$filename = preg_match('!<meta property="og:title" content="([^"]+)">!', $content, $m) ? preg_replace('![^A-Za-z0-9\.\-_]+!', '_', $m[1]) : 'document';
  
 		return ['url' => $transformed_url, 'originalUrl' => $url, 'format' => $format, 'plugin' => 'GoogleDrive', 'originalFilename' => "{$filename}.{$format}"];
