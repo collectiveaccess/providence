@@ -462,7 +462,7 @@ function caMakeTypeList($pm_table_name_or_num, $pa_type_ids, $pa_options=null) {
 	}
 	$t_instance = Datamodel::getInstanceByTableName($vs_table_name, true);
 	if (!$t_instance) { return null; }	// bad table
-	if (!($vs_type_list_code = $t_instance->getTypeListCode())) { return null; }	// table doesn't use types
+	if (!method_exists($t_instance, 'getTypeListCode') || !($vs_type_list_code = $t_instance->getTypeListCode())) { return null; }	// table doesn't use types
 	
 	$t_item = new ca_list_items();
 	

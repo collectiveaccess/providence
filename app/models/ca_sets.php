@@ -2255,29 +2255,29 @@ class ca_sets extends BundlableLabelableBaseModelWithAttributes implements IBund
 				casi.set_id = ? {$rep_where_sql} {$access_sql} {$deleted_sql} {$item_ids_sql} {$row_ids_sql} AND casi.deleted = 0
 			ORDER BY 
 				casi.`rank` ASC
-			{$limit_sql}
-		", [(int)$set_id]);
+			{$vs_limit_sql}
+		", (int)$vn_set_id);
+
+		$set_processed_templates = $va_processed_templates = null;
+		if($ps_template = caGetOption('template', $pa_options, null)) {
+			$va_processed_templates = caProcessTemplateForIDs($ps_template, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
+			$qr_res->seek(0);
+		}
+		if($set_item_template = caGetOption('setItemTemplate', $pa_options, null)) {
+			$set_processed_templates = caProcessTemplateForIDs($set_item_template, 'ca_set_items', $qr_res->getAllFieldValues('set_item_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
+			$qr_res->seek(0);
+		}
+
+		if($ps_templateDescription = caGetOption('templateDescription', $pa_options, null)) {
+			$va_processed_templates_description = caProcessTemplateForIDs($ps_templateDescription, $t_rel_table->tableName(), $qr_res->getAllFieldValues('row_id'), array('returnAsArray' => true, 'indexWithIDs' => true));
+			$qr_res->seek(0);
+		}
 		
 		$set_processed_templates = $processed_templates = $violations = $row_ids = null;
 
-		if(!$ids_only && !($options['returnItemIdsOnly'] ?? null) && !($options['returnRowIdsOnly'] ?? null) && !$simple_data_only) {
-			$row_ids = $qr_res->getAllFieldValues('row_id');
-			$qr_res->seek(0);
-			if($ps_template = caGetOption('template', $options, null)) {
-				$processed_templates = caProcessTemplateForIDs($ps_template, $rel_table, $row_ids, array('returnAsArray' => true));
-				$qr_res->seek(0);
-			}
-			if($set_item_template = caGetOption('setItemTemplate', $options, null)) {
-				$set_item_ids = $qr_res->getAllFieldValues('set_item_id');
-				$set_processed_templates = caProcessTemplateForIDs($set_item_template, 'ca_set_items', $set_item_ids, array('returnAsArray' => true));
-				$qr_res->seek(0);
-			}
-	
-			if($ps_templateDescription = caGetOption('templateDescription', $options, null)) {
-				$set_item_ids = $qr_res->getAllFieldValues('set_item_id');
-				$processed_templates_description = caProcessTemplateForIDs($ps_templateDescription, 'ca_set_items', ($set_item_ids), array('returnAsArray' => true));
-				$qr_res->seek(0);
-			}
+		while($qr_res->nextRow()) {
+			$va_row = $qr_res->getRow();
+			$row_ids[] = $row_id = $va_row['row_id'];
 			
 			$violations = (method_exists($rel_table, 'getMetadataDictionaryRuleViolationsForIds')) ? $rel_table::getMetadataDictionaryRuleViolationsForIds($row_ids) : []; 
 		
@@ -2401,7 +2401,48 @@ class ca_sets extends BundlableLabelableBaseModelWithAttributes implements IBund
 			$row['item_id'] = $row['set_item_id'];
 			unset($row['set_item_id']);
 			
-			$items[$qr_res->get('set_item_id')][($qr_res->get('rel_locale_id') ? $qr_res->get('rel_locale_id') : 0)] = $row;
+			if (($t_rel_table->tableName() === 'ca_objects')) {
+				if (isset($va_vars['selected_services'])) {
+					$va_row['selected_services'] = array_keys($va_vars['selected_services']);
+				} else {
+					$va_row['selected_services'] = array();
+				}
+				
+				if (isset($va_vars['selected_representations'])) {
+					$va_row['selected_representations'] = array_keys($va_vars['selected_representations']);
+				} else {
+					$va_row['selected_representations'] = array();
+				}
+				
+				$va_row['representation_count'] = (int)($va_representation_counts[$qr_res->get('row_id')] ?? 0);
+			}	
+			
+			if (is_array($va_labels[$vn_item_id = $qr_res->get('set_item_id')])) {
+				$va_row = array_merge($va_row, $va_labels[$vn_item_id]);
+			}
+			if (isset($pa_options['returnItemAttributes']) && is_array($pa_options['returnItemAttributes']) && sizeof($pa_options['returnItemAttributes'])) {
+				// TODO: doing a load for each item is inefficient... must replace with a query
+				$t_item = new ca_set_items($va_row['set_item_id']);
+				
+				foreach($pa_options['returnItemAttributes'] as $vs_element_code) {
+					$va_row['ca_attribute_'.$vs_element_code] = $t_item->getAttributesForDisplay($vs_element_code);
+				}
+				
+				$va_row['set_item_label'] = $t_item->getLabelForDisplay(false);
+			}
+
+			$va_row['displayTemplate'] = '';
+			if($ps_template) {
+				$va_row['displayTemplate'] = $va_processed_templates[$row_id];
+			}
+			if($set_item_template) {
+				$va_row['displayTemplate'] .= $set_processed_templates[$row_id];
+			}
+			if($ps_templateDescription) {
+				$va_row['displayTemplateDescription'] = $va_processed_templates_description[$row_id];
+			}
+		
+			$va_items[$qr_res->get('set_item_id')][($qr_res->get('rel_locale_id') ? $qr_res->get('rel_locale_id') : 0)] = $va_row;
 		}
 		if ($sort && is_array($sorted_row_ids) && sizeof($sorted_row_ids)) {
 			$sorted_items = [];

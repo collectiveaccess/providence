@@ -164,7 +164,17 @@ BaseModel::$s_ca_models_definitions['ca_users'] = array(
 
 class ca_users extends BaseModel {
 	use SyncableBaseModel;
-	
+
+	/**
+	 * Password resets are refused after more than this many failed reset attempts...
+	 */
+	private const PASSWORD_RESET_MAX_FAILURES = 5;
+
+	/**
+	 * ...until this many seconds have passed since the most recent failure
+	 */
+	private const PASSWORD_RESET_FAILURE_WINDOW = 3600;
+
 	# ---------------------------------
 	# --- Object attribute properties
 	# ---------------------------------
@@ -3214,8 +3224,9 @@ class ca_users extends BaseModel {
 				}
 			}
 		} else {
-			// user has reached the maximum allowed password resets -> lock the account
-			$this->passwordResetDeactivateAccount();
+			// Too many recent failed resets: refuse further resets for a while. The account is deliberately left active,
+			// as anyone can trigger reset requests for any user name and could otherwise lock arbitrary users out.
+			caLogEvent('LOGF', _t('Password reset for %1 refused: too many failed password reset attempts', $this->get('user_name')), 'ca_users->requestPasswordReset');
 		}
 
 		$this->update();
@@ -3227,20 +3238,18 @@ class ca_users extends BaseModel {
 
 		if(!AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_RESET_PASSWORDS__)) { return false; }
 
-		if($this->hasReachedMaxPasswordResets()) {
-			// user has reached the maximum allowed password resets -> lock the account regardless what the token is
-			$this->passwordResetDeactivateAccount();
-			return false;
-		}
+		// Too many recent failed resets: refuse all tokens until the failure window passes
+		if($this->hasReachedMaxPasswordResets()) { return false; }
+
+		// Nothing to check against. Don't count this as a failure, or anyone could run up the failure count for any user name.
+		if(!$this->hasPendingPasswordReset()) { return false; }
 
 		$vs_app_name = $this->getAppConfig()->get("app_name");
 		$vb_return = false;
 
-		if($this->hasPendingPasswordReset()) {
-			if(!$this->pendingPasswordResetIsExpired()) {
-				$vs_actual_token = $this->getVar("{$vs_app_name}_password_reset_token");
-				$vb_return = strlen((string)$vs_actual_token) && hash_equals((string)$vs_actual_token, (string)$ps_token);
-			}
+		if(!$this->pendingPasswordResetIsExpired()) {
+			$vs_actual_token = $this->getVar("{$vs_app_name}_password_reset_token");
+			$vb_return = strlen((string)$vs_actual_token) && hash_equals((string)$vs_actual_token, (string)$ps_token);
 		}
 
 		if(!$vb_return) {
@@ -3254,41 +3263,22 @@ class ca_users extends BaseModel {
 	# ----------------------------------------
 	# Password change utilities
 	# ----------------------------------------
-	private function passwordResetDeactivateAccount() {
-		if(!($this->getPrimaryKey() > 0)) { return; }
-		if(!AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_RESET_PASSWORDS__)) { return; }
-
-		$vs_app_name = $this->getAppConfig()->get("app_name");
-		// Technically the reset was not successful but since we lock the user out, we want to reset
-		// the password_resets_failed count as well so that if an admin reactivates the user, he can
-		// use the reset password feature again. Otherwise he would immediately be locked out again.
-		$this->removePendingPasswordReset(true);
-		$this->set('active', 0);
-		$this->update();
-
-		caLogEvent('SYS', _t('User %1 was permanently deactivated because the maximum number of consecutive unsuccessful password reset attempts was reached.', $this->get('user_name')), 'ca_users->passwordResetDeactivateAccount');
-			
-		global $g_request;
-		caSendMessageUsingView(
-			$g_request,
-			$this->get('email'),
-			__CA_ADMIN_EMAIL__,
-			"[{$vs_app_name}] "._t("Information regarding your account"),
-			'account_deactivated.tpl',
-			[], null, null, ['source' => 'Account deactivation']
-		);
-	}
-	# ----------------------------------------
+	/**
+	 * Check if user has had too many failed password resets recently. Failures count toward the limit until
+	 * PASSWORD_RESET_FAILURE_WINDOW seconds after the most recent one; after that password resets are allowed again.
+	 *
+	 * @return bool
+	 */
 	private function hasReachedMaxPasswordResets() {
 		if(!($this->getPrimaryKey() > 0)) { return true; }
 
 		$vs_app_name = $this->getAppConfig()->get("app_name");
-		$vn_failed_pw_resets = $this->getVar("{$vs_app_name}_password_resets_failed");
-		if(!$vn_failed_pw_resets) {
-			$vn_failed_pw_resets = 0;
-		}
+		$vn_failed_pw_resets = (int)$this->getVar("{$vs_app_name}_password_resets_failed");
+		if($vn_failed_pw_resets <= self::PASSWORD_RESET_MAX_FAILURES) { return false; }
 
-		return ($vn_failed_pw_resets > 5);
+		// Failures recorded before the timestamp existed have none; let them expire too
+		$vn_last_failure = (int)$this->getVar("{$vs_app_name}_password_resets_last_failed_on");
+		return ((time() - $vn_last_failure) < self::PASSWORD_RESET_FAILURE_WINDOW);
 	}
 	# ----------------------------------------
 	private function sendPasswordResetMail($ps_password_reset_token) {
@@ -3360,17 +3350,19 @@ class ca_users extends BaseModel {
 		$this->setVar("{$vs_app_name}_password_reset_mails_sent", 0);
 
 		if(!$pb_success) {
+			$vn_failed_pw_resets = (int)$this->getVar("{$vs_app_name}_password_resets_failed");
+			$vn_last_failure = (int)$this->getVar("{$vs_app_name}_password_resets_last_failed_on");
 
-			$vn_failed_pw_resets = $this->getVar("{$vs_app_name}_password_resets_failed");
-			if(!$vn_failed_pw_resets) {
-				$vn_failed_pw_resets = 1;
-			} else {
-				$vn_failed_pw_resets++;
+			// Start counting afresh once the previous failures have expired
+			if((time() - $vn_last_failure) >= self::PASSWORD_RESET_FAILURE_WINDOW) {
+				$vn_failed_pw_resets = 0;
 			}
 
-			$this->setVar("{$vs_app_name}_password_resets_failed", $vn_failed_pw_resets);
+			$this->setVar("{$vs_app_name}_password_resets_failed", $vn_failed_pw_resets + 1);
+			$this->setVar("{$vs_app_name}_password_resets_last_failed_on", time());
 		} else {
 			$this->setVar("{$vs_app_name}_password_resets_failed", 0);
+			$this->setVar("{$vs_app_name}_password_resets_last_failed_on", 0);
 		}
 	}
 	# ----------------------------------------
