@@ -10,7 +10,7 @@ CollectiveAccess is freely available under the open source GNU Public License ve
 
 ### About CollectiveAccess 2.0.13
 
-This version of CollectiveAccess is compatible with PHP versions 8.2, 8.3, 8.4 and 8.5. It cannot be run with PHP versions prior to 8.2. 
+This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.6. It cannot be run with PHP versions prior to 8.4. 
 
 Version 2.0.13 provides bug fixes, minor improvements and a handful of new features:
 
