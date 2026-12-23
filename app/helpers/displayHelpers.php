@@ -4384,7 +4384,157 @@ function caProcessBottomLineTemplateForPlacement($request, $placement, $res, $op
 		$page_min = $page_max = null;
 
 		$tag_values = array();
-		while($res->nextHit()) {
+		// Optimize currency SUM aggregation by retrieving attribute values in bulk
+		// instead of calling SearchResult::get() for each search hit.
+		$bulk_sum = null;
+
+		// Restrict the optimization to single currency SUM expressions.
+		if (
+			!$is_multiple &&
+			count($subelements_to_process) === 1 &&
+			count($tags) === 1 &&
+			reset($subelements_to_process) === __CA_ATTRIBUTE_VALUE_CURRENCY__
+		) {
+			$path = array_key_first($subelements_to_process);
+			$parts = explode('.', $path);
+			// Use the fast path only when access control and default value handling
+			// do not require standard attribute processing.
+			if (
+				count($parts) === 3 &&
+				$tags[0] === '^SUM:'.$parts[2] &&
+				$res->tableName() === $parts[0] &&
+				!caACLIsEnabled($parts[0]) &&
+				!caACLIsEnabled($parts[0], ['forPawtucket' => true]) &&
+				!caSourceAccessControlIsEnabled($parts[0]) &&
+				caGetBundleAccessLevel($parts[0], $parts[1])
+				> __CA_BUNDLE_ACCESS_NONE__ &&
+				!ca_metadata_elements::getElementDefaultValue($parts[2])
+			) {
+				// Resolve metadata element IDs dynamically from the field path.
+				$container_id = ca_metadata_elements::getElementID($parts[1]);
+				$element_id = ca_metadata_elements::getElementID($parts[2]);
+
+				if ($container_id && $element_id) {
+					$db = $t_instance->getDb();
+					// Retrieve all matching record IDs for bulk processing.
+					$row_ids = $res->getPrimaryKeyValues();
+
+					$locale_check_passed = true;
+
+					// Fall back to standard processing for multilingual containers
+					// to preserve locale selection behavior.
+					foreach (array_chunk($row_ids, 10000) as $batch) {
+						$qr_locales = $db->query("
+                    SELECT row_id
+                    FROM ca_attributes
+                    WHERE table_num = ?
+                        AND element_id = ?
+                        AND row_id IN (?)
+                    GROUP BY row_id
+                    HAVING COUNT(
+                        DISTINCT COALESCE(locale_id, -1)
+                    ) > 1
+                    LIMIT 1
+                ", [
+							$res->tableNum(),
+							$container_id,
+							$batch
+						]);
+
+						if (
+							$db->numErrors() ||
+							!$qr_locales ||
+							$qr_locales->nextRow()
+						) {
+							$locale_check_passed = false;
+							break;
+						}
+					}
+
+					if ($locale_check_passed) {
+						require_once(
+							__CA_LIB_DIR__.'/Attributes/Values/CurrencyAttributeValue.php'
+						);
+
+						$bulk_sum = 0.0;
+						// Process attribute values in batches to limit memory usage.
+						foreach (array_chunk($row_ids, 10000) as $batch) {
+							$raw_values = ca_attributes::getRawAttributeValuesForIDs(
+								$db,
+								$res->tableNum(),
+								$batch,
+								$element_id
+							);
+
+							if ($raw_values === false) {
+								$bulk_sum = null;
+								break;
+							}
+
+							foreach ($raw_values as $attributes) {
+								$locales = [];
+
+								foreach ($attributes as $values) {
+									foreach ($values as $value) {
+										if (
+											(int)$value['element_set_id']
+											!== (int)$container_id
+										) {
+											continue;
+										}
+
+										$locales[(int)$value['locale_id']] = true;
+
+										// Fall back for multilingual attributes.
+										if (count($locales) > 1) {
+											$bulk_sum = null;
+											break 4;
+										}
+
+										if (!$value['value_longtext1']) {
+											continue;
+										}
+										// Reuse native currency formatting and conversion logic.
+										$currency_value = new CurrencyAttributeValue(
+											$value
+										);
+
+										$display_value = $currency_value->getDisplayValue([
+											'returnAsDecimalWithCurrencySpecifier' => true
+										]);
+
+										$bulk_sum += (float)caConvertCurrencyValue(
+											$display_value,
+											$user_currency,
+											['numericValue' => true]
+										);
+									}
+								}
+							}
+
+							unset($raw_values);
+						}
+					}
+				}
+			}
+		}
+		// Use the bulk aggregation result when processing completes successfully.
+		if ($bulk_sum !== null) {
+			$tag_values[$path] = [
+				'SUM' => $bulk_sum,
+				'PAGESUM' => 0,
+				'MIN' => null,
+				'MAX' => null,
+				'PAGEMIN' => null,
+				'PAGEMAX' => null,
+				'AVG' => 0,
+				'PAGEAVG' => 0
+			];
+
+			$c = $res->numHits();
+		}
+		// Preserve standard processing when the fast path is not applicable.
+		while ($bulk_sum === null && $res->nextHit()) {
 			foreach($subelements_to_process as $subelement => $subelement_datatype) {
 				$value_name = ($is_multiple) ? "Value_{$subelement_datatype}" : $subelement;
 
