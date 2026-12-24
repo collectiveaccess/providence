@@ -1262,11 +1262,19 @@ class RequestHTTP extends Request {
 	 * @return string|null
 	 */
 	static public function ip() {
-		$remote_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-		if(!filter_var($remote_ip, FILTER_VALIDATE_IP)) { return null; }
-
 		$config = Configuration::load();
 		$headers = $config->getList('request_ip_headers');
+		
+		$remote_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+		if(!filter_var($remote_ip, FILTER_VALIDATE_IP)) { return null; }
+		
+		if(defined("__CA_TRUST_PROXY__") && __CA_TRUST_PROXY__) {
+			foreach($headers as $h) {
+				if (isset($_SERVER[$h])) { return $_SERVER[$h]; }
+			}
+			return $remote_ip;
+		}
+
 		$trusted_proxies = $config->getList('request_ip_trusted_proxies');
 		if(!is_array($headers) || !sizeof($headers) || !is_array($trusted_proxies) || !sizeof($trusted_proxies)) { return $remote_ip; }
 		if(!self::ipIsInRanges($remote_ip, $trusted_proxies)) { return $remote_ip; }
