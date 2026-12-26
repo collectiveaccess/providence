@@ -1552,9 +1552,9 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
                 $omit_template_result = false;
 				if($template) { //string or array
 					$values = caProcessTemplateForIDs($template, $table_num, [$record_id], ['returnAsArray' => true]);
-                    $omit_template_result = $omit_if_template_empty && (strlen(trim((string)$values)) === 0);
+                    $omit_template_result = $omit_if_template_empty && (strlen(trim(join('', $values))) === 0);
 					$delimiter = $settings['delimiter'] ?? null;
-					if($is_repeat && $delimiter) $values = explode($delimiter, $values);
+					if($is_repeat && $delimiter) $values = explode($delimiter, join($delimiter, $values));
 				} else {
 					$values = $t_instance->get($source, array_merge(
 						$get_options,
