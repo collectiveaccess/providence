@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014-2023 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,60 +25,69 @@
  *
  * ----------------------------------------------------------------------
  */
- 
- 	$vs_id_prefix 				= $this->getVar('placement_code').$this->getVar('id_prefix');
-	
-	$t_subject					= $this->getVar('t_subject');
-	$subject_table				= $t_subject->tableName();
-	
-	$settings 					= $this->getVar('settings');
+$vs_id_prefix 				= $this->getVar('placement_code').$this->getVar('id_prefix');
 
-	$read_only					= (isset($settings['readonly']) && $settings['readonly']);
-	$bundle_name				= $this->getVar('bundle_name');
-	
-	$history					= $this->getVar('history');
-	$current_value 				= $t_subject->getCurrentValue();
-	
-	$show_return_home_controls = false;
-	if($t_subject->hasField('home_location_id') && !caGetOption('hide_return_to_home_location_controls', $settings, false) && ($home_location_id = (int)$t_subject->get('home_location_id')) && (($current_value['type'] !== 'ca_storage_locations') || ((int)$current_value['id'] !== $home_location_id))) {
-		$show_return_home_controls = true;
-	}
+$t_subject					= $this->getVar('t_subject');
+$subject_table				= $t_subject->tableName();
 
-	$vs_relationship_type		= $this->getVar('location_relationship_type');
-	$vs_change_location_url		= $this->getVar('location_change_url');
-	
-	$occ_types  				= $this->getVar('occurrence_types');
-	$occ_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $occ_types));
-	
-	$coll_types  				= $this->getVar('collection_types');
-	$coll_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $coll_types));
-	
-	$entity_types  				= $this->getVar('entity_types');
-	$entity_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $entity_types));
-	
-	$policy  					= $this->getVar('policy');
-	$policy_info  				= $this->getVar('policy_info');
-	
-	$display_mode 				= caGetOption('displayMode', $settings, null);
-	
-	$allow_value_interstitial_edit 	= !caGetOption('hide_value_interstitial_edit', $settings, false);
-	$allow_value_delete 		= !caGetOption('hide_value_delete', $settings, false);
-	
-	
-	$home_location_idno = null;
-	if ($t_subject->hasField('home_location_id')) {
-		$t_location = ca_storage_locations::find($t_subject->get('home_location_id'), ['returnAs' => 'firstModelInstance']);
-		$home_location_idno = $t_location ? $t_location->getWithTemplate($this->request->config->get('ca_storage_locations_hierarchy_browser_display_settings')) : null;
-	}
-	
-    if (!$this->request->isAjax()) {
-	    print caEditorBundleShowHideControl($this->request, $vs_id_prefix, $settings);
+$settings 					= $this->getVar('settings');
+
+$read_only					= (isset($settings['readonly']) && $settings['readonly']);
+$bundle_name				= $this->getVar('bundle_name');
+
+$history					= $this->getVar('history');
+$current_value 				= $t_subject->getCurrentValue();
+
+$placement_code 			= $this->getVar('placement_code');
+$placement_id				= (int)($settings['placement_id'] ?? null);
+
+$show_return_home_controls = false;
+if($t_subject->hasField('home_location_id') && !caGetOption('hide_return_to_home_location_controls', $settings, false) && ($home_location_id = (int)$t_subject->get('home_location_id')) && (($current_value['type'] !== 'ca_storage_locations') || ((int)$current_value['id'] !== $home_location_id))) {
+	$show_return_home_controls = true;
+}
+
+$vs_relationship_type		= $this->getVar('location_relationship_type');
+$vs_change_location_url		= $this->getVar('location_change_url');
+
+$occ_types  				= $this->getVar('occurrence_types');
+$occ_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $occ_types));
+
+$coll_types  				= $this->getVar('collection_types');
+$coll_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $coll_types));
+
+$entity_types  				= $this->getVar('entity_types');
+$entity_lookup_params['types'] = join(",",array_map(function($v) { return $v['item_id']; }, $entity_types));
+
+$policy  					= $this->getVar('policy');
+$policy_info  				= $this->getVar('policy_info');
+$display_mode 				= caGetOption('displayMode', $settings, null);
+
+$allow_value_interstitial_edit 	= !caGetOption('hide_value_interstitial_edit', $settings, false);
+$allow_value_delete 		= !caGetOption('hide_value_delete', $settings, false);
+
+$batch						= $this->getVar('batch');
+
+$loan_types 				= array_keys($policy_info['elements']['ca_loans'] ?? []);
+$movement_types 			= array_keys($policy_info['elements']['ca_movements'] ?? []);
+
+$home_location_idno = null;
+if ($t_subject->hasField('home_location_id')) {
+	$t_location = ca_storage_locations::find($t_subject->get('home_location_id'), ['returnAs' => 'firstModelInstance']);
+	$home_location_idno = $t_location ? $t_location->getWithTemplate($this->request->config->get('ca_storage_locations_hierarchy_browser_display_settings')) : null;
+}
+
+if (!$this->request->isAjax()) {
+	if ($batch) {
+		print caBatchEditorRelationshipModeControl($t_subject, $vs_id_prefix);
+	} else {
+		print caEditorBundleShowHideControl($this->request, $vs_id_prefix, $settings);
 		print caEditorBundleMetadataDictionary($this->request, $vs_id_prefix, $settings);
 	}
-	
-	$show_loan_controls = $show_movement_controls = $show_location_controls = $show_object_controls = $show_occurrence_controls = $show_collection_controls = $show_entity_controls = false;
+}
+
+$show_loan_controls = $show_movement_controls = $show_location_controls = $show_object_controls = $show_occurrence_controls = $show_collection_controls = $show_entity_controls = false;
 ?>
-<div id="<?= $vs_id_prefix; ?>">
+<div id="<?= $vs_id_prefix; ?>" <?= $batch ? "class='editorBatchBundleContent'" : ''; ?>>
 	<div class="bundleContainer">
 			<div class="caHistoryTrackingButtonBar labelInfo">
 <?php
@@ -106,6 +115,13 @@
 <?php
 			}
 			
+			if(!$read_only && !caGetOption('hide_update_place_controls', $settings, false) && ($subject_table::historyTrackingPolicyUses($policy, 'ca_places'))) {
+                $show_place_controls = true;
+?>
+				<div style='float: left;'  class='button caChangePlaceButton <?= $vs_id_prefix; ?>caChangePlaceButton'><a href="#" id="<?= $vs_id_prefix; ?>ChangePlace"><?= caNavIcon(__CA_NAV_ICON_ADD__, '15px'); ?> <?= caGetOption('update_place_control_label', $settings, _t('Update place'), ['defaultOnEmptyString' => true]); ?></a></div>
+<?php
+			}
+			
 			if(!$read_only && $show_return_home_controls && !caGetOption('hide_return_to_home_location_controls', $settings, false) && ($subject_table::historyTrackingPolicyUses($policy, 'ca_storage_locations'))) {
 ?>
 				<div style='float: left;' class='button caReturnToHomeLocationButton <?= $vs_id_prefix; ?>caReturnToHomeLocationButton'><a href="#" id="<?= $vs_id_prefix; ?>ReturnToHomeLocation"><?= caNavIcon(__CA_NAV_ICON_HOME__, '15px'); ?> <?= caGetOption('return_to_home_location_control_label', $settings, _t('Return to home location'), ['defaultOnEmptyString' => true]); ?></a></div>
@@ -118,7 +134,7 @@
 				foreach($occ_types as $vn_type_id => $va_type_info) {
 					if (!$subject_table::historyTrackingPolicyUses($policy, 'ca_occurrences', $va_type_info['idno'])) { continue; }
 ?>
-					<div style='float: left;' class='button caAddOccurrenceButton <?= $vs_id_prefix; ?>caAddOccurrenceButton<?= $vn_type_id; ?>'><a href="#" id="<?= $vs_id_prefix; ?>AddOcc<?= $vn_type_id; ?>"><?= caNavIcon(__CA_NAV_ICON_ADD__, '15px'); ?> <?= caGetOption('occurrence_control_label', $settings, _t('Add to %1', caGetOption('name_singular', $va_type_info, 'occurrence')), ['defaultOnEmptyString' => true]); ?></a></div>
+					<div style='float: left;' class='button caAddOccurrenceButton caAddOccurrenceButton<?= $vn_type_id; ?> <?= $vs_id_prefix; ?>caAddOccurrenceButton<?= $vn_type_id; ?>'><a href="#" id="<?= $vs_id_prefix; ?>AddOcc<?= $vn_type_id; ?>"><?= caNavIcon(__CA_NAV_ICON_ADD__, '15px'); ?> <?= caGetOption('occurrence_control_label', $settings, _t('Add to %1', caGetOption('name_singular', $va_type_info, 'occurrence')), ['defaultOnEmptyString' => true]); ?></a></div>
 <?php					
 				}
 			}
@@ -156,6 +172,7 @@
 			</div>
 					
 		<div class="<?= $vs_id_prefix; ?>caLocationList"> </div>
+		<div class="<?= $vs_id_prefix; ?>caPlaceList"> </div>
 		<div class="caLoanList"> </div>
 		<div class="caMovementList"> </div>
 		<div class="caObjectList"> </div>
@@ -204,11 +221,11 @@ switch($display_mode) {
 						}, [])) && ($current_value = array_shift($current_value))) { 
 							print "<div id='caHistoryTrackingEntry{$vs_id_prefix}".Datamodel::getTableName($current_value['tracked_table_num']).'-'.$current_value['tracked_row_id']."' class='caHistoryTrackingCurrent' style='background-color:#".$settings['currentValueColor']."'><div class='caHistoryTrackingContent'>{$current_value['icon']} {$current_value['display']}<div class='caHistoryTrackingEntryDate'>{$current_value['date']}</div></div>";
 							
-                                if (!$read_only && $allow_value_interstitial_edit && ($current_value['tracked_table_num'] !== $current_value['current_table_num']) && ca_editor_uis::loadDefaultUI($current_value['tracked_table_num'], $this->request)) {
+                                if (!$read_only && $allow_value_interstitial_edit && ($current_value['tracked_table_num'] !== $current_value['current_table_num']) && ca_editor_uis::loadDefaultUI($current_value['tracked_table_num'], $this->request, $current_value['tracked_type_id'])) {
 ?>
                                     <div class="caHistoryTrackingEntryInterstitialEdit"><a href="#" class="caInterstitialEditButton listRelEditButton" data-table="<?= Datamodel::getTableName($current_value['tracked_table_num']); ?>" data-relation_id="<?= $current_value['tracked_row_id']; ?>"  data-primary="<?= Datamodel::getTableName($current_value['current_table_num']); ?>" data-primary_id="<?= $current_value['current_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_INTERSTITIAL_EDIT_BUNDLE__, "16px"); ?></a></div><?php
                                 }
-                                if (!$read_only && $allow_value_delete && !$vb_dont_show_del) {
+                                if (!$read_only && $allow_value_delete && $allow_value_delete) {
 ?>
                                     <div class="caHistoryTrackingEntryDelete"><a href="#" class="caDeleteItemButton listRelDeleteButton"  data-table="<?= Datamodel::getTableName($current_value['tracked_table_num']); ?>" data-relation_id="<?= $current_value['tracked_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div><?php
                                 }
@@ -240,13 +257,13 @@ switch($display_mode) {
 										    $color = $settings['pastValueColor'];
 											break;	
 									}
-
+									
                                     print "<div id='caHistoryTrackingEntry{$vs_id_prefix}".Datamodel::getTableName($history_entry['tracked_table_num']).'-'.$history_entry['tracked_row_id']."' class='caHistoryTracking' style='background-color:#{$color}'><div class='caHistoryTrackingContent'>".$history_entry['icon'].' '.$history_entry['display']."<div class=\"caHistoryTrackingEntryDate\">{$history_entry['date']}</div></div>";
-                                    if (!$read_only && $allow_value_interstitial_edit && ($history_entry['tracked_table_num'] !== $history_entry['current_table_num']) && ca_editor_uis::loadDefaultUI($history_entry['tracked_table_num'], $this->request)) {
+                                    if (!$read_only && $allow_value_interstitial_edit && ($history_entry['tracked_table_num'] !== $history_entry['current_table_num']) && ca_editor_uis::loadDefaultUI($history_entry['tracked_table_num'], $this->request, $history_entry['tracked_type_id'])) {
 ?>
                                         <div class="caHistoryTrackingEntryInterstitialEdit"><a href="#" class="caInterstitialEditButton listRelEditButton" data-table="<?= Datamodel::getTableName($history_entry['tracked_table_num']); ?>" data-relation_id="<?= $history_entry['tracked_row_id']; ?>"  data-primary="<?= Datamodel::getTableName($history_entry['current_table_num']); ?>" data-primary_id="<?= $history_entry['current_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_INTERSTITIAL_EDIT_BUNDLE__, "16px"); ?></a></div><?php
                                     }
-                                    if (!$read_only && $allow_value_delete && !$vb_dont_show_del) {
+                                    if (!$read_only && $allow_value_delete && $allow_value_delete) {
 ?>
                                         <div class="caHistoryTrackingEntryDelete"><a href="#" class="caDeleteItemButton listRelDeleteButton"  data-table="<?= Datamodel::getTableName($history_entry['tracked_table_num']); ?>" data-relation_id="<?= $history_entry['tracked_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div><?php
                                     }
@@ -286,11 +303,11 @@ switch($display_mode) {
 						<?= $history_entry['icon']; ?>
 						<div><?= $history_entry['display']; ?></div>					
 <?php
-					if (!$read_only && $allow_value_interstitial_edit && ($history_entry['tracked_table_num'] !== $history_entry['current_table_num']) && ca_editor_uis::loadDefaultUI($history_entry['tracked_table_num'], $this->request)) {
+					if (!$read_only && $allow_value_interstitial_edit && ($history_entry['tracked_table_num'] !== $history_entry['current_table_num']) && ca_editor_uis::loadDefaultUI($history_entry['tracked_table_num'], $this->request, $history_entry['tracked_type_id'])) {
 ?>
 						<div class="caHistoryTrackingEntryInterstitialEdit"><a href="#" class="caInterstitialEditButton listRelEditButton" data-table="<?= Datamodel::getTableName($history_entry['tracked_table_num']); ?>" data-relation_id="<?= $history_entry['tracked_row_id']; ?>"  data-primary="<?= Datamodel::getTableName($history_entry['current_table_num']); ?>" data-primary_id="<?= $history_entry['current_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_INTERSTITIAL_EDIT_BUNDLE__, "16px"); ?></a></div><?php
 					}
-					if (!$read_only && $allow_value_delete && !$vb_dont_show_del) {
+					if (!$read_only && $allow_value_delete && $allow_value_delete) {
 ?>
 						<div class="caHistoryTrackingEntryDelete"><a href="#" class="caDeleteItemButton listRelDeleteButton"  data-table="<?= Datamodel::getTableName($history_entry['tracked_table_num']); ?>" data-relation_id="<?= $history_entry['tracked_row_id']; ?>"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div><?php
 					}
@@ -348,12 +365,12 @@ switch($display_mode) {
 			
 			<div style='width: 700px; height: 200px;'>				
 				<div style="float: right;">
-					<div class='hierarchyBrowserSearchBar'><input type='text' id='<?= $vs_id_prefix; ?>_hierarchyBrowserSearch{n}' class='hierarchyBrowserSearchBar' name='search' value='' size='40' placeholder=<?= json_encode(_t('Search')); ?>/></div>
+					<div class='hierarchyBrowserSearchBar'><input type='text' id='<?= $vs_id_prefix; ?>_locationHierarchyBrowserSearch{n}' class='hierarchyBrowserSearchBar' name='search' value='' size='40' placeholder=<?= json_encode(_t('Search')); ?>/></div>
 				</div>
 				
 				<div class="clear"><!-- empty --></div>
 				
-				<div id='<?= $vs_id_prefix; ?>_hierarchyBrowser{n}' style='width: 100%; height: 165px;' class='hierarchyBrowser'>
+				<div id='<?= $vs_id_prefix; ?>_locationHierarchyBrowser{n}' style='width: 100%; height: 165px;' class='hierarchyBrowser'>
 					<!-- Content for hierarchy browser is dynamically inserted here by ca.hierbrowser -->
 				</div><!-- end hierarchyBrowser -->	
 				
@@ -374,7 +391,7 @@ switch($display_mode) {
 		
 			<script type='text/javascript'>
 				jQuery(document).ready(function() { 
-					var <?= $vs_id_prefix; ?>oHierBrowser{n} = caUI.initHierBrowser('<?= $vs_id_prefix; ?>_hierarchyBrowser{n}', {
+					var <?= $vs_id_prefix; ?>oLocationHierBrowser{n} = caUI.initHierBrowser('<?= $vs_id_prefix; ?>_locationHierarchyBrowser{n}', {
 						uiStyle: 'horizontal',
 						levelDataUrl: '<?= caNavUrl($this->request, 'lookup', 'StorageLocation', 'GetHierarchyLevel', array()); ?>',
 						initDataUrl: '<?= caNavUrl($this->request, 'lookup', 'StorageLocation', 'GetHierarchyAncestorList'); ?>',
@@ -400,15 +417,15 @@ switch($display_mode) {
 						}
 					});
 				
-					jQuery('#<?= $vs_id_prefix; ?>_hierarchyBrowserSearch{n}').autocomplete({
+					jQuery('#<?= $vs_id_prefix; ?>_locationHierarchyBrowserSearch{n}').autocomplete({
 							source: '<?= caNavUrl($this->request, 'lookup', 'StorageLocation', 'Get', array('noInline' => 1)); ?>',
 							minLength: <?= (int)$t_subject->getAppConfig()->get(["ca_storage_locations_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>, delay: 800, html: true,
 							select: function(event, ui) {
 								if (parseInt(ui.item.id) > 0) {
-									<?= $vs_id_prefix; ?>oHierBrowser{n}.setUpHierarchy(ui.item.id);	// jump browser to selected item
+									<?= $vs_id_prefix; ?>oLocationHierBrowser{n}.setUpHierarchy(ui.item.id);	// jump browser to selected item
 								}
 								event.preventDefault();
-								jQuery('#<?= $vs_id_prefix; ?>_hierarchyBrowserSearch{n}').val('');
+								jQuery('#<?= $vs_id_prefix; ?>_locationHierarchyBrowserSearch{n}').val('');
 							}
 						}
 					);
@@ -416,6 +433,109 @@ switch($display_mode) {
     if (caGetOption('ca_storage_locations_useDatePicker', $settings, false)) {
 ?>
 					jQuery('#<?= $vs_id_prefix; ?>_ca_storage_locations__effective_date{n}').datepicker({dateFormat: 'yy-mm-dd'});  // attempt to add date picker
+<?php
+    }
+?>
+				});
+			</script>
+<?php
+	}
+?>
+		</div>
+	</textarea>
+<?php
+}
+
+    if ($show_place_controls) {
+?>	
+	<textarea class='<?= $vs_id_prefix; ?>caHistoryTrackingSetPlaceTemplate' style='display: none;'>
+		<div class="clear"><!-- empty --></div>
+		<div id="<?= $vs_id_prefix; ?>_ca_places_{n}" class="labelInfo caRelatedPlace <?= $vs_id_prefix; ?>caRelatedPlace">
+			<h2 class="caHistoryTrackingSetPlaceHeading"><?= caGetOption('update_place_control_label', $settings, _t('Update place')); ?></h2>
+<?php
+	if (!(bool)$settings['useHierarchicalBrowser']) {
+?>
+		<div class="caHistoryTrackingButtonBarDelete"><a href="#" class="caDeletePlaceButton <?= $vs_id_prefix; ?>caDeletePlaceButton"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div>
+			
+		<input type="text" size="60" name="<?= $vs_id_prefix; ?>_ca_places_autocomplete{n}" value="{{label}}" id="<?= $vs_id_prefix; ?>_ca_places_autocomplete{n}" class="lookupBg"/>
+		<input type="hidden" name="<?= $vs_id_prefix; ?>_ca_places_id{n}" id="<?= $vs_id_prefix; ?>_ca_places_id{n}" value="{id}"/>
+	
+		<?= ca_places::getHistoryTrackingChronologyInterstitialElementAddHTMLForm($this->request, $vs_id_prefix, $subject_table, $settings, ['placement_code' => $vs_id_prefix]); ?>	
+<?php
+	} else {
+?>
+			<div class="caHistoryTrackingButtonBarDelete"><a href="#" class="caDeletePlaceButton <?= $vs_id_prefix; ?>caDeletePlaceButton"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div>
+			
+			<div style='width: 700px; height: 200px;'>				
+				<div style="float: right;">
+					<div class='hierarchyBrowserSearchBar'><input type='text' id='<?= $vs_id_prefix; ?>_placeHierarchyBrowserSearch{n}' class='hierarchyBrowserSearchBar' name='search' value='' size='40' placeholder=<?= json_encode(_t('Search')); ?>/></div>
+				</div>
+				
+				<div class="clear"><!-- empty --></div>
+				
+				<div id='<?= $vs_id_prefix; ?>_placeHierarchyBrowser{n}' style='width: 100%; height: 165px;' class='hierarchyBrowser'>
+					<!-- Content for hierarchy browser is dynamically inserted here by ca.hierbrowser -->
+				</div><!-- end hierarchyBrowser -->	
+				
+				<div class="hierarchyBrowserCurrentSelectionText">
+					<input type="hidden" name="<?= $vs_id_prefix; ?>_ca_places_id{n}" id="<?= $vs_id_prefix; ?>_ca_places_id{n}" value="{id}"/>
+				
+					<span class="hierarchyBrowserCurrentSelectionText" id="<?= $vs_id_prefix; ?>_browseCurrentSelectionText{n}"> </span>
+				</div>
+				
+				<div style="clear: both; width: 1px; height: 5px;"><!-- empty --></div>
+			</div>
+			
+			<div class="clear" style="height: 20px;"><!-- empty --></div>
+
+			<?= ca_places::getHistoryTrackingChronologyInterstitialElementAddHTMLForm($this->request, $vs_id_prefix, $subject_table, $settings, ['placement_code' => $vs_id_prefix]); ?>	
+
+			<div class="clear"><!-- empty --></div>
+		
+			<script type='text/javascript'>
+				jQuery(document).ready(function() { 
+					var <?= $vs_id_prefix; ?>oPlaceHierBrowser{n} = caUI.initHierBrowser('<?= $vs_id_prefix; ?>_placeHierarchyBrowser{n}', {
+						uiStyle: 'horizontal',
+						levelDataUrl: '<?= caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyLevel', array()); ?>',
+						initDataUrl: '<?= caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyAncestorList'); ?>',
+					
+						selectOnLoad : true,
+						browserWidth: '100%',
+					
+						dontAllowEditForFirstLevel: false,
+					
+						className: 'hierarchyBrowserLevel',
+						classNameContainer: 'hierarchyBrowserContainer',
+						currentSelectionIDID: '<?= $vs_id_prefix; ?>_ca_places_id{n}',
+						currentSelectionDisplayPrefix: <?= json_encode('<span class="hierarchyBrowserCurrentSelectionHeader">'._t('Selected').'</span>: '); ?>,
+					
+						indicator: "<?= caNavIcon(__CA_NAV_ICON_SPINNER__, 1); ?>",
+						editButtonIcon: "<?= caNavIcon(__CA_NAV_ICON_RIGHT_ARROW__, 1); ?>",
+						disabledButtonIcon: "<?= caNavIcon(__CA_NAV_ICON_DOT__, 1); ?>",
+					
+						displayCurrentSelectionOnLoad: false,
+						currentSelectionDisplayID: '<?= $vs_id_prefix; ?>_browseCurrentSelectionText{n}',
+						onSelection: function(item_id, parent_id, name, display, type_id) {
+							caRelationBundle<?= $vs_id_prefix; ?>_ca_places.select('{n}', {id: item_id, type_id: type_id}, display);
+						}
+					});
+				
+					jQuery('#<?= $vs_id_prefix; ?>_placeHierarchyBrowserSearch{n}').autocomplete({
+							source: '<?= caNavUrl($this->request, 'lookup', 'Place', 'Get', array('noInline' => 1)); ?>',
+							minLength: <?= (int)$t_subject->getAppConfig()->get(["ca_places_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>, delay: 800, html: true,
+							select: function(event, ui) {
+								if (parseInt(ui.item.id) > 0) {
+									<?= $vs_id_prefix; ?>oPlaceHierBrowser{n}.setUpHierarchy(ui.item.id);	// jump browser to selected item
+								}
+								event.preventDefault();
+								jQuery('#<?= $vs_id_prefix; ?>_placeHierarchyBrowserSearch{n}').val('');
+							}
+						}
+					);
+<?php
+    if (caGetOption('ca_places_useDatePicker', $settings, false)) {
+?>
+					jQuery('#<?= $vs_id_prefix; ?>_ca_places__effective_date{n}').datepicker({dateFormat: 'yy-mm-dd'});  // attempt to add date picker
 <?php
     }
 ?>
@@ -588,7 +708,7 @@ if($show_entity_controls) {
 </div>
 
 <div id="caRelationQuickAddPanel<?= $vs_id_prefix; ?>" class="caRelationQuickAddPanel"> 
-	<div id="caRelationQuickAddPanel<?= $vs_id_prefix; ?>ContentArea">
+	<div id="caRelationQuickAddPanel<?= $vs_id_prefix; ?>ContentArea" data-relatedTable="<?= $t_subject->tableName(); ?>" data-relatedID="<?= $t_subject->getPrimaryKey(); ?>" data-relationshipType="" data-createRelationshipOnSave="<?= $this->getVar('quickadd_create_relationship_on_save'); ?>">
 	<div class='dialogHeader'><?= _t('Quick Add'); ?></div>
 		
 	</div>
@@ -599,10 +719,13 @@ if($show_entity_controls) {
 	</div>
 </div>
 
+<script type="text/javascript">
+<?php if($display_mode === 'tabs') { ?>
+		jQuery("#<?= $vs_id_prefix; ?>Tabs").tabs({ selected: 0 });	
+<?php } ?>	
 <?php
 	if (!$read_only) {
 ?>
-<script type="text/javascript">
 	var caRelationQuickAddPanel<?= $vs_id_prefix; ?>, caRelationInterstitialEditPanel<?= $vs_id_prefix; ?>;
 	jQuery(document).ready(function() {
 	
@@ -632,9 +755,7 @@ if($show_entity_controls) {
 			e.preventDefault();
 		});
 		
-	<?php if($display_mode === 'tabs') { ?>
-			jQuery("#<?= $vs_id_prefix; ?>Tabs").tabs({ selected: 0 });	
-	<?php } ?>	
+	
 	
 			if (caUI.initPanel) {
 				caRelationQuickAddPanel<?= $vs_id_prefix; ?> = caUI.initPanel({ 
@@ -681,7 +802,7 @@ if($show_entity_controls) {
 				initialValues: [],
 				initialValueOrder: [],
 				itemID: '<?= $vs_id_prefix; ?>_ca_storage_locations_',
-				placementID: '<?= $vn_placement_id; ?>',
+				placementID: '<?= $placement_id; ?>',
 				templateClassName: '<?= $vs_id_prefix; ?>caHistoryTrackingSetLocationTemplate',
 				initialValueTemplateClassName: null,
 				itemListClassName: '<?= $vs_id_prefix; ?>caLocationList',
@@ -697,11 +818,12 @@ if($show_entity_controls) {
 				listSortItems: 'div.roundedRel',			
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/storage_locations', 'StorageLocationQuickAdd', 'Form', array('location_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/storage_locations', 'StorageLocationQuickAdd', 'Form', ['location_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? false)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
 				addMode: 'prepend',
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -735,6 +857,7 @@ if($show_entity_controls) {
 				minRepeats: 0,
 				maxRepeats: 2,
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 					jQuery("#<?= $vs_id_prefix; ?>_ca_storage_locations_return_homenew_0").val(1);
@@ -751,37 +874,36 @@ if($show_entity_controls) {
 <?php
 		}	
     }
-	if($show_loan_controls) {
-?>			
-			caRelationBundle<?= $vs_id_prefix; ?>_ca_loans = caUI.initRelationBundle('#<?= $vs_id_prefix; ?>', {
-				fieldNamePrefix: '<?= $vs_id_prefix; ?>_ca_loans_',
-				templateValues: ['label', 'id', 'type_id', 'typename', 'idno_sort'],
+    if($show_place_controls) {
+?>	
+			caRelationBundle<?= $vs_id_prefix; ?>_ca_places = caUI.initRelationBundle('#<?= $vs_id_prefix; ?>', {
+				fieldNamePrefix: '<?= $vs_id_prefix; ?>_ca_places_',
+				templateValues: ['label', 'type_id', 'id'],
 				initialValues: [],
 				initialValueOrder: [],
-				itemID: '<?= $vs_id_prefix; ?>_ca_loans_',
-				placementID: '<?= $vn_placement_id; ?>',
-				templateClassName: 'caHistoryTrackingSetLoanTemplate',
+				itemID: '<?= $vs_id_prefix; ?>_ca_places_',
+				placementID: '<?= $placement_id; ?>',
+				templateClassName: '<?= $vs_id_prefix; ?>caHistoryTrackingSetPlaceTemplate',
 				initialValueTemplateClassName: null,
-				itemListClassName: 'caLoanList',
-				listItemClassName: 'caRelatedLoan',
-				addButtonClassName: 'caAddLoanButton',
-				deleteButtonClassName: 'caDeleteLoanButton',
-				hideOnNewIDList: [],
+				itemListClassName: '<?= $vs_id_prefix; ?>caPlaceList',
+				listItemClassName: '<?= $vs_id_prefix; ?>caRelatedPlace',
+				addButtonClassName: '<?= $vs_id_prefix; ?>caChangePlaceButton',
+				deleteButtonClassName: '<?= $vs_id_prefix; ?>caDeletePlaceButton',
 				showEmptyFormsOnLoad: 0,
-				minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_loans_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
-				relationshipTypes: <?= json_encode($this->getVar('loan_relationship_types_by_sub_type')); ?>,
-				autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Loan', 'Get', []); ?>',
-				types: <?= json_encode($settings['restrict_to_types']); ?>,
-				readonly: <?= $read_only ? "true" : "false"; ?>,
-				isSortable: <?= ($read_only || $vs_sort) ? "false" : "true"; ?>,
-				listSortOrderID: '<?= $vs_id_prefix; ?>LoanBundleList',
-				listSortItems: 'div.roundedRel',
+				relationshipTypes: <?= json_encode($this->getVar('place_relationship_types_by_sub_type')); ?>,
+				autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Place', 'Get', []); ?>',
+				minChars:<?= (int)$t_subject->getAppConfig()->get(["ca_places_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
+				readonly: false,
+				isSortable: false,
+				listSortItems: 'div.roundedRel',			
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/loans', 'LoanQuickAdd', 'Form', array('loan_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/places', 'PlaceQuickAdd', 'Form', ['place_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? false)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
+				addMode: 'prepend',
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -789,59 +911,101 @@ if($show_entity_controls) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideDown(250);
 				}
 			});
-<?php	
-			if(caGetOption('always_create_new_loan', $settings, false)) {
-?>
-				jQuery('#<?= $vs_id_prefix; ?>AddLoan').on('click', function(e) {
-					caRelationBundle<?= $vs_id_prefix; ?>_ca_loans.triggerQuickAdd('', 'new_0', { usePolicy: <?= json_encode($policy); ?> }, {'addBundle': true });
-					e.preventDefault();
-					return false;
-				});
 <?php
+    }
+	if($show_loan_controls) {
+?>			
+		caRelationBundle<?= $vs_id_prefix; ?>_ca_loans = caUI.initRelationBundle('#<?= $vs_id_prefix; ?>', {
+			fieldNamePrefix: '<?= $vs_id_prefix; ?>_ca_loans_',
+			templateValues: ['label', 'id', 'type_id', 'typename', 'idno_sort'],
+			initialValues: [],
+			initialValueOrder: [],
+			itemID: '<?= $vs_id_prefix; ?>_ca_loans_',
+			placementID: '<?= $vn_placement_id; ?>',
+			templateClassName: 'caHistoryTrackingSetLoanTemplate',
+			initialValueTemplateClassName: null,
+			itemListClassName: 'caLoanList',
+			listItemClassName: 'caRelatedLoan',
+			addButtonClassName: 'caAddLoanButton',
+			deleteButtonClassName: 'caDeleteLoanButton',
+			hideOnNewIDList: [],
+			showEmptyFormsOnLoad: 0,
+			minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_loans_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
+			relationshipTypes: <?= json_encode($this->getVar('loan_relationship_types_by_sub_type')); ?>,
+			autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Loan', 'Get', ['types' => $loan_types]); ?>',
+			types: <?= json_encode($settings['restrict_to_types']); ?>,
+			readonly: <?= $read_only ? "true" : "false"; ?>,
+			isSortable: <?= ($read_only || $vs_sort) ? "false" : "true"; ?>,
+			listSortOrderID: '<?= $vs_id_prefix; ?>LoanBundleList',
+			listSortItems: 'div.roundedRel',
+			autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
+			quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
+			quickaddUrl: '<?= caNavUrl($this->request, 'editor/loans', 'LoanQuickAdd', 'Form', ['loan_id' => 0, 'types' => join(',', $loan_types), 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
+			minRepeats: 0,
+			maxRepeats: 2,
+			useAnimation: 1,
+			subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
+			onAddItem: function(id, options, isNew) {
+				jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
+			},
+			onDeleteItem: function(id) {
+				jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideDown(250);
 			}
+		});
+<?php	
+		if(caGetOption('always_create_new_loan', $settings, false)) {
+?>
+			jQuery('#<?= $vs_id_prefix; ?> div.bundleContainer div.caHistoryTrackingButtonBar div.caAddLoanButton').on('click', '#<?= $vs_id_prefix; ?>AddLoan', function(e) {
+				caRelationBundle<?= $vs_id_prefix; ?>_ca_loans.triggerQuickAdd('', 'new_0', { usePolicy: <?= json_encode($policy); ?> }, {'addBundle': true });
+				e.preventDefault();
+				return false;
+			});
+<?php
+		}
     }
 	if($show_movement_controls) {
 ?>			
-			caRelationBundle<?= $vs_id_prefix; ?>_ca_movements = caUI.initRelationBundle('#<?= $vs_id_prefix; ?>', {
-				fieldNamePrefix: '<?= $vs_id_prefix; ?>_ca_movements_',
-				templateValues: ['label', 'id', 'type_id', 'typename', 'idno_sort'],
-				initialValues: [],
-				initialValueOrder: [],
-				itemID: '<?= $vs_id_prefix; ?>_ca_movements_',
-				placementID: '<?= $vn_placement_id; ?>',
-				templateClassName: 'caHistoryTrackingSetMovementTemplate',
-				initialValueTemplateClassName: null,
-				itemListClassName: 'caMovementList',
-				listItemClassName: 'caRelatedMovement',
-				addButtonClassName: 'caAddMovementButton',
-				deleteButtonClassName: 'caDeleteMovementButton',
-				hideOnNewIDList: [],
-				showEmptyFormsOnLoad: 0,
-				minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_movements_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
-				relationshipTypes: <?= json_encode($this->getVar('movement_relationship_types_by_sub_type')); ?>,
-				autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Movement', 'Get', []); ?>',
-				types: <?= json_encode($settings['restrict_to_types']); ?>,
-				readonly: <?= $read_only ? "true" : "false"; ?>,
-				isSortable: <?= ($read_only || $vs_sort) ? "false" : "true"; ?>,
-				listSortOrderID: '<?= $vs_id_prefix; ?>MovementBundleList',
-				listSortItems: 'div.roundedRel',
-				autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
-				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/movements', 'MovementQuickAdd', 'Form', array('movement_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
-				minRepeats: 0,
-				maxRepeats: 2,
-				useAnimation: 1,
-				onAddItem: function(id, options, isNew) {
-					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
-				},
-				onDeleteItem: function(id) {
-					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideDown(250);
-				}
-			});
+		caRelationBundle<?= $vs_id_prefix; ?>_ca_movements = caUI.initRelationBundle('#<?= $vs_id_prefix; ?>', {
+			fieldNamePrefix: '<?= $vs_id_prefix; ?>_ca_movements_',
+			templateValues: ['label', 'id', 'type_id', 'typename', 'idno_sort'],
+			initialValues: [],
+			initialValueOrder: [],
+			itemID: '<?= $vs_id_prefix; ?>_ca_movements_',
+			placementID: '<?= $vn_placement_id; ?>',
+			templateClassName: 'caHistoryTrackingSetMovementTemplate',
+			initialValueTemplateClassName: null,
+			itemListClassName: 'caMovementList',
+			listItemClassName: 'caRelatedMovement',
+			addButtonClassName: 'caAddMovementButton',
+			deleteButtonClassName: 'caDeleteMovementButton',
+			hideOnNewIDList: [],
+			showEmptyFormsOnLoad: 0,
+			minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_movements_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
+			relationshipTypes: <?= json_encode($this->getVar('movement_relationship_types_by_sub_type')); ?>,
+			autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Movement', 'Get', ['types' => $movement_types]); ?>',
+			types: <?= json_encode($settings['restrict_to_types']); ?>,
+			readonly: <?= $read_only ? "true" : "false"; ?>,
+			isSortable: <?= ($read_only || $vs_sort) ? "false" : "true"; ?>,
+			listSortOrderID: '<?= $vs_id_prefix; ?>MovementBundleList',
+			listSortItems: 'div.roundedRel',
+			autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
+			quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
+			quickaddUrl: '<?= caNavUrl($this->request, 'editor/movements', 'MovementQuickAdd', 'Form', ['movement_id' => 0, 'types' => join(',', $movement_types ?? []), 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
+			minRepeats: 0,
+			maxRepeats: 2,
+			useAnimation: 1,
+			subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
+			onAddItem: function(id, options, isNew) {
+				jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
+			},
+			onDeleteItem: function(id) {
+				jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideDown(250);
+			}
+		});
 <?php	
 			if(caGetOption('always_create_new_movement', $settings, false)) {
 ?>
-				jQuery('#<?= $vs_id_prefix; ?>AddMovement').on('click', function(e) {
+				jQuery("#<?= $vs_id_prefix; ?> div.bundleContainer div.caHistoryTrackingButtonBar div.caAddMovementButton").on('click', '#<?= $vs_id_prefix; ?>AddMovement', function(e) {
 					caRelationBundle<?= $vs_id_prefix; ?>_ca_movements.triggerQuickAdd('', 'new_0', { usePolicy: <?= json_encode($policy); ?> }, {'addBundle': true });
 					e.preventDefault();
 					return false;
@@ -876,10 +1040,11 @@ if($show_entity_controls) {
 				listSortItems: 'div.roundedRel',
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/objects', 'ObjectQuickAdd', 'Form', array('object_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/objects', 'ObjectQuickAdd', 'Form', ['object_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -898,7 +1063,7 @@ if($show_entity_controls) {
 				initialValues: [],
 				initialValueOrder: [],
 				itemID: '<?= $vs_id_prefix; ?>_ca_occurrences_<?= $vn_type_id; ?>_',
-				placementID: '<?= $vn_placement_id; ?>',
+				placementID: '<?= $placement_id; ?>',
 				templateClassName: '<?= $vs_id_prefix; ?>caHistoryTrackingSetOccurrenceTemplate<?= $vn_type_id; ?>',
 				initialValueTemplateClassName: null,
 				itemListClassName: '<?= $vs_id_prefix; ?>caOccurrenceList<?= $vn_type_id; ?>',
@@ -910,17 +1075,18 @@ if($show_entity_controls) {
 				minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_occurrences_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
 				relationshipTypes: <?= json_encode($this->getVar('occurrence_relationship_types_by_sub_type')); ?>,
 				autocompleteUrl: '<?= caNavUrl($this->request, 'lookup', 'Occurrence', 'Get', array_merge($occ_lookup_params, ['types' => $vn_type_id])); ?>',
-				types: <?= json_encode($settings['restrict_to_types']); ?>,
+				types: <?= json_encode($settings['restrict_to_types'] ?? null); ?>,
 				readonly: <?= $read_only ? "true" : "false"; ?>,
-				isSortable: <?= ($read_only || $vs_sort) ? "false" : "true"; ?>,
+				isSortable: false,
 				listSortOrderID: '<?= $vs_id_prefix; ?>OccurrenceBundleList',
 				listSortItems: 'div.roundedRel',
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_occurrence_<?= $vn_type_id; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/occurrences', 'OccurrenceQuickAdd', 'Form', array('types' => $vn_type_id,'occurrence_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/occurrences', 'OccurrenceQuickAdd', 'Form', ['types' => $vn_type_id, 'occurrence_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -931,7 +1097,7 @@ if($show_entity_controls) {
 <?php
 			if(caGetOption('always_create_new_occurrence', $settings, false)) {
 ?>
-				jQuery('#<?= $vs_id_prefix; ?>AddOcc<?= $vn_type_id; ?>').on('click', function(e) { 
+				jQuery('#<?= $vs_id_prefix; ?> div.bundleContainer div.caHistoryTrackingButtonBar div.caAddOccurrenceButton<?= $vn_type_id; ?>').on('click', '#<?= $vs_id_prefix; ?>AddOcc<?= $vn_type_id; ?>', function(e) { 
 					caRelationBundle<?= $vs_id_prefix; ?>_ca_occurrences_<?= $vn_type_id; ?>.triggerQuickAdd('', 'new_0', { usePolicy: <?= json_encode($policy); ?> }, {'addBundle': true });
 					e.preventDefault();
 					return false;
@@ -968,10 +1134,11 @@ if($show_entity_controls) {
 				listSortItems: 'div.roundedRel',
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_collection_<?= $vn_type_id; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/collections', 'collectionQuickAdd', 'Form', array('types' => $vn_type_id,'collection_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/collections', 'collectionQuickAdd', 'Form', ['types' => $vn_type_id,'collection_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -1010,10 +1177,11 @@ if($show_entity_controls) {
 				listSortItems: 'div.roundedRel',
 				autocompleteInputID: '<?= $vs_id_prefix; ?>_entity_<?= $vn_type_id; ?>_autocomplete',
 				quickaddPanel: caRelationQuickAddPanel<?= $vs_id_prefix; ?>,
-				quickaddUrl: '<?= caNavUrl($this->request, 'editor/entities', 'entityQuickAdd', 'Form', array('types' => $vn_type_id,'entity_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'])); ?>',
+				quickaddUrl: '<?= caNavUrl($this->request, 'editor/entities', 'entityQuickAdd', 'Form', ['types' => $vn_type_id,'entity_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0)]); ?>',
 				minRepeats: 0,
 				maxRepeats: 2,
 				useAnimation: 1,
+				subjectTypeID: <?= json_encode((int)$t_subject->getTypeID()); ?>,
 				onAddItem: function(id, options, isNew) {
 					jQuery("#<?= $vs_id_prefix; ?>").find(".caHistoryTrackingButtonBar").slideUp(250);
 				},
@@ -1033,6 +1201,7 @@ if($show_entity_controls) {
 
 		});
 	});
-</script>
 <?php
 	}
+?>
+</script>

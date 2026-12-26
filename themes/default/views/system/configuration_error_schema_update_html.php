@@ -29,6 +29,7 @@
  *
  * ----------------------------------------------------------------------
  */
+require_once(__CA_LIB_DIR__.'/System/Updater.php');
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -42,10 +43,10 @@
 	<div id='box'>
 	<div id="logo"><?= caGetDefaultLogo(); ?></div><!-- end logo -->
 	<div id="content">
-		<div class='error'><?php print _t("Updating your database..."); ?></div>
+		<div class='error'><?= _t("Updating your database..."); ?></div>
 <?php
 	flush();
-	$va_messages = self::performDatabaseSchemaUpdate();
+	$va_messages = \System\Updater::performDatabaseSchemaUpdate();
 ?>
 
 <?php

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2020 Whirl-i-Gig
+ * Copyright 2012-2023 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -27,7 +27,7 @@
  */
 	AssetLoadManager::register("sortableUI");
 ?>
-<h1><?php print _t('Media import processing status'); ?></h1>
+<h1><?= _t('Media import processing status'); ?></h1>
 
 <div class="batchProcessingTableProgressGroup">
 	<div id="batchProcessingTableStatus" class="batchProcessingStatus"> </div>
@@ -44,7 +44,7 @@
 <div class="editorBottomPadding"><!-- empty --></div>
 
 <div id="batchProcessingMore">
-	<?php print caNavLink($this->request, _t('Perform another media import'), '', 'batch', 'MediaImport', 'Index/'.$this->request->getActionExtra()); ?>
+	<?= caNavLink($this->request, _t('Perform another media import'), '', 'batch', 'MediaImport', 'Index/'.$this->request->getActionExtra()); ?>
 </div>
 	
 <script type="text/javascript">
@@ -110,7 +110,7 @@
 		
 		if ($pa_general['set_id']) {
 			$vs_buf .= 
-				caNavButton($po_request, __CA_NAV_ICON_BATCH_EDIT__, _t('Batch edit'), '', 'batch', 'Editor', 'Edit', array('id' => 'ca_set:'.$pa_general['set_id']), array(), array('icon_position' => __CA_NAV_ICON_ICON_POS_LEFT__, 'use_class' => 'list-button', 'no_background' => true, 'dont_show_content' => true)).' '.
+				caNavButton($po_request, __CA_NAV_ICON_BATCH_EDIT__, _t('Batch edit'), '', 'batch', 'Editor', 'Edit', array('id' => 'ca_sets:'.$pa_general['set_id']), array(), array('icon_position' => __CA_NAV_ICON_ICON_POS_LEFT__, 'use_class' => 'list-button', 'no_background' => true, 'dont_show_content' => true)).' '.
 				_t('Batch edit set <em>%1</em> containing imported media', caNavLink($po_request, $pa_general['setName'], '', 'batch', 'Editor', 'Edit', array('id' => 'ca_sets:'.$pa_general['set_id'])));
 		}
 		
@@ -125,7 +125,7 @@
 		}
 		print "<script type='text/javascript'>";
 		print "jQuery('#batchProcessingMediaPreview').hide();";
-		print "jQuery('#batchProcessingReport').html('".addslashes($vs_buf)."').fadeIn(300);"; 
+		print "jQuery('#batchProcessingReport').html(".json_encode($vs_buf).").fadeIn(300);"; 
 		print "jQuery('#batchProcessingMore').fadeIn(300);"; 
 		print "</script>";
 		caFlushOutput();

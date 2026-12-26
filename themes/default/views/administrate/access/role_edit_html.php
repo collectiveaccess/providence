@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2008-2016 Whirl-i-Gig
+ * Copyright 2008-2021 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,16 +25,15 @@
  *
  * ----------------------------------------------------------------------
  */
+$t_role = $this->getVar('t_role');
+$vn_role_id = $this->getVar('role_id');
 
-	$t_role = $this->getVar('t_role');
-	$vn_role_id = $this->getVar('role_id');
-	
-	$va_bundle_list = $this->getVar('bundle_list');
-	$va_source_list = $this->getVar('source_list');
-	$va_type_list = $this->getVar('type_list');
-	$va_access_status_list = $this->getVar('access_status_list');
-	
-	$va_table_names = $this->getVar('table_display_names');
+$va_bundle_list = $this->getVar('bundle_list');
+$va_source_list = $this->getVar('source_list');
+$va_type_list = $this->getVar('type_list');
+$va_access_status_list = $this->getVar('access_status_list');
+
+$va_table_names = $this->getVar('table_display_names');
 ?>
 <div class="sectionBox">
 <?php
@@ -61,21 +60,21 @@
 ?>
 	<div id="role_tabs"  class="tabContainer">
 		<ul>
-			<li><a href="#role_actions" class='formLabel'><?php print _t('Actions'); ?></a></li>
-			<li><a href="#role_bundles" class='formLabel'><?php print _t('Metadata'); ?></a></li>
+			<li><a href="#role_actions" class='formLabel'><?= _t('Actions'); ?></a></li>
+			<li><a href="#role_bundles" class='formLabel'><?= _t('Metadata'); ?></a></li>
 <?php
 	if ($t_role->getAppConfig()->get('perform_type_access_checking')) { 
 ?>
-			<li><a href="#type_list" class='formLabel'><?php print _t('Types'); ?></a></li>
+			<li><a href="#type_list" class='formLabel'><?= _t('Types'); ?></a></li>
 <?php
 	}
 	if ($t_role->getAppConfig()->get('perform_source_access_checking')) { 
 ?>
-			<li><a href="#source_list" class='formLabel'><?php print _t('Sources'); ?></a></li>
+			<li><a href="#source_list" class='formLabel'><?= _t('Sources'); ?></a></li>
 <?php
 	}
 ?>
-			<li><a href="#pawtucket" class='formLabel'><?php print _t('Pawtucket'); ?></a></li>
+			<li><a href="#pawtucket" class='formLabel'><?= _t('Pawtucket'); ?></a></li>
 		</ul>
 		<div id="role_actions">
 			<table>
@@ -88,7 +87,7 @@
 				$vs_check_none_link = '<a href="#" onclick="jQuery(\'.role_action_group_'.$vs_group.'\').attr(\'checked\', false); return false;" class="roleCheckAllNoneButton">'._t('None').'</a>';
 				
 				print "<tr><td colspan='".($vn_num_cols * 2)."' class='formLabel roleCheckGroupHeading'><span id='group_label_".$vs_group."'>".$va_group_info['label']."</span> <span class='roleCheckAllNoneButtons'>{$vs_check_all_link}/{$vs_check_none_link}</span></td></tr>\n";
-				TooltipManager::add('#group_label_'.$vs_group, "<h3>".$va_group_info['label']."</h3>".$va_group_info['description']);
+				TooltipManager::add('#group_label_'.$vs_group, "<div class='tooltipHead'>".$va_group_info['label']."</div>".$va_group_info['description']);
 
 				foreach($va_group_info['actions'] as $vs_action => $va_action_info) {
 					if ($vn_c == 0) {
@@ -101,7 +100,7 @@
 					$va_attributes['class'] = 'role_action_group_'.$vs_group;
 					
 					print "<td>".caHTMLCheckboxInput($vs_action, $va_attributes)."</td><td width='120'><span id='role_label_".$vs_action."'>".$va_action_info['label']."</span></td>";
-					TooltipManager::add('#role_label_'.$vs_action, "<h3>".$va_action_info['label']."</h3>".$va_action_info['description']);
+					TooltipManager::add('#role_label_'.$vs_action, "<div class='tooltipHead'>".$va_action_info['label']."</div>".$va_action_info['description']);
 					
 					$vn_c++;
 					
@@ -135,7 +134,7 @@
 			
 			$vs_access = $va_info['access'];
 			
-			if (in_array($vs_bundle_name, array('preferred_labels', $vs_pk))) {	// don't allow preferred labels and other critical UI fields to be set to readonly
+			if (in_array($vs_bundle_name, array('preferred_labels', $vs_pk))) {	// don't allow preferred labels and other critical UI fields to be set to no access
 				print "<td>-</td>\n";
 			} else {
 				print "<td>".caHTMLRadioButtonInput($vs_table.'_'.$vs_bundle_name, array('value' => __CA_BUNDLE_ACCESS_NONE__, 'class' => "{$vs_table}_bundle_access_none"), array('checked' => ($vs_access == __CA_BUNDLE_ACCESS_NONE__)))."</td>\n";
@@ -230,17 +229,17 @@
 	print "<p>"._t('Access values are used to control if and to whom a record should be displayed in a public-facing Pawtucket-based interface. Users logged into the Pawtucket interface will be given the levels of access specified here. If you wish to use the default Pawtucket access policy for an access value set the level to "Use Pawtucket default."')."</p>\n";
 ?>
 			<table width='100%'>
-				<tr align='center' valign='middle'><th width='180' align='left'><?php print _t('Access status'); ?></th><th width='180'><?php print _t('No access'); ?></th><th width='180'><?php print _t('Read access'); ?></th><th><?php print _t('Use Pawtucket default'); ?></th></tr>
+				<tr align='center' valign='middle'><th width='180' align='left'><?= _t('Access status'); ?></th><th width='180'><?= _t('No access'); ?></th><th width='180'><?= _t('Read access'); ?></th><th><?= _t('Use Pawtucket default'); ?></th></tr>
 <?php
 			foreach($va_access_status_list as $vn_id => $va_access_status) {
 				print "<tr align='center' valign='middle'>";
-				if (($vn_indent = 5*((int)$va_access_status_list['access_status_info']['level'])) < 0) { $vn_indent = 0; }
-				print "<td align='left'>".str_repeat("&nbsp;", $vn_indent).$va_access_status['access_status_info']['name_plural']."</td>";
+				if (($vn_indent = 5*((int)($va_access_status_list['access_status_info']['level'] ?? 0))) < 0) { $vn_indent = 0; }
+				print "<td align='left'>".str_repeat("&nbsp;", $vn_indent).($va_access_status['access_status_info']['name_plural'] ?? null)."</td>";
 				
 				$vn_access = !strlen($va_access_status['access']) ? null : (int)$va_access_status['access'];
-				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'], array('value' => 0), array('checked' => ($vn_access === 0)))."</td>\n";
-				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'], array('value' => 1), array('checked' => ($vn_access === 1)))."</td>\n";
-				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'], array('value' => null), array('checked' => (is_null($vn_access))))."</td>\n";
+				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'] ?? null, array('value' => 0), array('checked' => ($vn_access === 0)))."</td>\n";
+				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'] ?? null, array('value' => 1), array('checked' => ($vn_access === 1)))."</td>\n";
+				print "<td>".caHTMLRadioButtonInput('access_status_'.$va_access_status['access_status_info']['item_id'] ?? null, array('value' => null), array('checked' => (is_null($vn_access))))."</td>\n";
 			}
 ?>			
 				</tr>

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2013-2021 Whirl-i-Gig
+ * Copyright 2013-2024 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,32 +25,33 @@
  *
  * ----------------------------------------------------------------------
  */
- 	AssetLoadManager::register("jcarousel");
- 
- 	$t_rep 						= $this->getVar('t_subject');
-	$vn_representation_id 		= $this->getVar('subject_id');
-	$va_annotation_map 			= $this->getVar('annotation_map');
-	
-	$vn_annotation_count		= $this->getVar('annotation_count');
-	$vn_timecode_offset 		= $this->getVar('timecode_offset');
+AssetLoadManager::register("jcarousel");
 
-	$vb_can_edit	 			= $t_rep->isSaveable($this->request);
-	$vb_can_delete				= $t_rep->isDeletable($this->request);
-	
-	$vn_player_height			= (int)$this->getVar('player_height');
-	
-	$t_media = new Media();
-	$vs_media_type = $t_media->getMimetypeTypename($vs_mime_type = $t_rep->getMediaInfo('media', 'original', 'MIMETYPE'));
+$t_rep 						= $this->getVar('t_subject');
+$representation_id 		= $this->getVar('subject_id');
+$va_annotation_map 			= $this->getVar('annotation_map');
+
+$annotation_count		= $this->getVar('annotation_count');
+$default_annotation_id		= $this->getVar('default_annotation_id');
+$timecode_offset 		= $this->getVar('timecode_offset');
+
+$can_edit	 			= $t_rep->isSaveable($this->request);
+$can_delete				= $t_rep->isDeletable($this->request);
+
+$player_height			= (int)$this->getVar('player_height');
+
+$t_media = new Media();
+$media_type = $t_media->getMimetypeTypename($mime_type = $t_rep->getMediaInfo('media', 'original', 'MIMETYPE'));
 ?>
 
 <div class="caMediaOverlayControls">
-	<div class="objectInfo"><?= "{$vs_media_type}; ".caGetRepresentationDimensionsForDisplay($t_rep, 'original'); ?></div>
-	<div class='close'><a href="#" onclick="caMediaPanel.hidePanel(); return false;" title="close"><?= caNavIcon(__CA_NAV_ICON_CLOSE__, "18px", [], ['color' => 'white']).' '._t('Close annotations'); ?></a></div>
+	<div class="objectInfo"><?= "{$media_type}; ".caGetRepresentationDimensionsForDisplay($t_rep, 'original'); ?></div>
+	<div class='close'><a href="#" onclick="caMediaPanel.hidePanel(); return false;" title="close"><?= caNavIcon(__CA_NAV_ICON_CLOSE__, "18px", [], ['color' => 'white']).' '._t('Close'); ?></a></div>
 </div>
 	
 <div class="caAnnoEditorTlContainer">
 	<div class="caAnnoEditorTlInfo">
-		<div class="caAnnoEditorInfo"><?= _t("%1 clips", $vn_annotation_count); ?></div>
+		<div class="caAnnoEditorInfo"><?= _t("%1 clips", $annotation_count); ?></div>
 		<div class="caAnnoEditorTlSyncControl">
 			<a href='#' id='caAnnoEditorTlSyncButton'><?= caNavIcon(__CA_NAV_ICON_CLOCK__); ?></a>
 		</div>
@@ -102,7 +103,7 @@
 	
 		jQuery("#caAnnoEditorInButton, #caAnnoEditorOutPauseButton, #caAnnoEditorOutAndSavePauseButton, #caAnnoEditorInOutButtonLabel").hide();
 		
-		var c = <?= (int)$vn_annotation_count + 1; ?> - visibleItems;
+		var c = <?= (int)$annotation_count + 1; ?> - visibleItems;
 		if (c < 1) { c = 1; }
 		jQuery('#caAnnoEditorTlSyncSlider').slider({min:0, max: c, animate: 'fast', 
 			start: function(event, ui) {
@@ -121,7 +122,7 @@
 			}
 		});
 	
-		caAnnoEditorTlLoad('#caAnnoEditorTlCarousel', 0);
+		caAnnoEditorTlLoad('#caAnnoEditorTlCarousel', 0, 0, 1);
 
 		jQuery('#caAnnoEditorTlCarousel').data('annotation_map', <?= json_encode($va_annotation_map); ?>);
 		var annotation_map = jQuery('#caAnnoEditorTlCarousel').data('annotation_map');
@@ -166,8 +167,8 @@
 				}
 			
 				// we're past the last clip
-				jQuery('#caAnnoEditorTlCarousel').jcarousel('scroll', <?= (int)$vn_annotation_count - 1; ?>);
-				jQuery('#caAnnoEditorTlSyncSlider').slider("value", (<?= (int)$vn_annotation_count + 1; ?> - visibleItems));
+				jQuery('#caAnnoEditorTlCarousel').jcarousel('scroll', <?= (int)$annotation_count - 1; ?>);
+				jQuery('#caAnnoEditorTlSyncSlider').slider("value", (<?= (int)$annotation_count + 1; ?> - visibleItems));
 				return false;
 			}
 		);
@@ -180,9 +181,9 @@
 		});
 	});
 
-	function caAnnoEditorTlLoad(theCarousel, start, count) {
+	function caAnnoEditorTlLoad(theCarousel, start, count, isInit=0) {
 		if (!count) count = 0;
-		jQuery.getJSON('<?= caNavUrl($this->request, '*', '*', 'getAnnotationList'); ?>', { representation_id: <?= (int)$vn_representation_id; ?>, s: start, n: count}, function(data) {
+		jQuery.getJSON('<?= caNavUrl($this->request, '*', '*', 'getAnnotationList'); ?>', { representation_id: <?= (int)$representation_id; ?>, s: start, n: count}, function(data) {
 			
 			if ((start == 0) && (count == 0)) {
 				jQuery(theCarousel).find("ul").empty();
@@ -224,6 +225,16 @@
 			// Set clip count
 			var total = parseInt(data['total']);
 			caAnnoEditorTlSetCount(total);
+			
+<?php
+	if($default_annotation_id > 0) {
+?>
+		if(isInit == 1) {
+			caAnnoEditorEdit(<?= $default_annotation_id; ?>);
+		}
+<?php
+	}
+?>
 		});
 	}
 	
@@ -286,11 +297,18 @@
 		if(!annotation_id) { caAnnoEditorDisableAnnotationForm(); return; }
 		caAnnoEditorEnableAnnotationForm();
 		caAnnoSetEditFormSize();
-		jQuery("#caAnnoEditorEditorScreen").load("<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'Form', array('representation_id' => $vn_representation_id, 'annotation_id' => '')); ?>" + annotation_id, {startTimecode: inTime, endTimecode: outTime}).show();
+		jQuery("#caAnnoEditorEditorScreen").load("<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'Form', ['representation_id' => $representation_id, 'annotation_id' => ''], ['allowEmptyParameters' => true]); ?>" + annotation_id, {startTimecode: inTime, endTimecode: outTime}).show();
 		
 		if(annotation_id > 0) {
 			jQuery("#caAnnoEditorInButton, #caAnnoEditorOutPauseButton, #caAnnoEditorOutAndSavePauseButton, #caAnnoEditorInOutButtonLabel").show();
 			jQuery("#caAnnoEditorNewInButton").hide();
+			let annotation_info  = caGetAnnotationInfo(annotation_id);
+			caAnnoEditorPlayerPause(parseFloat(annotation_info['startTimecode_raw']) + 0.5);
+			
+			// Try to trigger on play event, if available
+			jQuery('#caAnnoEditorMediaPlayer').data('player').on('canplay', (e) => {
+				caAnnoEditorPlayerPause(parseFloat(annotation_info['startTimecode_raw']) + 0.5);
+			});
 		} else {
 			jQuery("#caAnnoEditorInButton, #caAnnoEditorOutPauseButton, #caAnnoEditorOutAndSavePauseButton, #caAnnoEditorInOutButtonLabel").show();
 			jQuery("#caAnnoEditorNewInButton").hide();
@@ -323,14 +341,14 @@
 	
 	function caAnnoEditorSetInTime(inTime, state) {
 		caAnnoEditorEnableAnnotationForm();
-		jQuery("input#startTimecode").val(caConvertSecondsToTimecode(inTime + <?= $vn_timecode_offset; ?>));
+		jQuery("input#startTimecode").val(caConvertSecondsToTimecode(inTime + <?= $timecode_offset; ?>));
 		if (state === 'PLAY') caAnnoEditorPlayerPlay();
 		if (state === 'PAUSE') caAnnoEditorPlayerPause();
 	}
 
 	function caAnnoEditorSetOutTime(outTime, state, save) {
 		caAnnoEditorEnableAnnotationForm();
-		jQuery("input#endTimecode").val(caConvertSecondsToTimecode(outTime + <?= $vn_timecode_offset; ?>));
+		jQuery("input#endTimecode").val(caConvertSecondsToTimecode(outTime + <?= $timecode_offset; ?>));
 		if (state === 'PLAY') caAnnoEditorPlayerPlay();
 		if (state === 'PAUSE') caAnnoEditorPlayerPause();
 		if (save) {
@@ -398,6 +416,15 @@
 	function caAnnoEditorPlayerPause(s) {
 		var p = caAnnoEditorGetPlayer();
 		if (!p) { return false; }
+		
+		if ((s != null) && (s != undefined)) { 
+			p.play(); 
+			if (s > p.currentTime) {
+				p.forward(s - p.currentTime);
+			} else {
+				p.rewind(p.currentTime - s);
+			} 
+		}
 	
 		p.pause();
 	}
@@ -415,7 +442,7 @@
 		var ct;
 		if (p) { 
 			ct = p.currentTime; 
-			return includeTimecodeOffset ? (<?= $vn_timecode_offset; ?> + ct) : ct;
+			return includeTimecodeOffset ? (<?= $timecode_offset; ?> + ct) : ct;
 		}
 		
 		return null;
@@ -428,13 +455,25 @@
 			
 	function caAnnoEditorDisableAnnotationForm() {
 		caAnnoSetEditFormSize();
-		jQuery("#caAnnoEditorEditorScreen").load('<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'Form', array('representation_id' => $vn_representation_id, 'annotation_id' => '0')); ?>', {}, function() { 
+		jQuery("#caAnnoEditorEditorScreen").load('<?= caNavUrl($this->request, 'editor/representation_annotations', 'RepresentationAnnotationQuickAdd', 'Form', array('representation_id' => $representation_id, 'annotation_id' => '0')); ?>', {}, function() { 
 			jQuery(".caAnnoEditorPanel").css("overflow", "hidden"); 
 			jQuery(this).css("overflow", "hidden").block({message: null, theme: true, css: { opacity: 0.5 }}); 
 		});
 		jQuery("#caAnnoEditorNewInButton").show();
 		jQuery("#caAnnoEditorInButton, #caAnnoEditorOutPauseButton, #caAnnoEditorOutAndSavePauseButton, #caAnnoEditorInOutButtonLabel").hide();
 		return false;
+	}
+	
+	function caGetAnnotationInfo(annotation_id) {
+		let list = jQuery('#caAnnoEditorTlCarousel').data('annotation_list');
+		if(!list) { return null; }
+		
+		for(let i in list) {
+			if(parseInt(list[i]['annotation_id']) === parseInt(annotation_id)) {
+				return list[i];
+			}
+		}
+		return null;
 	}
 	
 	function caConvertSecondsToTimecode(s) {

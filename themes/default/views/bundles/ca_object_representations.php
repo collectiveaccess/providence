@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2020-2023 Whirl-i-Gig
+ * Copyright 2020-2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -35,7 +35,7 @@ $upload_max_filesize = caFormatFileSize(caReturnValueInBytes(ini_get( 'upload_ma
 $settings 			= $this->getVar('settings');
 
 $is_batch			= $this->getVar('batch');
-$use_classic_interface 	= (($settings['uiStyle'] === 'CLASSIC') || $is_batch);		// use classic UI for batch always
+$use_classic_interface 	= ((($settings['uiStyle'] ?? null) === 'CLASSIC') || $is_batch);		// use classic UI for batch always
 
 if ($use_classic_interface || $is_batch) {
 	print $this->render('ca_object_representations_classic.php');
@@ -45,7 +45,6 @@ if ($use_classic_interface || $is_batch) {
 $force_values = $this->getVar('forceValues');
 
 $id_prefix 			= $this->getVar('placement_code').$this->getVar('id_prefix');
-$t_instance 		= $this->getVar('t_instance');
 $t_item 			= $this->getVar('t_item');			// object representation
 $table_num 			= $t_item->tableNum();
 
@@ -59,6 +58,8 @@ $right_sub_type_id 	= ($t_item_rel->getRightTableName() == $t_subject->tableName
 $rel_types          = $t_item_rel->getRelationshipTypes($left_sub_type_id, $right_sub_type_id, ['restrict_to_relationship_types' => caGetOption(['restrict_to_relationship_types', 'restrictToRelationshipTypes'], $settings, null)]);
 
 $read_only			= (isset($settings['readonly']) && $settings['readonly']);
+$dont_show_add		= (isset($settings['dontShowAddButton']) && $settings['dontShowAddButton']);
+$dont_show_delete	= (isset($settings['dontShowDeleteButton']) && $settings['dontShowDeleteButton']);
 
 $num_per_page 		= caGetOption('numPerPage', $settings, 10);
 $initial_values 	= caSanitizeArray($this->getVar('initialValues'), ['removeNonCharacterData' => false]);
@@ -100,14 +101,14 @@ if (is_array($bundles_to_edit_order) && sizeof($bundles_to_edit_order)) {
 	$bundles_to_edit_proc = $bundles_to_edit_sorted;
 }
 
-$embedded_import_opts = (bool)$this->request->getAppConfig()->get('allow_user_selection_of_embedded_metadata_extraction_mapping') ? ca_data_importers::getImportersAsHTMLOptions(['formats' => ['exif', 'mediainfo'], 'tables' => [$t_instance->tableName(), 'ca_object_representations'], 'nullOption' => (bool)$this->request->getAppConfig()->get('allow_user_embedded_metadata_extraction_mapping_null_option') ? '-' : null]) : [];
+$embedded_import_opts = (bool)$this->request->getAppConfig()->get('allow_user_selection_of_embedded_metadata_extraction_mapping') ? ca_data_importers::getImportersAsHTMLOptions(['formats' => ['exif', 'mediainfo'], 'tables' => [$t_subject->tableName(), 'ca_object_representations'], 'nullOption' => (bool)$this->request->getAppConfig()->get('allow_user_embedded_metadata_extraction_mapping_null_option') ? '-' : null]) : [];
 
 $count = $this->getVar('relationship_count');
 
 if (!RequestHTTP::isAjax()) {
 	if(caGetOption('showCount', $settings, false)) { print $count ? "({$count})" : ''; }
 
-	if ($vb_batch) {
+	if ($is_batch) {
 		print caBatchEditorRelationshipModeControl($t_item, $id_prefix);
 	} else {		
 		print caEditorBundleShowHideControl($this->request, $id_prefix, $settings, caInitialValuesArrayHasValue($id_prefix, $this->getVar('initialValues')));
@@ -127,7 +128,7 @@ if (!RequestHTTP::isAjax()) {
 	<textarea class='caItemTemplate' style='display: none;'>
 		<div id="<?= $id_prefix; ?>Item_{n}" class="labelInfo">
 			<span class="formLabelError">{error}</span>
-<?php if (!$read_only) { ?>
+<?php if (!$read_only && !$dont_show_delete) { ?>
 			<div style="float: right;">
 				<div style="margin: 0 0 10px 5px;"><a href="#" class="caDeleteItemButton"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a></div>
 			</div>
@@ -411,8 +412,8 @@ if (!RequestHTTP::isAjax()) {
 ?>
 	    <div class='bundleSubLabel'>
 <?php
-			print caEditorBundleBatchEditorControls($this->request, $vn_placement_id, $t_subject, $t_instance->tableName(), $settings);
-            print caEditorBundleSortControls($this->request, $id_prefix, $t_item->tableName(), $t_instance->tableName(), array_merge($settings, ['sort' => $loaded_sort, 'sortDirection' => $loaded_sort_direction]));
+			print caEditorBundleBatchEditorControls($this->request, $settings['placement_id'] ?? null, $t_subject, $t_subject->tableName(), $settings);
+            print caEditorBundleSortControls($this->request, $id_prefix, $t_item->tableName(), $t_subject->tableName(), array_merge($settings, ['sort' => $loaded_sort, 'sortDirection' => $loaded_sort_direction]));
 
 		    if (($rep_count > 1) && $this->request->getUser()->canDoAction('can_download_ca_object_representations')) {
 			    print "<div class='mediaMetadataActionButton' style='float: right'>".caNavLink($this->request, caNavIcon(__CA_NAV_ICON_DOWNLOAD__, 1)." "._t('Download all'), 'button', '*', '*', 'DownloadMedia', [$t_subject->primaryKey() => $t_subject->getPrimaryKey()])."</div>";
@@ -427,7 +428,7 @@ if (!RequestHTTP::isAjax()) {
 			
 		</div>
 <?php 
-	if (!$read_only) {
+	if (!$read_only && !$dont_show_add) {
 ?>
 		<div class='button labelInfo caAddItemButton'><a href='#'><?= caNavIcon(__CA_NAV_ICON_ADD__, '15px'); ?> <?= $add_label ? $add_label : _t("Add representation")." &rsaquo;"; ?></a></div>
 <?php
@@ -441,7 +442,7 @@ if (!RequestHTTP::isAjax()) {
  	jQuery(document).ready(function() {
 		caRelationBundle<?= $id_prefix; ?> = caUI.initRelationBundle('#<?= "{$id_prefix}"; ?>', {
 			fieldNamePrefix: '<?= $id_prefix; ?>_',
-			templateValues: ['label', 'id', '_display', 'status', 'access', 'access_display', 'is_primary', 'is_primary_display', 'media', 'locale_id', 'icon', 'type', 'metadata', 'rep_type_id', 'type_id', 'typename', 'center_x', 'center_y', 'idno' <?= (is_array($bundles_to_edit_proc) && sizeof($bundles_to_edit_proc)) ? ", ".join(", ", array_map(function($v) { return "'{$v}'"; }, $bundles_to_edit_proc)) : ''; ?>],
+			templateValues: ['label', 'id', '_display', 'status', 'access', 'access_display', 'is_primary', 'is_primary_display', 'is_embedded', 'media', 'locale_id', 'icon', 'type', 'metadata', 'rep_type_id', 'type_id', 'typename', 'center_x', 'center_y', 'idno' <?= (is_array($bundles_to_edit_proc) && sizeof($bundles_to_edit_proc)) ? ", ".join(", ", array_map(function($v) { return "'{$v}'"; }, $bundles_to_edit_proc)) : ''; ?>],
 			initialValues: <?= json_encode($initial_values, JSON_INVALID_UTF8_IGNORE); ?>,
 			initialValueOrder: <?= json_encode(array_keys($initial_values)); ?>,
 			errors: <?= json_encode($errors); ?>,
@@ -459,7 +460,7 @@ if (!RequestHTTP::isAjax()) {
 			placementID: <?= json_encode($settings['placement_id']); ?>,
 			showEmptyFormsOnLoad: 1,
 			readonly: <?= $read_only ? "true" : "false"; ?>,
-			isSortable: <?= !$read_only && !$batch ? "true" : "false"; ?>,
+			isSortable: <?= !$read_only && !$is_batch ? "true" : "false"; ?>,
 			listSortOrderID: '<?= $id_prefix; ?>_ObjectRepresentationBundleList',
 			defaultLocaleID: <?= ca_locales::getDefaultCataloguingLocaleID(); ?>,
 			
@@ -469,8 +470,8 @@ if (!RequestHTTP::isAjax()) {
 			
 			extraParams: { exact: 1 },
 			
-			minRepeats: <?= $batch ? 1 : caGetOption('minRelationshipsPerRow', $settings, 0); ?>,
-			maxRepeats: <?= $batch ? 1 : caGetOption('maxRelationshipsPerRow', $settings, 65535); ?>,
+			minRepeats: <?= $is_batch ? 1 : caGetOption('minRelationshipsPerRow', $settings, 0); ?>,
+			maxRepeats: <?= $is_batch ? 1 : caGetOption('maxRelationshipsPerRow', $settings, 65535); ?>,
 			
 			sortUrl: '<?= caNavUrl($this->request, $this->request->getModulePath(), $this->request->getController(), 'Sort', array('table' => $t_item_rel->tableName())); ?>',
 			

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2015 Whirl-i-Gig
+ * Copyright 2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -42,7 +42,7 @@
 	print caEditorBundleShowHideControl($this->request, $vs_id_prefix);
 ?>
 
-<div id="<?php print $vs_id_prefix; ?>">
+<div id="<?= $vs_id_prefix; ?>">
 	<div class="bundleContainer">
 		<div class="caItemList">
 			<div class="labelInfo authorityReferenceList">	
@@ -50,16 +50,16 @@
 	if (is_array($va_errors) && sizeof($va_errors)) {
 		print "<h2>".join("; ", $va_errors)."</h2>\n";
 	} else {
-		if (sizeof($va_references) > 0) {
+		if (sizeof($va_references ?? array()) > 0) {
 ?>
-			<div id="<?php print $vs_id_prefix; ?>AuthorityReferenceTabs" class="authorityReferenceListContainer">
+			<div id="<?= $vs_id_prefix; ?>AuthorityReferenceTabs" class="authorityReferenceListContainer">
 				<ul>
 <?php
 				foreach($va_references as $vn_table_num => $va_rows) {
 					if ($t_ref_instance = Datamodel::getInstance($vn_table_num, true)) {
 						$vs_ref_table_name = $t_ref_instance->tableName();
 ?>
-						<li><a href="#<?php print $vs_id_prefix; ?>AuthorityReferenceTabs-<?php print $vs_ref_table_name; ?>"><span><?php print _t('%1 (%2)',caUcFirstUTF8Safe($t_ref_instance->getProperty('NAME_PLURAL')), sizeof($va_rows)); ?></span></a></li>
+						<li><a href="#<?= $vs_id_prefix; ?>AuthorityReferenceTabs-<?= $vs_ref_table_name; ?>"><span><?= _t('%1 (%2)',caUcFirstUTF8Safe($t_ref_instance->getProperty('NAME_PLURAL')), sizeof($va_rows)); ?></span></a></li>
 <?php
 					}
 				}
@@ -70,14 +70,18 @@
 				if ($t_ref_instance = Datamodel::getInstance($vn_table_num, true)) {
 					$vs_ref_table_name = $t_ref_instance->tableName();
 ?>
-				<div id="<?php print $vs_id_prefix; ?>AuthorityReferenceTabs-<?php print $vs_ref_table_name; ?>" class="authorityReferenceListTab">	
+				<div id="<?= $vs_id_prefix; ?>AuthorityReferenceTabs-<?= $vs_ref_table_name; ?>" class="authorityReferenceListTab">	
 <?php
 					print "<ul class='authorityReferenceList'>\n";
 				
 					if (!($vs_template = caGetOption("{$vs_ref_table_name}_displayTemplate", $va_settings, null))) {
-						if (is_array($vs_template = $t_instance->getAppConfig()->getList("{$vs_ref_table_name}_lookup_settings"))) {
+						$vs_template = $t_instance->getAppConfig()->get("{$vs_ref_table_name}_lookup_settings");
+						if(!is_array($vs_template) && $vs_template) {
+							$vs_template = [$vs_template];
+						}
+						if (is_array($vs_template)) {
 							$vs_template = join($t_instance->getAppConfig()->get("{$vs_ref_table_name}_lookup_delimiter"), $vs_template);
-						} elseif(!($vs_template = $t_instance->getAppConfig()->get("{$vs_ref_table_name}_lookup_settings"))) {
+						} else {
 							$vs_template = "<l>^{$vs_ref_table_name}.preferred_labels</l>";
 						}
 					}
@@ -109,13 +113,13 @@
 ?>
 	<script type="text/javascript">
 		jQuery(document).ready(function() {
-			jQuery("#<?php print $vs_id_prefix; ?>AuthorityReferenceTabs").tabs({ selected: 0 });			// Activate tabs
+			jQuery("#<?= $vs_id_prefix; ?>AuthorityReferenceTabs").tabs({ selected: 0 });			// Activate tabs
 		});
 	</script>
 <?php
 		} else {
 ?>
-			<div><?php print _t('No references'); ?></div>
+			<div><?= _t('No references'); ?></div>
 <?php
 		}	
 	}	

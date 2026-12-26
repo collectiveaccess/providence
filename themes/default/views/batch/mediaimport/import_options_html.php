@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2022 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,22 +25,20 @@
  *
  * ----------------------------------------------------------------------
  */
+AssetLoadManager::register("fileupload");
 
-	AssetLoadManager::register("fileupload");
+$t_instance = $this->getVar('t_instance');
+$o_config = $t_instance->getAppConfig();
+$t_rep = $this->getVar('t_rep');
 
- 	$t_instance = $this->getVar('t_instance');
- 	$o_config = $t_instance->getAppConfig();
- 	$t_rep = $this->getVar('t_rep');
+$va_last_settings = $this->getVar('batch_mediaimport_last_settings');
 
- 	$va_last_settings = $this->getVar('batch_mediaimport_last_settings');
-
-	print $vs_control_box = caFormControlBox(
-		caFormJSButton($this->request, __CA_NAV_ICON_SAVE__, _t("Execute media import"), 'caBatchMediaImportFormButton', array('onclick' => 'caShowConfirmBatchExecutionPanel(); return false;')).' '.
-		caFormNavButton($this->request, __CA_NAV_ICON_CANCEL__, _t("Cancel"), '', 'batch', 'MediaImport', 'Index/'.$this->request->getActionExtra(), array()),
-		'',
-		''
-	);
-
+print $vs_control_box = caFormControlBox(
+	caFormJSButton($this->request, __CA_NAV_ICON_SAVE__, _t("Execute media import"), 'caBatchMediaImportFormButton', array('onclick' => 'caShowConfirmBatchExecutionPanel(); return false;')).' '.
+	caFormNavButton($this->request, __CA_NAV_ICON_CANCEL__, _t("Cancel"), '', 'batch', 'MediaImport', 'Index/'.$this->request->getActionExtra(), array()),
+	'',
+	''
+);
 ?>
 	<div id="batchProcessingTableProgressGroup" style="display: none;">
 		<div class="batchProcessingStatus"><span id="batchProcessingTableStatus" > </span></div>
@@ -50,16 +48,14 @@
 	<div class="sectionBox">
 <?php
 		print caFormTag($this->request, 'Save/'.$this->request->getActionExtra(), 'caBatchMediaImportForm', null, 'POST', 'multipart/form-data', '_top', array('noCSRFToken' => false, 'disableUnsavedChangesWarning' => true, 'noTimestamp' => true));
-		print caHTMLHiddenInput('import_target', array('value' => $this->getVar('import_target')));
+		print caHTMLHiddenInput('import_target', ['value' => $this->getVar('import_target')]);
 ?>
 		<div class='bundleLabel'>
 			<span class="formLabelText"><?= _t('Import target'); ?></span>
 			<div class="bundleContainer">
 				<div class="caLabelList" >
 					<p>
-						<?php
-						print $this->getVar('import_target');
-						?>
+						<?= $this->getVar('import_target'); ?>
 					</p>
 				</div>
 			</div>
@@ -86,7 +82,8 @@
 			fileIcon: "<?= caNavIcon(__CA_NAV_ICON_FILE__, 1); ?>",
 
 			displayFiles: true,
-			allowFileSelection: false,
+			allowFileSelection: true,
+			allowMultipleSelection: true,
 
 			uploadProgressMessage: <?= json_encode(_t("Upload progress: %1")); ?>,
 			uploadProgressID: "batchProcessingTableProgressGroup",
@@ -95,13 +92,24 @@
 			allowDragAndDropUpload: <?= (sizeof(array_filter(caGetAvailableMediaUploadPaths(), 'is_writable')) > 0) ? "true" : "false"; ?>,
 			dragAndDropUploadUrl: "<?= caNavUrl($this->request, 'batch', 'MediaImport', 'UploadFiles'); ?>",
 
-			initItemID: <?= json_encode($va_last_settings['importFromDirectory']); ?>,
+			initItemID: <?= json_encode($va_last_settings['importFromDirectory'] ?? null); ?>,
 			indicator: "<?= caNavIcon(__CA_NAV_ICON_SPINNER__, 1); ?>",
 
 			currentSelectionDisplayID: 'browseCurrentSelection',
 
 			onSelection: function(item_id, path, name, type) {
-				if (type == 'DIR') { jQuery('#caDirectoryValue').val(path); } else { jQuery('#caDirectoryValue').val(''); }
+				if(name.length > 0) {
+					let l = name.map(x => path + '/' + x);
+					jQuery('#caDirectoryValue').val(l.join(';'))
+				} else {
+					jQuery('#caDirectoryValue').val(path);
+				}
+				
+				if(jQuery('#caDirectoryValue').val().length > 0) {
+					jQuery('#caDeleteSelectedMediaContainer').show(0);
+				} else {
+					jQuery('#caDeleteSelectedMediaContainer').hide(0);
+				}
 			}
 		});
 
@@ -109,7 +117,7 @@
 	});
 </script>
 <?php
-		print caHTMLHiddenInput('directory', array('value' => '', 'id' => 'caDirectoryValue'));
+		print caHTMLHiddenInput('directory', ['value' => '', 'id' => 'caDirectoryValue']);
 ?>
 				</div>
 				<div style="margin: 8px 0px 0px 0px; padding-bottom:5px;">
@@ -120,7 +128,12 @@
 				}
 				print caHTMLCheckboxInput('include_subdirectories', $va_opts).' '._t('Include all sub-directories');
 				$va_opts['style'] = 'margin-left: 10px';
-				print caHTMLCheckboxInput('delete_media_on_import', $va_opts).' '._t('Delete media after import');
+				
+				if($this->getVar('user_can_delete_media_on_import')) {
+					print caHTMLCheckboxInput('delete_media_on_import', $va_opts).' '._t('Delete media after import');
+					
+					print '<div id="caDeleteSelectedMediaContainer" style="position: absolute; right: 0px; bottom: -5px; display: none;">'.caJSButton($this->request, __CA_NAV_ICON_TRASH__, _t('Delete files'), 'caDeleteSelectedMedia', [], ['size' => '16px']).'</div>';
+				}
 ?>
 				</div>
 			</div>
@@ -132,6 +145,11 @@
 						<p>
 <?php
 			print $this->getVar('import_mode');
+?>
+						</p>
+						<p class="formLabel">
+<?php
+			print $this->getVar('force_primary');
 ?>
 						</p>
 					</div>
@@ -250,8 +268,11 @@
 									if (isset($va_last_settings['idnoMode']) && ($va_last_settings['idnoMode'] == 'form')) { $va_attrs['checked'] = 1; }
 									print caHTMLRadioButtonInput('idno_mode', $va_attrs);
 								?></td>
-								<td class='formLabel' id='caIdnoFormModeForm'><?= _t('Set %1 identifier to %2', caGetTableDisplayName($t_instance->tableName(), false),  $t_instance->htmlFormElement('idno', '^ELEMENT', array('request' => $this->request))); ?></td>
+								<td class='formLabel' id='caIdnoFormModeForm'><?= _t('Set %1 identifier to ', caGetTableDisplayName($t_instance->tableName(), false)).$t_instance->htmlFormElement('idno', '^ELEMENT', ['request' => $this->request]); ?></td>
 							</tr>
+<?php
+	if(!$this->getVar('target_idno_is_serial')) {
+?>
 							<tr>
 								<td><?php
 									$va_attrs = array('value' => 'filename', 'id' => 'caIdnoFilenameMode');
@@ -270,12 +291,23 @@
 							</tr>
 							<tr>
 								<td><?php
+									$va_attrs = array('value' => 'directory', 'id' => 'caIdnoDirectoryMode');
+									if (isset($va_last_settings['idnoMode']) && ($va_last_settings['idnoMode'] == 'directory')) { $va_attrs['checked'] = 1; }
+									print caHTMLRadioButtonInput('idno_mode', $va_attrs);
+								?></td>
+								<td class='formLabel'><?= _t('Set %1 identifier to directory name', caGetTableDisplayName($t_instance->tableName(), false)); ?></td>
+							</tr>
+							<tr>
+								<td><?php
 									$va_attrs = array('value' => 'directory_and_filename', 'id' => 'caIdnoDirectoryAndFilenameMode');
 									if (isset($va_last_settings['idnoMode']) && ($va_last_settings['idnoMode'] == 'directory_and_filename')) { $va_attrs['checked'] = 1; }
 									print caHTMLRadioButtonInput('idno_mode', $va_attrs);
 								?></td>
 								<td class='formLabel'><?= _t('Set %1 identifier to directory and file name', caGetTableDisplayName($t_instance->tableName(), false)); ?></td>
 							</tr>
+<?php
+	}
+?>
 						</table>
 						<script type="text/javascript">
 							jQuery(document).ready(function() {
@@ -321,7 +353,7 @@
 									if (isset($va_last_settings['labelMode']) && ($va_last_settings['labelMode'] == 'user')) { $va_attrs['checked'] = 1; }
 									print caHTMLRadioButtonInput('label_mode', $va_attrs);
 								?></td>
-								<td class='formLabel'><?= _t('Set %1 title to %2', caGetTableDisplayName($t_instance->tableName(), false), caHTMLTextInput('label_text', ['id' => 'caLabelUserModeText', 'value' => $va_last_settings['labelText']], ['width' => '400px'])); ?></td>
+								<td class='formLabel'><?= _t('Set %1 title to %2', caGetTableDisplayName($t_instance->tableName(), false), caHTMLTextInput('label_text', ['id' => 'caLabelUserModeText', 'value' => $va_last_settings['labelText'] ?? null], ['width' => '400px'])); ?></td>
 							</tr>
 							<tr>
 								<td><?php
@@ -475,8 +507,11 @@
 										if (isset($va_last_settings['representationIdnoMode']) && ($va_last_settings['representationIdnoMode'] == 'form')) { $va_attrs['checked'] = 1; }
 										print caHTMLRadioButtonInput('representation_idno_mode', $va_attrs);
 										?></td>
-									<td class='formLabel' id='caRepresentationIdnoFormModeForm'><?= _t('Set %1 identifier to %2', caGetTableDisplayName('ca_object_representations', false) , $t_rep->htmlFormElement('idno', '^ELEMENT', array('request' => $this->request))); ?></td>
+									<td class='formLabel' id='caRepresentationIdnoFormModeForm'><?= _t('Set %1 identifier to %2', caGetTableDisplayName('ca_object_representations', false), $t_rep->htmlFormElement('idno', '^ELEMENT', ['request' => $this->request])); ?></td>
 								</tr>
+<?php
+	if(!$this->getVar('representation_idno_is_serial')) {
+?>
 								<tr>
 									<td><?php
 										$va_attrs = array('value' => 'filename', 'id' => 'caRepresentationIdnoFilenameMode');
@@ -501,6 +536,9 @@
 										?></td>
 									<td class='formLabel'><?= _t('Set %1 identifier to directory and file name', caGetTableDisplayName('ca_object_representations', false)); ?></td>
 								</tr>
+<?php
+	}
+?>
 							</table>
 							<script type="text/javascript">
 								jQuery(document).ready(function() {
@@ -547,7 +585,7 @@
 									<tr>
 										<td class='formLabel'>
 	<?php
-				$checked = (is_array($va_last_settings['create_relationship_for']) && in_array($vs_rel_table, $va_last_settings['create_relationship_for'])) ? true : false;
+				$checked = (is_array($va_last_settings['create_relationship_for'] ?? null) && in_array($vs_rel_table, $va_last_settings['create_relationship_for'] ?? null)) ? true : false;
 				$default_rel_type_id = isset($va_last_settings['relationship_type_id_for_'.$vs_rel_table]) ? $va_last_settings['relationship_type_id_for_'.$vs_rel_table] : null;
 				print caHTMLCheckboxInput('create_relationship_for[]', array('value' => $vs_rel_table,  'id' => "caCreateRelationshipForMedia{$vs_rel_table}", 'checked' => $checked, 'onclick' => "jQuery('#caRelationshipTypeIdFor{$vs_rel_table}').prop('disabled', !jQuery('#caCreateRelationshipForMedia{$vs_rel_table}').prop('checked'))"), ['dontConvertAttributeQuotesToEntities' => true]);
 				print ' '._t("to %1 with relationship type", $t_rel_table->getProperty('NAME_SINGULAR'));
@@ -575,12 +613,12 @@
 						<div class="caLabelList" >
 							<p class="bundleDisplayPlacementEditorHelpText">
 	<?php
-		print _t('List names of files you wish to skip during import below, one per line. You may use asterisks ("*") as wildcards to make partial matches. Values enclosed in "/" characters will be treated as <a href="http://www.pcre.org/pcre.txt" target="_new">Perl-compatible regular expressions</a>.');
+		print _t('List names of files you wish to skip during import below, one per line. You may use asterisks ("*") as wildcards to make partial matches. Values enclosed in "/" characters will be treated as <a href="%1" target="_new">Perl-compatible regular expressions</a>.', 'http://www.pcre.org/pcre.txt');
 	?>
 							</p>
 							<p>
 	<?php
-				print caHTMLTextInput('skip_file_list', array('value' => $va_last_settings['skipFileList'],  'id' => "caSkipFilesList"), array('width' => '700px', 'height' => '100px'));
+				print caHTMLTextInput('skip_file_list', array('value' => $va_last_settings['skipFileList'] ?? null,  'id' => "caSkipFilesList"), array('width' => '700px', 'height' => '100px'));
 	?>
 							</p>
 						</div>
@@ -596,14 +634,14 @@
 							<p class='formLabel'>
 	<?php
 								print _t('Log level').'<br/>';
-								print caHTMLSelect('log_level', caGetLogLevels(), array('id' => 'caLogLevel'), array('value' => $va_last_settings['logLevel']));
+								print caHTMLSelect('log_level', caGetLogLevels(), array('id' => 'caLogLevel'), array('value' => $va_last_settings['logLevel'] ?? null));
 	?>
 							</p>
 									</td>
 									<td>
 							<p class='formLabel'>
 	<?php
-				print caHTMLCheckboxInput('allow_duplicate_media', array('value' => 1,  'id' => 'caAllowDuplicateMedia', 'checked' => $va_last_settings['allowDuplicateMedia']), []);
+				print caHTMLCheckboxInput('allow_duplicate_media', array('value' => 1,  'id' => 'caAllowDuplicateMedia', 'checked' => $va_last_settings['allowDuplicateMedia'] ?? null), []);
 				print " "._t('Allow duplicate media?');
 	?>
 							</p>
@@ -635,9 +673,13 @@
 
 	<script type="text/javascript">
 		function caShowConfirmBatchExecutionPanel() {
-			var msg = <?= json_encode(_t("You are about to import files from <em>%1</em>")); ?>;
-			var dir = jQuery('#caDirectoryValue').val();
-			msg = msg.replace("%1", dir ? dir : <?= json_encode('the import root'); ?>);
+			let msg = <?= json_encode(_t("You are about to import files from <em>%1</em>")); ?>;
+			const dir = jQuery('#caDirectoryValue').val();
+			const files = dir.split(/;/);
+			
+			let filelist = (files.length > 4) ? files[0] + <?= json_encode(_t(' + %1 more')); ?> : files.join('; ');
+			filelist = filelist.replace('%1', files.length - 1);
+			msg = msg.replace('%1', filelist ? filelist : <?= json_encode('the import root'); ?>);
 			caConfirmBatchExecutionPanel.showPanel();
 			jQuery('#caConfirmBatchExecutionPanelAlertText').html(msg);
 		}
@@ -661,6 +703,26 @@
 				caUpdateFormForMode(jQuery('#importMode').val());
 			});
 			caUpdateFormForMode(jQuery('#importMode').val());
+			
+			jQuery('#caDeleteSelectedMedia').on('click', function(e) {
+				jQuery.post(
+					'<?= caNavUrl($this->request, '*', '*', 'DeleteFiles'); ?>', 
+					{ 
+						directory: jQuery('#caDirectoryValue').val(),
+						csrfToken: <?= json_encode(caGenerateCSRFToken($this->request)); ?>
+					}, 
+					function(res) {
+						if (res['error']) { 
+							jQuery.jGrowl(res['error'], { header: '' });
+						} else { 
+							jQuery.jGrowl(res['msg'], { header: '' }); 
+							
+							oDirBrowser.reload();
+						};
+					},
+					'json'
+				);
+			});
 		});
 		
 	</script>

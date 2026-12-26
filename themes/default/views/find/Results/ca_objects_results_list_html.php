@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2022 Whirl-i-Gig
+ * Copyright 2009-2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,16 +25,15 @@
  *
  * ----------------------------------------------------------------------
  */
-
-	$t_display				= $this->getVar('t_display');
-	$va_display_list 		= $this->getVar('display_list');
-	$vo_result 				= $this->getVar('result');
-	$vn_items_per_page 		= $this->getVar('current_items_per_page');
-	$vs_current_sort 		= $this->getVar('current_sort');
-	$vs_default_action		= $this->getVar('default_action');
-	$vo_ar					= $this->getVar('access_restrictions');
-	$vs_current_sort_dir    = $this->getVar('current_sort_direction');
-	$vn_start				= (int)$this->getVar('start');
+$t_display				= $this->getVar('t_display');
+$va_display_list 		= $this->getVar('display_list');
+$vo_result 				= $this->getVar('result');
+$vn_items_per_page 		= $this->getVar('current_items_per_page');
+$vs_current_sort 		= $this->getVar('current_sort');
+$vs_default_action		= $this->getVar('default_action');
+$vo_ar					= $this->getVar('access_restrictions');
+$vs_current_sort_dir    = $this->getVar('current_sort_direction');
+$vn_start				= (int)$this->getVar('start');
 ?>
 <div id="scrollingResults">
 	<form id="caFindResultsForm">
@@ -42,7 +41,7 @@
 			<thead>
 			<tr>
 			<th class='list-header-nosort addItemToSetControl'>
-				<input type='checkbox' name='record' value='' id='addItemToSetSelectAllControl' class='addItemToSetControl' onchange="jQuery('.addItemToSetControl').attr('checked', (jQuery('#addItemToSetSelectAllControl').attr('checked') == 'checked'));"/>
+				<input type='checkbox' name='record' value='' id='addItemToSetSelectAllControl' class='addItemToSetControl' onchange="jQuery('input.addItemToSetControl').prop('checked', (jQuery('#addItemToSetSelectAllControl').prop('checked') == true));"/>
 			</th>
 			<th class='list-header-nosort'>
 				<?= ($vs_default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
@@ -51,11 +50,14 @@
 			// output headers
 			$vn_id_count = 0;
 			foreach($va_display_list as $va_display_item) {
+				$va_display_item['display'] = $va_display_item['display'] ?? null;
+				$va_display_item['bundle_sort'] = $va_display_item['bundle_sort'] ?? null;
+				
 				$vs_item_display_str =
 					((mb_strlen($va_display_item['display']) > 30) ? strip_tags(mb_substr($va_display_item['display'], 0, 27))."..." : $va_display_item['display']);
 
-				if ($va_display_item['is_sortable']) {
-					if ($vs_current_sort == $va_display_item['bundle_sort']) {
+				if ($va_display_item['is_sortable'] ?? false) {
+					if ($vs_current_sort == ($va_display_item['bundle_sort'] ?? null)) {
 						if($vs_current_sort_dir == 'desc') {
 							$vs_th_class = 'list-header-sorted-desc';
 							$vs_new_sort_direction = 'asc';
@@ -65,7 +67,7 @@
 						}
 
 						print "<th class='{$vs_th_class}'><span id='listHeader".$vn_id_count."'><nobr>".
-							caNavLink($this->request, $vs_item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $va_display_item['bundle_sort'], 'direction' => $vs_new_sort_direction))
+							caNavLink($this->request, $vs_item_display_str, '', $this->request->getModulePath(), $this->request->getController(), 'Index', array('sort' => $va_display_item['bundle_sort'] ?? null, 'direction' => $vs_new_sort_direction))
 						."</nobr></span></th>";
 						TooltipManager::add('#listHeader'.$vn_id_count , _t("Currently sorting by ").$va_display_item['display']);
 					} else {
@@ -98,7 +100,7 @@
 					print "<td style='width:5%;'>".caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_objects', $vn_object_id, array(), array())."</td>";
 						
 					foreach($va_display_list as $placement_id => $info) {
-                        print "<td><span class=\"read-more\">".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'], array_merge(array('request' => $this->request), is_array($info['settings']) ? $info['settings'] : array()))."</span></td>";
+                        print "<td><div class='result-content'>".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'] ?? null, array_merge(array('request' => $this->request), is_array($info['settings'] ?? null) ? $info['settings'] : []))."</div></td>";
                     }
 ?>	
 				</tr>

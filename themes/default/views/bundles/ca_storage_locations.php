@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2023 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,11 +25,9 @@
  *
  * ----------------------------------------------------------------------
  */
-
 AssetLoadManager::register('hierBrowser');
 
 $id_prefix 		= $this->getVar('placement_code').$this->getVar('id_prefix');
-$t_instance 	= $this->getVar('t_instance');
 $t_item 		= $this->getVar('t_item');				// storage location
 $t_item_rel 	= $this->getVar('t_item_rel');
 $t_subject 		= $this->getVar('t_subject');
@@ -37,20 +35,22 @@ $settings 		= $this->getVar('settings');
 $add_label 		= $this->getVar('add_label');
 $rel_types		= $this->getVar('relationship_types');
 $placement_code = $this->getVar('placement_code');
-$placement_id	= (int)$settings['placement_id'];
+$placement_id	= (int)$settings['placement_id'] ?? null;
 $batch			= $this->getVar('batch');
 
 $force_values 	= $this->getVar('forceValues');
 
-$color 			= ((isset($settings['colorItem']) && $settings['colorItem'])) ? $settings['colorItem'] : '';
-$first_color 	= ((isset($settings['colorFirstItem']) && $settings['colorFirstItem'])) ? $settings['colorFirstItem'] : '';
-$last_color 	= ((isset($settings['colorLastItem']) && $settings['colorLastItem'])) ? $settings['colorLastItem'] : '';
+$color 			= caGetOption('colorItem', $settings, '');
+$first_color 	= caGetOption('colorFirstItem', $settings, '');
+$last_color 	= caGetOption('colorLastItem', $settings, '');
 	
-$sort			= ((isset($settings['sort']) && $settings['sort'])) ? $settings['sort'] : '';
-$read_only		= ((isset($settings['readonly']) && $settings['readonly'])  || ($this->request->user->getBundleAccessLevel($t_instance->tableName(), 'ca_storage_locations') == __CA_BUNDLE_ACCESS_READONLY__));
-$dont_show_del	= ((isset($settings['dontShowDeleteButton']) && $settings['dontShowDeleteButton'])) ? true : false;
+$sort			= caGetOption('sort', $settings, '');
+$allow_drag_sort = caGetOption('allowDragSort', $settings, false);
 
-$disabled_items_mode = $t_instance->getAppConfig()->get($t_instance->tableName() . '_hierarchy_browser_disabled_items_mode');
+$read_only		= (caGetOption('readonly', $settings, false)  || ($this->request->user->getBundleAccessLevel($t_subject->tableName(), 'ca_storage_locations') == __CA_BUNDLE_ACCESS_READONLY__));
+$dont_show_del	= caGetOption('dontShowDeleteButton', $settings, false);
+
+$disabled_items_mode = $t_subject->getAppConfig()->get($t_subject->tableName() . '_hierarchy_browser_disabled_items_mode');
 $disabled_items_mode = $disabled_items_mode ? $disabled_items_mode : 'hide';
 $initial_values	= $this->getVar('initialValues');
 
@@ -66,10 +66,10 @@ $hier_browser_height 	= $settings['hierarchicalBrowserHeight'] ?? '200px';
 
 // params to pass during occurrence lookup
 $lookup_params = array(
-	'types' => isset($settings['restrict_to_types']) ? $settings['restrict_to_types'] : (isset($settings['restrict_to_type']) ? $settings['restrict_to_type'] : ''),
-	'noSubtypes' => (int)$settings['dont_include_subtypes_in_type_restriction'],
+	'types' => caGetOption(['restrict_to_types', 'restrict_to_type'], $settings, ''),
+	'noSubtypes' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0),
 	'noInline' => (!$quick_add_enabled || (bool) preg_match("/QuickAdd$/", $this->request->getController())) ? 1 : 0,
-	'self' => $t_instance->tableName().':'.$t_instance->getPrimaryKey()
+	'self' => $t_subject->tableName().':'.$t_subject->getPrimaryKey()
 );
 
 $count = $this->getVar('relationship_count');
@@ -83,6 +83,7 @@ if (!RequestHTTP::isAjax()) {
 	} else {
 		print caEditorBundleShowHideControl($this->request, $id_prefix, $settings, caInitialValuesArrayHasValue($id_prefix, $this->getVar('initialValues')));
 	}
+
 	print caEditorBundleMetadataDictionary($this->request, $id_prefix, $settings);
 }
 
@@ -91,17 +92,17 @@ foreach($action_errors = $this->request->getActionErrors($placement_code) as $o_
 	$errors[] = $o_error->getErrorDescription();
 }
 
-$make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, null));
+$make_link = !caTemplateHasLinks(caGetOption('display_template', $settings, null));
 ?>
 <div id="<?= $id_prefix; ?>" <?= $batch ? "class='editorBatchBundleContent'" : ''; ?>>
 <?php
 	print "<div class='bundleSubLabel'>";	
 	if(is_array($this->getVar('initialValues')) && sizeof($this->getVar('initialValues'))) {
-		print caEditorBundleBatchEditorControls($this->request, $placement_id, $t_subject, $t_instance->tableName(), $settings);
-		print caGetPrintFormatsListAsHTMLForRelatedBundles($id_prefix, $this->request, $t_instance, $t_item, $t_item_rel, $placement_id);
+		print caEditorBundleBatchEditorControls($this->request, $placement_id, $t_subject, $t_subject->tableName(), $settings);
+		print caGetPrintFormatsListAsHTMLForRelatedBundles($id_prefix, $this->request, $t_subject, $t_item, $t_item_rel, $placement_id);
 	
 		if(!$read_only) {
-			print caEditorBundleSortControls($this->request, $id_prefix, $t_item->tableName(), $t_instance->tableName(), array_merge($settings, ['sort' => $loaded_sort, 'sortDirection' => $loaded_sort_direction]));
+			print caEditorBundleSortControls($this->request, $id_prefix, $t_item->tableName(), $t_subject->tableName(), array_merge($settings, ['sort' => $loaded_sort, 'sortDirection' => $loaded_sort_direction]));
 		}
 	}
 	print "<div style='clear:both;'></div></div><!-- end bundleSubLabel -->";
@@ -112,7 +113,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 ?>
 	<textarea class='caItemTemplate' style='display: none;' <?= $batch ? "class='editorBatchBundleContent'" : ''; ?>>
 <?php
-	switch($settings['list_format']) {
+	switch($settings['list_format'] ?? null) {
 		case 'list':
 ?>
 		<div id="<?= $id_prefix; ?>Item_{n}" class="labelInfo listRel caRelatedItem">
@@ -164,7 +165,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 		<div style="clear: both; width: 1px; height: 1px;"><!-- empty --></div>
 		<div id="<?= $id_prefix; ?>Item_{n}" class="labelInfo caRelatedItem">
 <?php
-	if (!(bool)$settings['useHierarchicalBrowser']) {
+	if (!(bool)($settings['useHierarchicalBrowser'] ?? false)) {
 ?>
 			<table class="caListItem">
 				<tr>
@@ -177,8 +178,6 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 					</td>
 					<td>
 						<a href="#" class="caDeleteItemButton"><?= caNavIcon(__CA_NAV_ICON_DEL_BUNDLE__, 1); ?></a>
-						
-						<a href="<?= urldecode(caEditorUrl($this->request, 'ca_storage_locations', '{location_id}')); ?>" class="caEditItemButton" id="<?= $id_prefix; ?>_edit_related_{n}"><?= caNavIcon(__CA_NAV_ICON_GO__, 1); ?></a>
 					</td>
 				</tr>
 			</table>
@@ -214,9 +213,9 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 						initDataUrl: '<?= caNavUrl($this->request, 'lookup', 'StorageLocation', 'GetHierarchyAncestorList'); ?>',
 						
 						selectOnLoad : true,
-						browserWidth: "<?= $settings['hierarchicalBrowserWidth']; ?>",
+						browserWidth: "<?= $settings['hierarchicalBrowserWidth'] ?? null; ?>",
 						
-						dontAllowEditForFirstLevel: false,
+						dontAllowEditForFirstLevel: <?= json_encode(!caAllowEditingForFirstLevelOfHierarchyBrowser(Datamodel::getInstance('ca_storage_locations', true))); ?>,
 						disabledItems: '<?= $disabled_items_mode; ?>',
 						
 						className: 'hierarchyBrowserLevel',
@@ -282,7 +281,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 	
 <?php if($quick_add_enabled) { ?>
 <div id="caRelationQuickAddPanel<?= $id_prefix; ?>" class="caRelationQuickAddPanel"> 
-	<div id="caRelationQuickAddPanel<?= $id_prefix; ?>ContentArea">
+	<div id="caRelationQuickAddPanel<?= $id_prefix; ?>ContentArea" data-relatedTable="<?= $t_subject->tableName(); ?>" data-relatedID="<?= $t_subject->getPrimaryKey(); ?>" data-relationshipType="" data-createRelationshipOnSave="<?= $this->getVar('quickadd_create_relationship_on_save'); ?>">
 	<div class='dialogHeader'><?= _t('Quick Add', $t_item->getProperty('NAME_SINGULAR')); ?></div>
 		
 	</div>
@@ -342,6 +341,7 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 		
 		caRelationBundle<?= $id_prefix; ?> = caUI.initRelationBundle('#<?= $id_prefix; ?>', {
 			fieldNamePrefix: '<?= $id_prefix; ?>_',
+			formName: '<?= $this->getVar('id_prefix'); ?>',
 			templateValues: ['label', 'type_id', 'id'],
 			initialValues: <?= json_encode($initial_values); ?>,
 			initialValueOrder: <?= json_encode(array_keys($initial_values)); ?>,
@@ -361,13 +361,14 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 			minChars: <?= (int)$t_subject->getAppConfig()->get(["ca_storage_locations_autocomplete_minimum_search_length", "autocomplete_minimum_search_length"]); ?>,
 			bundlePreview: <?= caGetBundlePreviewForRelationshipBundle($this->getVar('initialValues')); ?>,
 			readonly: <?= $read_only ? "true" : "false"; ?>,
-			isSortable: <?= ($read_only || $sort) ? "false" : "true"; ?>,
+			isSortable: <?= ($allow_drag_sort ? "true" : "false"); ?>,
 			listSortOrderID: '<?= $id_prefix; ?>BundleList',
 			listSortItems: 'div.roundedRel',			
 			autocompleteInputID: '<?= $id_prefix; ?>_autocomplete',
 <?php if($quick_add_enabled) { ?>
 			quickaddPanel: caRelationQuickAddPanel<?= $id_prefix; ?>,
-			quickaddUrl: '<?= caNavUrl($this->request, 'editor/storage_locations', 'StorageLocationQuickAdd', 'Form', array('location_id' => 0, 'dont_include_subtypes_in_type_restriction' => (int)$settings['dont_include_subtypes_in_type_restriction'], 'prepopulate_fields' => join(";", $settings['prepopulateQuickaddFields']))); ?>',
+			quickaddUrl: '<?= caNavUrl($this->request, 'editor/storage_locations', 'StorageLocationQuickAdd', 'Form', array('location_id' => 0, 'placement_id' => $placement_id, 'source' => $t_subject->tableName(), 'source_id' => $t_subject->getPrimaryKey(), 'dont_include_subtypes_in_type_restriction' => (int)($settings['dont_include_subtypes_in_type_restriction'] ?? 0), 'prepopulate_fields' => join(";", $settings['prepopulateQuickaddFields'] ?? []))); ?>',
+			alwaysQuickAdd: <?= json_encode((bool)($settings['alwaysQuickAdd'] ?? false)); ?>,
 <?php } ?>
 			sortUrl: '<?= caNavUrl($this->request, $this->request->getModulePath(), $this->request->getController(), 'Sort', array('table' => $t_item_rel->tableName())); ?>',
 			
@@ -377,8 +378,8 @@ $make_link = !caTemplateHasLinks(caGetOption('display_template', $va_settings, n
 			interstitialButtonClassName: 'caInterstitialEditButton',
 			interstitialPanel: caRelationEditorPanel<?= $id_prefix; ?>,
 			interstitialUrl: '<?= caNavUrl($this->request, 'editor', 'Interstitial', 'Form', array('t' => $t_item_rel->tableName())); ?>',
-			interstitialPrimaryTable: '<?= $t_instance->tableName(); ?>',
-			interstitialPrimaryID: <?= (int)$t_instance->getPrimaryKey(); ?>,
+			interstitialPrimaryTable: '<?= $t_subject->tableName(); ?>',
+			interstitialPrimaryID: <?= (int)$t_subject->getPrimaryKey(); ?>,
 			
 			itemColor: '<?= $color; ?>',
 			firstItemColor: '<?= $first_color; ?>',

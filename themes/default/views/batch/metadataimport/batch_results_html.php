@@ -30,8 +30,8 @@
 	$t_importer = $this->getVar('t_importer');
 	$t_subject = $this->getVar('t_subject');
 ?>
-<h1><?php print _t('Metadata import processing status'); ?></h1>
-<h2><?php print _t('Importing <em>%1</em> using <em>%2</em>', $t_subject->getProperty('NAME_PLURAL'), $t_importer->get('ca_data_importers.preferred_labels.name').' ('.$t_importer->get('importer_code').')'); ?></h2>
+<h1><?= _t('Metadata import processing status'); ?></h1>
+<h2><?= _t('Importing <em>%1</em> using <em>%2</em>', $t_subject->getProperty('NAME_PLURAL'), $t_importer->get('ca_data_importers.preferred_labels.name').' ('.$t_importer->get('importer_code').')'); ?></h2>
 
 
 
@@ -55,7 +55,7 @@
 <div class="editorBottomPadding"><!-- empty --></div>
 
 <div id="batchProcessingMore">
-	<?php print caNavLink($this->request, _t('Perform another metadata import'), '', 'batch', 'MetadataImport', 'Index/'.$this->request->getActionExtra()); ?>
+	<?= caNavLink($this->request, _t('Perform another metadata import'), '', 'batch', 'MetadataImport', 'Index/'.$this->request->getActionExtra()); ?>
 </div>
 	
 <script type="text/javascript">
@@ -84,9 +84,9 @@
 		if ($pn_number_of_files <= 1) { print "jQuery('#batchProcessingTableProgressGroup').hide();"; }
 		print "jQuery('#progressbarFiles').progressbar('value',{$pn_file_percentage}); jQuery('#batchProcessingFileCount').html('{$ps_file_message}');";
 		print "jQuery('#progressbar').progressbar('value',{$pn_percentage}); jQuery('#batchProcessingRowProgressGroup').html('{$ps_message}');";
-		print "jQuery('#batchProcessingElapsedTime').html('".caFormatInterval($pn_elapsed_time)."/".sprintf("%4.2f mb", ($pn_memory_used/ 1048576))."');"; 
-		print "jQuery('#batchProcessingCounts').html('".addslashes(_t("%1 processed; %2 errors", $pn_num_processed, $pn_num_errors))."');"; 
-		
+		print "jQuery('#batchProcessingElapsedTime').html('".caFormatInterval($pn_elapsed_time)."/".sprintf("%4.2f mb", ($pn_memory_used/ 1048576))."');";
+		$pn_num_processed = max((int)$pn_num_processed, (int)$pn_rows_complete);
+		print "jQuery('#batchProcessingCounts').html('".addslashes(_t("%1 processed; %2 errors", $pn_num_processed, $pn_num_errors))."');";
 		print "</script>";
 		caFlushOutput();
 	}

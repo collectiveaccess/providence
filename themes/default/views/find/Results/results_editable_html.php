@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2015-2021 Whirl-i-Gig
+ * Copyright 2015-2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,22 +25,21 @@
  *
  * ----------------------------------------------------------------------
  */
-	$t_display				= $this->getVar('t_display');
-	$vn_display_id	 		= $this->getVar('display_id');
-	$va_display_list 		= $this->getVar('display_list');
-	
-	$va_columns		 		= $this->getVar('columns');
-	$va_column_headers 		= $this->getVar('column_headers');
+$t_display			= $this->getVar('t_display');
+$display_id	 		= $this->getVar('display_id');
+$display_list 		= $this->getVar('display_list');
 
+$columns		 	= $this->getVar('columns');
+$column_headers 	= $this->getVar('column_headers');
 ?>
 <div id="caResultsEditorWrapper">
 	<div class='caResultsEditorStatusBar'>
 		<div class='caResultsEditorStatus'></div>
-		<div class='close'><a href="#" onclick="caResultsEditorPanel.hidePanel(); return false;" title="close"><?php print caNavIcon(__CA_NAV_ICON_CLOSE__); ?></a></div>
+		<div class='close'><a href="#" onclick="caResultsEditorPanel.hidePanel(); return false;" title="close"><?= caNavIcon(__CA_NAV_ICON_CLOSE__); ?></a></div>
 		<br style='clear'/>
 	</div>
 	<div class="caResultsEditorContainer">
-		<div class="caResultsEditorContent"><div class="caResultsEditorLoading"><?php print _t("Loading... ").caBusyIndicatorIcon($this->request, ['style' => 'width: 30px; height 30px; color: #fff;']); ?></div></div>
+		<div class="caResultsEditorContent"><div class="caResultsEditorLoading"><?= _t("Loading... ").caBusyIndicatorIcon($this->request, ['style' => 'width: 30px; height 30px; color: #fff;']); ?></div></div>
 	</div><!--end scrollingResults -->
 	
 	<div id="caResultsComplexDataEditorPanel" class="caResultsComplexDataEditorPanel"> 
@@ -49,7 +48,6 @@
 		</div>
 	</div>
 </div>
-
 
 <script type="text/javascript">
 	jQuery(document).ready(function() {
@@ -61,8 +59,8 @@
 			rowHeaders: true,
 			dataEditorID: 'caResultsComplexDataEditorPanel',
 			
-			colHeaders: <?= json_encode($va_column_headers); ?>,
-			columns: <?= json_encode($va_columns); ?>,
+			colHeaders: <?= json_encode($column_headers); ?>,
+			columns: <?= json_encode($columns); ?>,
 			
 			rowCount: <?= (int)$this->getVar('num_rows'); ?>
 		});

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2020 Whirl-i-Gig
+ * Copyright 2009-2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,7 +25,6 @@
  *
  * ----------------------------------------------------------------------
  */
- 
 if (!$this->getVar('no_hierarchies_defined')) {
 	$t_display				= $this->getVar('t_display');
 	$va_display_list 		= $this->getVar('display_list');
@@ -45,10 +44,10 @@ if (!$this->getVar('no_hierarchies_defined')) {
 			<thead>
 			<tr>
 			<th class='list-header-nosort addItemToSetControl'>
-				<input type='checkbox' name='record' value='' id='addItemToSetSelectAllControl' class='addItemToSetControl' onchange="jQuery('.addItemToSetControl').attr('checked', (jQuery('#addItemToSetSelectAllControl').attr('checked') == 'checked'));"/>
+				<input type='checkbox' name='record' value='' id='addItemToSetSelectAllControl' class='addItemToSetControl' onchange="jQuery('input.addItemToSetControl').prop('checked', (jQuery('#addItemToSetSelectAllControl').prop('checked') == true));"/>
 			</th>
 			<th class='list-header-nosort'>
-				<?php print ($vs_default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
+				<?= ($vs_default_action	== "Edit" ? _t("Edit") : _t("View")); ?>
 			</th>
 <?php
 			// output headers
@@ -92,10 +91,10 @@ if (!$this->getVar('no_hierarchies_defined')) {
 				
 				($i == 2) ? $i = 0 : "";
 ?>
-				<tr <?php print ($i ==1) ? "class='odd'" : ""; ?>>
+				<tr <?= ($i ==1) ? "class='odd'" : ""; ?>>
 					<td class="addItemToSetControl">
-						<input type='checkbox' name='add_to_set_ids' value='<?php print (int)$vn_location_id; ?>' class="addItemToSetControl" />
-						<div><?php print $vn_start + $vn_item_count + 1; ?></div>
+						<input type='checkbox' name='add_to_set_ids' value='<?= (int)$vn_location_id; ?>' class="addItemToSetControl" />
+						<div><?= $vn_start + $vn_item_count + 1; ?></div>
 					</td>
 <?php
 					print "<td style='width:17%;'>".caEditorLink($this->request, caNavIcon(__CA_NAV_ICON_EDIT__, 2), '', 'ca_storage_locations', $vn_location_id, array());
@@ -104,7 +103,7 @@ if (!$this->getVar('no_hierarchies_defined')) {
 					}
 					print "</td>";		
 					foreach($va_display_list as $placement_id => $info) {
-						print "<td>".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'], array_merge(array('request' => $this->request), is_array($info['settings']) ? $info['settings'] : array()))."</td>";
+						print "<td><div class='result-content'>".$t_display->getDisplayValue($vo_result, ($placement_id > 0) ? $placement_id : $info['bundle_name'], array_merge(array('request' => $this->request), is_array($info['settings']) ? $info['settings'] : array()))."</div></td>";
 					}
 ?>	
 				</tr>
@@ -119,7 +118,7 @@ if (!$this->getVar('no_hierarchies_defined')) {
 			if (is_array($va_bottom_line = $this->getVar('bottom_line'))) {
 ?>
 					<tr>
-						<td colspan="2" class="listtableTotals"><?php print _t('Totals'); ?></td>
+						<td colspan="2" class="listtableTotals"><?= _t('Totals'); ?></td>
 <?php
 						foreach($va_bottom_line as $placement_id => $vs_bottom_line_value) {
 							print "<td>{$vs_bottom_line_value}</td>";
@@ -131,7 +130,7 @@ if (!$this->getVar('no_hierarchies_defined')) {
 			if ($vs_bottom_line_totals = $this->getVar('bottom_line_totals')) {
 ?>				
 					<tr>
-						<td colspan="<?php print sizeof($va_display_list) + 2; ?>" class="listtableAggregateTotals"><?php print $vs_bottom_line_totals; ?></td>
+						<td colspan="<?= sizeof($va_display_list) + 2; ?>" class="listtableAggregateTotals"><?= $vs_bottom_line_totals; ?></td>
 					</tr>
 <?php		
 			}

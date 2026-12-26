@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2012 Whirl-i-Gig
+ * Copyright 2009-2025 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,23 +25,23 @@
  *
  * ----------------------------------------------------------------------
  */
- 
-	$vo_result = $this->getVar('result');
-	$vn_items_per_page = $this->getVar('current_items_per_page');
-	
-	if (!$this->request->isAjax()) {
-		print caFormTag($this->request, 'Index', 'PlaceBasicSearchForm', null, 'post', 'multipart/form-data', '_top', array('noCSRFToken' => true, 'disableUnsavedChangesWarning' => true));
-			print caFormControlBox(
-				'<div class="simple-search-box">'._t('Search').': <input type="text" id="browseSearch" name="search" value="'.htmlspecialchars($this->getVar('search'), ENT_QUOTES, 'UTF-8').'" size="40"/></div>'.
-					caFormJSButton($this->request, __CA_NAV_ICON_SEARCH__, _t("Search"), 'submitSearch', array(), 
-					array('href' => '#', 'onclick' => 'caCloseBrowser(); jQuery("#resultBox").load("'.caNavUrl($this->request, 'find', 'SearchPlaces', 'Index', array('search' => '')).'" + escape(jQuery("#browseSearch").attr("value"))); return false;')),
-				'',
-				'<a href="#" id="browseToggle" class="form-button"></a>'
-			); 
+$vo_result = $this->getVar('result');
+$t_subject = $vo_result->getInstance();
+$vn_items_per_page = $this->getVar('current_items_per_page');
+
+if (!$this->request->isAjax()) {
+	print caFormTag($this->request, 'Index', 'PlaceBasicSearchForm', null, 'post', 'multipart/form-data', '_top', array('noCSRFToken' => true, 'disableUnsavedChangesWarning' => true));
+		print caFormControlBox(
+			'<div class="simple-search-box">'._t('Search').': <input type="text" id="browseSearch" name="search" value="'.htmlspecialchars($this->getVar('search'), ENT_QUOTES, 'UTF-8').'" size="40"/></div>'.
+				caFormJSButton($this->request, __CA_NAV_ICON_SEARCH__, _t("Search"), 'submitSearch', array(), 
+				array('href' => '#', 'onclick' => 'caCloseBrowser(); jQuery("#resultBox").load("'.caNavUrl($this->request, 'find', 'SearchPlaces', 'Index', array('search' => '')).'" + escape(jQuery("#browseSearch").attr("value"))); return false;')),
+			'',
+			'<a href="#" id="browseToggle" class="form-button"></a>'
+		); 
 ?>
 		</form>
 		<div id="browse">
-			<div class='subTitle' style='background-color: #eeeeee; padding:5px 0px 5px 5px;'><?php print _t("Place hierarchy"); ?></div>
+			<div class='subTitle' style='background-color: #eeeeee; padding:5px 0px 5px 5px;'><?= _t("Place hierarchy"); ?></div>
 <?php
 	if ($this->getVar('num_types') > 0) {	
 ?>
@@ -72,22 +72,22 @@
 			var stateCookieJar = jQuery.cookieJar('caCookieJar');
 			
 			jQuery(document).ready(function() {
-				
 				jQuery('#browseTypeMenu .sf-hier-menu .sf-menu a').click(function() { 
 					jQuery(document).attr('location', jQuery(this).attr('href') + oHierBrowser.getSelectedItemID());	
 					return false;
 				});	
 				
 				oHierBrowser = caUI.initHierBrowser('hierarchyBrowser', {
-					levelDataUrl: '<?php print caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyLevel'); ?>',
-					initDataUrl: '<?php print caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyAncestorList'); ?>',
+					levelDataUrl: '<?= caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyLevel'); ?>',
+					initDataUrl: '<?= caNavUrl($this->request, 'lookup', 'Place', 'GetHierarchyAncestorList'); ?>',
 					
-					editUrl: '<?php print caNavUrl($this->request, 'editor/places', 'PlaceEditor', 'Edit', array('place_id' => '')); ?>',
-					editButtonIcon: "<?php print caNavIcon(__CA_NAV_ICON_RIGHT_ARROW__, 1); ?>",
+					editUrl: '<?= caNavUrl($this->request, 'editor/places', 'PlaceEditor', 'Edit', array('place_id' => '')); ?>',
+					editButtonIcon: "<?= caNavIcon(__CA_NAV_ICON_RIGHT_ARROW__, 1); ?>",
 					
-					initItemID: '<?php print $this->getVar('browse_last_id'); ?>',
-					indicator: "<?php print caNavIcon(__CA_NAV_ICON_SPINNER__, 1); ?>",
+					initItemID: '<?= $this->getVar('browse_last_id'); ?>',
+					indicator: "<?= caNavIcon(__CA_NAV_ICON_SPINNER__, 1); ?>",
 					typeMenuID: 'browseTypeMenu',
+					dontAllowEditForFirstLevel: <?= in_array($t_subject->getHierarchyType(), [__CA_HIER_TYPE_SIMPLE_MONO__, __CA_HIER_TYPE_MULTI_MONO__]) ? '1': '0'; ?>,
 					
 					currentSelectionDisplayID: 'browseCurrentSelection'
 				});
@@ -95,7 +95,7 @@
 				jQuery('#browseSearch').autocomplete(
 					{
 						minLength: 3, delay: 800,
-						source: '<?php print caNavUrl($this->request, 'lookup', 'Place', 'Get', array('noInline' => 1)); ?>',
+						source: '<?= caNavUrl($this->request, 'lookup', 'Place', 'Get', array('noInline' => 1)); ?>',
 						search: function(event, ui) {
 							if (parseInt(ui.item.id)) {
 								oHierBrowser.setUpHierarchy(ui.item.id);	// jump browser to selected item
@@ -110,16 +110,16 @@
 				jQuery("#browseToggle").click(function() {
 					jQuery("#browse").slideToggle(350, function() { 
 						stateCookieJar.set('placeBrowserIsClosed', (this.style.display == 'block') ? 0 : 1); 
-						jQuery("#browseToggle").html((this.style.display == 'block') ? '<?php print '<span class="form-button">'._t('Close hierarchy viewer').'</span>';?>' : '<?php print '<span class="form-button">'._t('Open hierarchy viewer').'</span>';?>');
+						jQuery("#browseToggle").html((this.style.display == 'block') ? '<?= '<span class="form-button">'._t('Close hierarchy viewer').'</span>';?>' : '<?= '<span class="form-button">'._t('Open hierarchy viewer').'</span>';?>');
 					}); 
 					return false;
 				});
 				
-				if (<?php print ($this->getVar('force_hierarchy_browser_open') ? 'true' : "!stateCookieJar.get('placeBrowserIsClosed')"); ?>) {
-					jQuery("#browseToggle").html('<?php print '<span class="form-button">'._t('Close hierarchy viewer').'</span>';?>');
+				if (<?= ($this->getVar('force_hierarchy_browser_open') ? 'true' : "!stateCookieJar.get('placeBrowserIsClosed')"); ?>) {
+					jQuery("#browseToggle").html('<?= '<span class="form-button">'._t('Close hierarchy viewer').'</span>';?>');
 				} else {
 					jQuery("#browse").hide();
-					jQuery("#browseToggle").html('<?php print '<span class="form-button">'._t('Open hierarchy viewer').'</span>';?>');
+					jQuery("#browseToggle").html('<?= '<span class="form-button">'._t('Open hierarchy viewer').'</span>';?>');
 				}
 			});
 			
@@ -136,11 +136,10 @@
 				}
 			}
 			function _navigateToNewForm(type_id) {
-				document.location = '<?php print caNavUrl($this->request, 'editor/places', 'PlaceEditor', 'Edit', array('place_id' => 0)); ?>/type_id/' + type_id + '/parent_id/' + oHierBrowser.getSelectedItemID();
+				document.location = '<?= caNavUrl($this->request, 'editor/places', 'PlaceEditor', 'Edit', array('place_id' => 0)); ?>/type_id/' + type_id + '/parent_id/' + oHierBrowser.getSelectedItemID();
 			}
 		</script>
 			<!--- END HIERARCHY BROWSER --->
-		<br />
+		<br/>
 <?php
 	}
-?>

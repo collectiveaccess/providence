@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2009-2023 Whirl-i-Gig
+ * Copyright 2009-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -50,8 +50,9 @@ $va_element_value_defaults 	= 	$this->getVar('element_value_defaults');
 $va_failed_inserts 			= 	$this->getVar('failed_insert_attribute_list');
 $va_failed_updates 			= 	$this->getVar('failed_update_attribute_list');
 
-$va_settings 				= 	$this->getVar('settings');
-$vb_read_only				=	((isset($va_settings['readonly']) && $va_settings['readonly'])  || ($this->request->user->getBundleAccessLevel($this->getVar('t_instance')->tableName(), $this->getVar('element_code')) == __CA_BUNDLE_ACCESS_READONLY__));
+$settings 					= 	$this->getVar('settings');
+$vb_read_only				=	((isset($settings['readonly']) && $settings['readonly'])  || ($this->request->user->getBundleAccessLevel($this->getVar('t_instance')->tableName(), $this->getVar('element_code')) == __CA_BUNDLE_ACCESS_READONLY__));
+$vb_dont_show_del			=	$settings['dontShowDeleteButton'] ?? false;
 $vb_batch					=	$this->getVar('batch');
 $va_element_settings 		=	$t_element->getSettings();
 
@@ -87,8 +88,11 @@ $va_initial_values = array();
 $va_errors = array();
 $vs_bundle_preview = '';
 
-$va_template_tags = $va_element_ids;
-if(!($vs_display_template = trim(caGetOption('displayTemplate', $va_settings)))) {
+if(!is_array($va_template_tags = $va_element_ids)) {
+	$va_template_tags = [];
+}
+
+if(!($vs_display_template = trim(caGetOption('displayTemplate', $settings)))) {
 	$vs_display_template = caGetOption('displayTemplate', $va_element_settings, null);
 }
 
@@ -107,8 +111,8 @@ if (is_array($va_attribute_list) && sizeof($va_attribute_list)) {
 			
 			$attr_table = method_exists($o_value, 'tableName') ? $o_value->tableName() : null;
 			$dt = $o_value->getDatatype();
-			
-			if ($va_failed_updates[$vn_attr_id] && !in_array($dt, array(
+
+			if (is_array($va_failed_updates) && ($va_failed_updates[$vn_attr_id] ?? null) && !in_array($dt, [
 				__CA_ATTRIBUTE_VALUE_LCSH__, 
 				__CA_ATTRIBUTE_VALUE_OBJECTS__,
 				__CA_ATTRIBUTE_VALUE_OBJECTLOTS__,
@@ -121,11 +125,11 @@ if (is_array($va_attribute_list) && sizeof($va_attribute_list)) {
 				__CA_ATTRIBUTE_VALUE_MOVEMENTS__,
 				__CA_ATTRIBUTE_VALUE_INFORMATIONSERVICE__,
 				__CA_ATTRIBUTE_VALUE_OBJECTREPRESENTATIONS__,
-			))) {
+			])) {
 				// copy value from failed update into form (so user can correct it)
 				$vs_display_val = $va_failed_updates[$vn_attr_id][$vn_element_id];
 			} else {
-				$vs_display_val = $o_value->getDisplayValue(array('request' => $this->request, 'includeID' => true, 'showMediaInfo' => true));
+				$vs_display_val = $o_value->getDisplayValue(array('request' => $this->request, 'includeID' => true, 'showMediaInfo' => true, 'forInput' => true));
 			}
 			
 			switch($dt) {
@@ -134,7 +138,7 @@ if (is_array($va_attribute_list) && sizeof($va_attribute_list)) {
 					// user interface elements beyond the value entry fields (Eg. Numishare)
 					// 
 					foreach($o_value->getAdditionalDisplayValues() as $k => $v) {
-						if(!in_array($k, $va_template_tags)) { $va_template_tags[] = $v; }
+						if(!in_array($k, $va_template_tags)) { $va_template_tags[] = $k; }
 						$va_initial_values[$vn_attr_id][$k] = $v;
 					}
 					break;	
@@ -172,7 +176,7 @@ if (is_array($va_attribute_list) && sizeof($va_attribute_list)) {
 			}
 			foreach($va_initial_values as $vn_attr_id => $va_values) {
 				foreach($va_values as $vn_element_id => $vs_value) {
-					$va_initial_values[$vn_attr_id][$vn_element_id.'_label'] = $va_labels[$va_initial_values[$vn_attr_id][$vn_element_id]];
+					$va_initial_values[$vn_attr_id][$vn_element_id.'_label'] = $va_labels[$va_initial_values[$vn_attr_id][$vn_element_id]] ?? null;
 				}
 			}
 		}
@@ -197,28 +201,27 @@ if (is_array($va_attribute_list) && sizeof($va_attribute_list)) {
 
 // bundle settings
 global $g_ui_locale;
-if (!$vs_add_label = $va_settings['add_label'][$g_ui_locale]) {
+if (!$vs_add_label = ($settings['add_label'][$g_ui_locale] ?? null)) {
 	$vs_add_label = _t("Add %1", $vs_element_set_label);
 }
 
 if ($vb_batch) {
 	print caBatchEditorAttributeModeControl($vs_id_prefix);
 } else {
-	print caEditorBundleShowHideControl($this->request, $vs_id_prefix, $va_settings, caInitialValuesArrayHasValue($vs_id_prefix, $va_initial_values));
+	print caEditorBundleShowHideControl($this->request, $vs_id_prefix, $settings, caInitialValuesArrayHasValue($vs_id_prefix, $va_initial_values));
 }
-print caEditorBundleMetadataDictionary($this->request, $vs_id_prefix, $va_settings);
+print caEditorBundleMetadataDictionary($this->request, $vs_id_prefix, $settings);
 
-	
 if (caGetOption('canMakePDF', $va_element_info[$root_element_id]['settings'], false)) {
 	$va_template_list = caGetAvailablePrintTemplates('bundles', array('table' => $t_instance->tableName(), 'restrictToTypes' => $t_instance->getTypeID(), 'elementCode' => $t_element->get('element_code'), 'forHTMLSelect' => true));
 	if (sizeof($va_template_list) > 0) {
 ?>
-	<div class='iconButton'>
+	<div class='iconButton'><nobr>
 <?php
 		print (sizeof($va_template_list) > 1) ? caHTMLSelect('template', $va_template_list, array('class' => 'dontTriggerUnsavedChangeWarning', 'id' => "{$vs_id_prefix}PrintTemplate")) : caHTMLHiddenInput('template', array('value' => array_pop($va_template_list), 'id' => "{$vs_id_prefix}PrintTemplate"));
 		print "<a href='#' onclick='{$vs_id_prefix}Print(); return false;'>".caNavIcon(__CA_NAV_ICON_PDF__, 1)."</a>";
 ?>
-	</div>
+	</nobr></div>
 <?php
 	}
 }
@@ -251,12 +254,12 @@ if (caGetOption('canMakePDF', $va_element_info[$root_element_id]['settings'], fa
 		$va_template_list = caGetAvailablePrintTemplates('bundles', array('table' => $t_instance->tableName(), 'restrictToTypes' => $t_instance->getTypeID(), 'elementCode' => $t_element->get('element_code'), 'forHTMLSelect' => true));
 		if (sizeof($va_template_list) > 0) {
 ?>
-		<div class='editorBundleValuePrintControl iconButton' id='<?= $vs_id_prefix; ?>_print_control_{n}'>
+		<div class='editorBundleValuePrintControl iconButton' id='<?= $vs_id_prefix; ?>_print_control_{n}'><nobr>
 <?php
 			print (sizeof($va_template_list) > 1) ? caHTMLSelect('template', $va_template_list, array('class' => 'dontTriggerUnsavedChangeWarning', 'id' => "{$vs_id_prefix}PrintTemplate{n}")) : caHTMLHiddenInput('template', array('value' => array_pop($va_template_list), 'id' => "{$vs_id_prefix}PrintTemplate{n}"));
 			print "<a href='#' onclick='{$vs_id_prefix}Print({n}); return false;'>".caNavIcon(__CA_NAV_ICON_PDF__, 1)."</a>";
 ?>
-		</div>
+		</nobr></div>
 <?php
 		}
 	}
@@ -424,8 +427,8 @@ if (caGetOption('canMakePDF', $va_element_info[$root_element_id]['settings'], fa
 			onInitializeItem: caHideBundlesForReadOnlyContainers, /* todo: look for better callback (or make one up?) */
 			
 			listItemClassName: 'repeatingItem',
-			oddColor: '<?= caGetOption('colorOddItem', $va_settings, 'FFFFFF'); ?>',
-			evenColor: '<?= caGetOption('colorEvenItem', $va_settings, 'FFFFFF'); ?>'
+			oddColor: '<?= caGetOption('colorOddItem', $settings, 'FFFFFF'); ?>',
+			evenColor: '<?= caGetOption('colorEvenItem', $settings, 'FFFFFF'); ?>'
 		});
 <?php
 	}

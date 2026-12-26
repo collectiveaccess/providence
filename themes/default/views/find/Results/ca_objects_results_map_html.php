@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2020 Whirl-i-Gig
+ * Copyright 2012-2024 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -25,9 +25,6 @@
  *
  * ----------------------------------------------------------------------
  */
- 
-AssetLoadManager::register("maps");
-
 $vo_result 				= $this->getVar('result');
 $vn_num_hits 			= $this->getVar('num_hits');
 $va_access_values 		= $this->getVar('access_values');
@@ -42,13 +39,13 @@ if($vo_result && $this->request->config->get('ca_objects_map_attribute')){
 		if($va_map_stats['items'] < $vn_num_hits){
 ?>
 			<script type="text/javascript">
-				jQuery('div.searchNav').html('<?php print _t("%1 of %2 results have been mapped.  To see all results chose a different display.", $va_map_stats['items'], $vn_num_hits)."</div>"; ?>');
+				jQuery('div.searchNav').html('<?= _t("%1 of %2 results have been mapped.  To see all results chose a different display.", $va_map_stats['items'], $vn_num_hits)."</div>"; ?>');
 			</script>
 <?php
 		} else {
 ?>
 			<script type="text/javascript">
-				jQuery('div.searchNav').html('<?php print _t("Found %1 results.", $va_map_stats['items'])."</div>"; ?>');
+				jQuery('div.searchNav').html('<?= _t("Found %1 results.", $va_map_stats['items'])."</div>"; ?>');
 			</script>
 <?php		
 		}
@@ -56,7 +53,7 @@ if($vo_result && $this->request->config->get('ca_objects_map_attribute')){
 	} else {
 ?>
 	<div>
-		<?php print _t('It is not possible to show a map of the results because none of the items found have map coordinates.'); ?>
+		<?= _t('It is not possible to show a map of the results because none of the items found have map coordinates.'); ?>
 	</div>
 <?php
 	}
