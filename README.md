@@ -8,23 +8,15 @@ A web-based suite of applications providing a framework for management, descript
 
 CollectiveAccess is freely available under the open source GNU Public License version 3, meaning that it is free to download, use and share without licensing restrictions.
 
-### About CollectiveAccess 2.0.13
+### About CollectiveAccess 2.0.14
 
 This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.6. It cannot be run with PHP versions prior to 8.4. 
 
-Version 2.0.13 provides bug fixes, minor improvements and a handful of new features:
+Version 2.0.14 provides security fixes and minor improvements:
 
-* Sites running behind a reverse proxy must now configure IP address(es) of the proxy in the `request_ip_trusted_proxies` setting in `app.conf`. 
-* Now possible to define relationship type-ahead lookup bundle templates on a per-type basis.
-* Fixed bug where preferred and non-preferred templates consisting of a single zero would not be saved
-* GraphQL API edit mutation is now restricted from writing to authentication tables to prevent possible privilege escalation.
-* Now output rich text as HTML in XLSX exports.
-* `assume_eof_on_blank_row` setting in `app.conf` now defaults to on.
-* Added support for embeded videos hosted on livid.com.
-* Fixed issues where user preferences for QuickSearch were not honored.
-* Updated map geocoding userface to currently supported and functional version.
-
-*Note:* If you are running behind a reverse proxy you must set the new `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used.
+* You can now set the `__CA_TRUST_PROXY__` constant in `setup.php` to trust reverse proxies to report correct user IP addresses. As of 2.0.13 you must enumerate the proxies used in `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used. Setting `__CA_TRUST_PROXY__` allows for the pre-2.0.13 behavior where all proxies are implicitly trusted to report truthfully and the addresses they report are used as-provided. 
+* The display template debugger now requires administrative access.
+* User password-related user fields are no longer accessible in display templates. Previous to this version, it was possible to include passwords and user preference settings in a display template, potentially disclosing sensitive data.
 
 
 ### What's New in 2.0
