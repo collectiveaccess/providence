@@ -1824,6 +1824,9 @@ class SearchResult extends BaseObject {
 					
 				if ($t_instance->hasField($va_path_components['field_name'])) {
 					$va_val_opts['fieldInfo'] = $t_instance->getFieldInfo($va_path_components['field_name']);
+					if($va_val_opts['fieldInfo']['PROTECTED'] ?? false) {
+						return null;
+					}
 //
 // [PRIMARY TABLE] Plain old intrinsic
 //
