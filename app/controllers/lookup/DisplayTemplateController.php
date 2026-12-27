@@ -36,18 +36,22 @@ class DisplayTemplateController extends ActionController {
 		$template = $this->request->getParameter('template', pString, 'GET', ['purify' => false, 'urldecode' => false]);
 		$table = $this->request->getParameter('table', pString);
 		$id = $this->request->getParameter('id', pInteger);
+		
+		if(!$this->request->user->canDoAction('is_administrator')) {
+			throw new AccessException(_t('Cannot perform this lookup'));
+		}
 
 		$t_instance = Datamodel::getInstance($table);
 		if(!($t_instance instanceof BundlableLabelableBaseModelWithAttributes)) {
-			return false;
+			throw new AccessException(_t('Invalid record'));
 		}
 
 		if(!($t_instance->load($id))) {
-			return false;
+			throw new AccessException(_t('Invalid id'));
 		}
 		
 		if(!$t_instance->isReadable($this->request)) {
-			return false;
+			throw new AccessException(_t('Cannot perform this lookup'));
 		}
 		
 		print @$t_instance->getWithTemplate($template);
