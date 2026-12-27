@@ -7,7 +7,7 @@
     <locale lang="en" country="US">English (US)</locale>
     <locale lang="en" country="CA" dontUseForCataloguing="1">English (Canadian)</locale>
     <locale lang="en" country="AU" dontUseForCataloguing="1">English (Australian)</locale>
-    <locale lang="en" country="UK" dontUseForCataloguing="1">English (UK)</locale>
+    <locale lang="en" country="GB" dontUseForCataloguing="1">English (UK)</locale>
     <locale lang="de" country="DE" dontUseForCataloguing="1">Deutsch (Deutschland)</locale>
     <locale lang="de" country="AT" dontUseForCataloguing="1">Deutsch (Österreich)</locale>
     <locale lang="fr" country="FR" dontUseForCataloguing="1">Français</locale>
@@ -17,12 +17,16 @@
     <locale lang="it" country="IT" dontUseForCataloguing="1">Italiano</locale>
     <locale lang="nl" country="NL" dontUseForCataloguing="1">Nederlands</locale>
     <locale lang="sv" country="SE" dontUseForCataloguing="1">Svenska</locale>
+    <locale lang="zh" country="CN">Chinese (Simplified)</locale>
   </locales>
   <lists>
     <list code="list_item_types" hierarchical="0" system="0" vocabulary="0">
       <labels>
         <label locale="en_US">
           <name>List item types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>词表项类型</name>
         </label>
       </labels>
       <items>
@@ -32,6 +36,10 @@
               <name_singular>concept</name_singular>
               <name_plural>concepts</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>概念</name_singular>
+              <name_plural>概念</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="facet" enabled="1" default="0">
@@ -39,6 +47,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>facet</name_singular>
               <name_plural>facets</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>分面</name_singular>
+              <name_plural>分面</name_plural>
             </label>
           </labels>
         </item>
@@ -48,6 +60,10 @@
               <name_singular>guide term</name_singular>
               <name_plural>guide terms</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>导引词</name_singular>
+              <name_plural>导引词</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="hierarchy_name" enabled="1" default="0">
@@ -55,6 +71,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>hierarchy name</name_singular>
               <name_plural>hierarchy names</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>层级名称</name_singular>
+              <name_plural>层级名称</name_plural>
             </label>
           </labels>
         </item>
@@ -65,6 +85,9 @@
         <label locale="en_US">
           <name>List item sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>词表项来源</name>
+        </label>
       </labels>
       <items>
         <item idno="local" enabled="1" default="0">
@@ -72,6 +95,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Local</name_singular>
               <name_plural>Local</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>本地</name_singular>
+              <name_plural>本地</name_plural>
             </label>
           </labels>
         </item>
@@ -82,6 +109,9 @@
         <label locale="en_US">
           <name>List item label types</name>
         </label>
+        <label locale="zh_CN">
+          <name>词表项标签类型</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="1">
@@ -90,6 +120,10 @@
               <name_singular>Use for</name_singular>
               <name_plural>Use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="0">
@@ -97,6 +131,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Alternate</name_singular>
               <name_plural>Alternate</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替</name_plural>
             </label>
           </labels>
         </item>
@@ -107,6 +145,9 @@
         <label locale="en_US">
           <name>Set types</name>
         </label>
+        <label locale="zh_CN">
+          <name>集合类型</name>
+        </label>
       </labels>
       <items>
         <item idno="user" enabled="1" default="0">
@@ -115,6 +156,10 @@
               <name_singular>User set</name_singular>
               <name_plural>User sets</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用户集合</name_singular>
+              <name_plural>用户集合</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="public_presentation" enabled="1" default="1">
@@ -122,6 +167,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Public presentation</name_singular>
               <name_plural>Public presentations</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>公开展示</name_singular>
+              <name_plural>公开展示</name_plural>
             </label>
           </labels>
         </item>
@@ -132,6 +181,9 @@
         <label locale="en_US">
           <name>Set presentation types</name>
         </label>
+        <label locale="zh_CN">
+          <name>集合呈现类型</name>
+        </label>
       </labels>
       <items>
         <item idno="slideshow" enabled="1" default="1">
@@ -139,6 +191,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Slideshow</name_singular>
               <name_plural>Slideshows</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>幻灯片</name_singular>
+              <name_plural>幻灯片</name_plural>
             </label>
           </labels>
         </item>
@@ -148,6 +204,10 @@
               <name_singular>Thumbnail image list</name_singular>
               <name_plural>Thumbnail image lists</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>缩略图列表</name_singular>
+              <name_plural>缩略图列表</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="title_list" enabled="1" default="0">
@@ -156,6 +216,10 @@
               <name_singular>Title list</name_singular>
               <name_plural>Title lists</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>题名列表</name_singular>
+              <name_plural>题名列表</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="chronology" enabled="1" default="0">
@@ -163,6 +227,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Chronology</name_singular>
               <name_plural>Chronologies</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>年表</name_singular>
+              <name_plural>年表</name_plural>
             </label>
           </labels>
         </item>
@@ -173,6 +241,9 @@
         <label locale="en_US">
           <name>Set item primary status types</name>
         </label>
+        <label locale="zh_CN">
+          <name>集合条目主要状态类型</name>
+        </label>
       </labels>
       <items>
         <item idno="is_primary" enabled="1" default="0">
@@ -181,6 +252,10 @@
               <name_singular>Is primary</name_singular>
               <name_plural>Is primary</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>主要</name_singular>
+              <name_plural>主要</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="is_not_primary" enabled="1" default="1">
@@ -188,6 +263,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Is not primary</name_singular>
               <name_plural>Is not primary</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>非主要</name_singular>
+              <name_plural>非主要</name_plural>
             </label>
           </labels>
         </item>
@@ -198,6 +277,9 @@
         <label locale="en_US">
           <name>Object types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品类型</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -205,6 +287,9 @@
       <labels>
         <label locale="en_US">
           <name>Object sources</name>
+        </label>
+        <label locale="zh_CN">
+          <name>藏品来源</name>
         </label>
       </labels>
       <items/>
@@ -214,6 +299,9 @@
         <label locale="en_US">
           <name>Object statuses</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品状态</name>
+        </label>
       </labels>
       <items>
         <item idno="pending_accession" enabled="1" default="1">
@@ -221,6 +309,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>pending accession</name_singular>
               <name_plural>pending accession</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>待入藏</name_singular>
+              <name_plural>待入藏</name_plural>
             </label>
           </labels>
         </item>
@@ -230,6 +322,10 @@
               <name_singular>accessioned</name_singular>
               <name_plural>accessioned</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>已入藏</name_singular>
+              <name_plural>已入藏</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="non_accessioned" enabled="1" default="0">
@@ -238,6 +334,10 @@
               <name_singular>non-accessioned</name_singular>
               <name_plural>non-accessioned</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>未入藏</name_singular>
+              <name_plural>未入藏</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="potential_acquisition" enabled="1" default="0">
@@ -245,6 +345,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>potential acquisition</name_singular>
               <name_plural>potential acquisitions</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>潜在获取</name_singular>
+              <name_plural>潜在获取</name_plural>
             </label>
           </labels>
         </item>
@@ -255,6 +359,9 @@
         <label locale="en_US">
           <name>Object deaccession types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品注销类型</name>
+        </label>
       </labels>
       <items>
         <item idno="disposed" enabled="1" default="1">
@@ -262,6 +369,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>disposed</name_singular>
               <name_plural>disposed</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>已处置</name_singular>
+              <name_plural>已处置</name_plural>
             </label>
           </labels>
         </item>
@@ -272,6 +383,9 @@
         <label locale="en_US">
           <name>Object acquisition types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品获取方式</name>
+        </label>
       </labels>
       <items>
         <item idno="gift" enabled="1" default="1">
@@ -279,6 +393,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>gift</name_singular>
               <name_plural>gifts</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>捐赠</name_singular>
+              <name_plural>捐赠</name_plural>
             </label>
           </labels>
         </item>
@@ -288,6 +406,10 @@
               <name_singular>bequest</name_singular>
               <name_plural>bequests</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>遗赠</name_singular>
+              <name_plural>遗赠</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="purchase" enabled="1" default="0">
@@ -295,6 +417,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>purchase</name_singular>
               <name_plural>purchases</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>购买</name_singular>
+              <name_plural>购买</name_plural>
             </label>
           </labels>
         </item>
@@ -304,6 +430,10 @@
               <name_singular>loan</name_singular>
               <name_plural>loans</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>借展</name_singular>
+              <name_plural>借展</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="long_term_loan" enabled="1" default="0">
@@ -311,6 +441,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>long-term loan</name_singular>
               <name_plural>long-term loans</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>长期借展</name_singular>
+              <name_plural>长期借展</name_plural>
             </label>
           </labels>
         </item>
@@ -321,6 +455,9 @@
         <label locale="en_US">
           <name>Object label types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品标签类型</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="0">
@@ -329,6 +466,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -336,6 +477,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -346,6 +491,9 @@
         <label locale="en_US">
           <name>Object workflow statuses</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品流程状态</name>
+        </label>
       </labels>
       <items>
         <item idno="new" enabled="1" default="1" value="0">
@@ -353,6 +501,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>new</name_singular>
               <name_plural>new</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>新建</name_singular>
+              <name_plural>新建</name_plural>
             </label>
           </labels>
         </item>
@@ -362,6 +514,10 @@
               <name_singular>editing in progress</name_singular>
               <name_plural>editing in progress</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>编目中</name_singular>
+              <name_plural>编目中</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="editing_complete" enabled="1" default="0" value="2">
@@ -369,6 +525,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>editing complete</name_singular>
               <name_plural>editing complete</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>编目完成</name_singular>
+              <name_plural>编目完成</name_plural>
             </label>
           </labels>
         </item>
@@ -378,6 +538,10 @@
               <name_singular>review in progress</name_singular>
               <name_plural>review in progress</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>审核中</name_singular>
+              <name_plural>审核中</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="completed" enabled="1" default="0" value="4">
@@ -385,6 +549,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>completed</name_singular>
               <name_plural>completed</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>已完成</name_singular>
+              <name_plural>已完成</name_plural>
             </label>
           </labels>
         </item>
@@ -395,6 +563,9 @@
         <label locale="en_US">
           <name>Object access statuses</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品访问状态</name>
+        </label>
       </labels>
       <items>
         <item idno="internal_only" enabled="1" default="1" value="0">
@@ -402,6 +573,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>not accessible to public</name_singular>
               <name_plural>not accessible to public</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>不对公众开放</name_singular>
+              <name_plural>不对公众开放</name_plural>
             </label>
           </labels>
         </item>
@@ -411,6 +586,10 @@
               <name_singular>restricted public access</name_singular>
               <name_plural>restricted public access</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>限制公众访问</name_singular>
+              <name_plural>限制公众访问</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="public_access" enabled="1" default="0" value="1">
@@ -418,6 +597,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>accessible to public</name_singular>
               <name_plural>accessible to public</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>可对公众开放</name_singular>
+              <name_plural>可对公众开放</name_plural>
             </label>
           </labels>
         </item>
@@ -428,6 +611,9 @@
         <label locale="en_US">
           <name>Object circulation statuses</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品流通状态</name>
+        </label>
       </labels>
       <items>
         <item idno="available" enabled="1" default="1">
@@ -435,6 +621,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Available</name_singular>
               <name_plural>Available</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>可用</name_singular>
+              <name_plural>可用</name_plural>
             </label>
           </labels>
         </item>
@@ -444,6 +634,10 @@
               <name_singular>In-library use only</name_singular>
               <name_plural>In-library use only</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>仅限馆内使用</name_singular>
+              <name_plural>仅限馆内使用</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="unavailable" enabled="1" default="0">
@@ -451,6 +645,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Unavailable</name_singular>
               <name_plural>Unavailable</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>不可用</name_singular>
+              <name_plural>不可用</name_plural>
             </label>
           </labels>
         </item>
@@ -461,6 +659,9 @@
         <label locale="en_US">
           <name>Object lot types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品案卷类型</name>
+        </label>
       </labels>
       <items>
         <item idno="gift" enabled="1" default="1">
@@ -468,6 +669,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>gift</name_singular>
               <name_plural>gifts</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>捐赠</name_singular>
+              <name_plural>捐赠</name_plural>
             </label>
           </labels>
         </item>
@@ -477,6 +682,10 @@
               <name_singular>restricted gift</name_singular>
               <name_plural>restricted gift</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>限制性捐赠</name_singular>
+              <name_plural>限制性捐赠</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="bequest" enabled="1" default="0">
@@ -484,6 +693,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>bequest</name_singular>
               <name_plural>bequests</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>遗赠</name_singular>
+              <name_plural>遗赠</name_plural>
             </label>
           </labels>
         </item>
@@ -493,6 +706,10 @@
               <name_singular>purchase</name_singular>
               <name_plural>purchases</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>购买</name_singular>
+              <name_plural>购买</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="loan" enabled="1" default="0">
@@ -501,6 +718,10 @@
               <name_singular>loan</name_singular>
               <name_plural>loans</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>借展</name_singular>
+              <name_plural>借展</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="long_term_loan" enabled="1" default="0">
@@ -508,6 +729,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>long-term loan</name_singular>
               <name_plural>long-term loans</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>长期借展</name_singular>
+              <name_plural>长期借展</name_plural>
             </label>
           </labels>
         </item>
@@ -518,6 +743,9 @@
         <label locale="en_US">
           <name>Object lot sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品案卷来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -525,6 +753,9 @@
       <labels>
         <label locale="en_US">
           <name>Object lot statuses</name>
+        </label>
+        <label locale="zh_CN">
+          <name>藏品案卷状态</name>
         </label>
       </labels>
       <items>
@@ -534,6 +765,10 @@
               <name_singular>pending accession</name_singular>
               <name_plural>pending accession</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>待入藏</name_singular>
+              <name_plural>待入藏</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="accessioned" enabled="1" default="0">
@@ -541,6 +776,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>accessioned</name_singular>
               <name_plural>accessioned</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>已入藏</name_singular>
+              <name_plural>已入藏</name_plural>
             </label>
           </labels>
         </item>
@@ -550,6 +789,10 @@
               <name_singular>non-accessioned</name_singular>
               <name_plural>non-accessioned</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>未入藏</name_singular>
+              <name_plural>未入藏</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="potential_acquisition" enabled="1" default="0">
@@ -557,6 +800,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>potential acquisition</name_singular>
               <name_plural>potential acquisitions</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>潜在获取</name_singular>
+              <name_plural>潜在获取</name_plural>
             </label>
           </labels>
         </item>
@@ -567,6 +814,9 @@
         <label locale="en_US">
           <name>Object lot label type values</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品案卷标签类型值</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="0">
@@ -575,6 +825,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -582,6 +836,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -592,6 +850,9 @@
         <label locale="en_US">
           <name>Loan types</name>
         </label>
+        <label locale="zh_CN">
+          <name>借展类型</name>
+        </label>
       </labels>
       <items>
         <item idno="in" enabled="1" default="0">
@@ -600,6 +861,10 @@
               <name_singular>loan in</name_singular>
               <name_plural>loans in</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>借入</name_singular>
+              <name_plural>借入</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="out" enabled="1" default="1">
@@ -607,6 +872,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>loan out</name_singular>
               <name_plural>loans out</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>借出</name_singular>
+              <name_plural>借出</name_plural>
             </label>
           </labels>
         </item>
@@ -617,6 +886,9 @@
         <label locale="en_US">
           <name>Loan sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>借展来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -625,6 +897,9 @@
         <label locale="en_US">
           <name>Movement type values</name>
         </label>
+        <label locale="zh_CN">
+          <name>移动类型值</name>
+        </label>
       </labels>
       <items>
         <item idno="movement" enabled="1" default="1">
@@ -632,6 +907,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>Movement</name_singular>
               <name_plural>Movements</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>移动</name_singular>
+              <name_plural>移动</name_plural>
             </label>
           </labels>
         </item>
@@ -642,6 +921,9 @@
         <label locale="en_US">
           <name>Movement sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>移动来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -649,6 +931,9 @@
       <labels>
         <label locale="en_US">
           <name>Entity types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>实体类型</name>
         </label>
       </labels>
       <items/>
@@ -658,6 +943,9 @@
         <label locale="en_US">
           <name>Entity sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>实体来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -665,6 +953,9 @@
       <labels>
         <label locale="en_US">
           <name>Entity label types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>实体标签类型</name>
         </label>
       </labels>
       <items>
@@ -674,6 +965,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -681,6 +976,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -691,6 +990,9 @@
         <label locale="en_US">
           <name>Place types</name>
         </label>
+        <label locale="zh_CN">
+          <name>地点类型</name>
+        </label>
       </labels>
       <items>
         <item idno="continent" enabled="1" default="0">
@@ -698,6 +1000,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>continent</name_singular>
               <name_plural>continents</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>大洲</name_singular>
+              <name_plural>大洲</name_plural>
             </label>
           </labels>
         </item>
@@ -707,6 +1013,10 @@
               <name_singular>country</name_singular>
               <name_plural>countries</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>国家</name_singular>
+              <name_plural>国家</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="state" enabled="1" default="0">
@@ -714,6 +1024,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>state/province</name_singular>
               <name_plural>state/province</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>州/省</name_singular>
+              <name_plural>州/省</name_plural>
             </label>
           </labels>
         </item>
@@ -723,6 +1037,10 @@
               <name_singular>city</name_singular>
               <name_plural>cities</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>城市</name_singular>
+              <name_plural>城市</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="county" enabled="1" default="0">
@@ -730,6 +1048,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>county</name_singular>
               <name_plural>counties</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>县</name_singular>
+              <name_plural>县</name_plural>
             </label>
           </labels>
         </item>
@@ -739,6 +1061,10 @@
               <name_singular>neighborhood</name_singular>
               <name_plural>neighborhoods</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>街区</name_singular>
+              <name_plural>街区</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="location" enabled="1" default="0">
@@ -746,6 +1072,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>location</name_singular>
               <name_plural>locations</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>位置</name_singular>
+              <name_plural>位置</name_plural>
             </label>
           </labels>
         </item>
@@ -755,6 +1085,10 @@
               <name_singular>river</name_singular>
               <name_plural>rivers</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>河流</name_singular>
+              <name_plural>河流</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="socken" enabled="1" default="0">
@@ -763,6 +1097,10 @@
               <name_singular>parish</name_singular>
               <name_plural>parishes</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>教区</name_singular>
+              <name_plural>教区</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="other" enabled="1" default="0">
@@ -770,6 +1108,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>other feature</name_singular>
               <name_plural>other features</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>其他特征</name_singular>
+              <name_plural>其他特征</name_plural>
             </label>
           </labels>
         </item>
@@ -780,6 +1122,9 @@
         <label locale="en_US">
           <name>Place label type values</name>
         </label>
+        <label locale="zh_CN">
+          <name>地点标签类型值</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="0">
@@ -788,9 +1133,17 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
             <label locale="en_US" preferred="1">
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
             </label>
           </labels>
         </item>
@@ -799,6 +1152,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -809,6 +1166,9 @@
         <label locale="en_US">
           <name>Place sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>地点来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -816,6 +1176,9 @@
       <labels>
         <label locale="en_US">
           <name>Occurrence types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>事件类型</name>
         </label>
       </labels>
       <items/>
@@ -825,6 +1188,9 @@
         <label locale="en_US">
           <name>Occurrence label types</name>
         </label>
+        <label locale="zh_CN">
+          <name>事件标签类型</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="0">
@@ -833,6 +1199,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -840,6 +1210,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -850,6 +1224,9 @@
         <label locale="en_US">
           <name>Occurrence sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>事件来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -857,6 +1234,9 @@
       <labels>
         <label locale="en_US">
           <name>Collection types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>收藏类型</name>
         </label>
       </labels>
       <items/>
@@ -866,6 +1246,9 @@
         <label locale="en_US">
           <name>Collection sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>收藏来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -873,6 +1256,9 @@
       <labels>
         <label locale="en_US">
           <name>Collection label types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>收藏标签类型</name>
         </label>
       </labels>
       <items>
@@ -882,6 +1268,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -889,6 +1279,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -899,6 +1293,9 @@
         <label locale="en_US">
           <name>Storage location types</name>
         </label>
+        <label locale="zh_CN">
+          <name>库房位置类型</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -906,6 +1303,9 @@
       <labels>
         <label locale="en_US">
           <name>Storage location sources</name>
+        </label>
+        <label locale="zh_CN">
+          <name>库房位置来源</name>
         </label>
       </labels>
       <items/>
@@ -915,6 +1315,9 @@
         <label locale="en_US">
           <name>Storage location label type values</name>
         </label>
+        <label locale="zh_CN">
+          <name>库房位置标签类型值</name>
+        </label>
       </labels>
       <items>
         <item idno="uf" enabled="1" default="0">
@@ -923,6 +1326,10 @@
               <name_singular>use for</name_singular>
               <name_plural>use for</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>用于</name_singular>
+              <name_plural>用于</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="alt" enabled="1" default="1">
@@ -930,6 +1337,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>alternate</name_singular>
               <name_plural>alternates</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>交替</name_singular>
+              <name_plural>交替项</name_plural>
             </label>
           </labels>
         </item>
@@ -940,6 +1351,9 @@
         <label locale="en_US">
           <name>Object representation types</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品影像类型</name>
+        </label>
       </labels>
       <items>
         <item idno="front" enabled="1" default="1">
@@ -948,6 +1362,10 @@
               <name_singular>front</name_singular>
               <name_plural>front</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>正面</name_singular>
+              <name_plural>正面</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="back" enabled="1" default="0">
@@ -955,6 +1373,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>back</name_singular>
               <name_plural>back</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>背面</name_singular>
+              <name_plural>背面</name_plural>
             </label>
           </labels>
         </item>
@@ -965,6 +1387,9 @@
         <label locale="en_US">
           <name>Object representation sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品影像来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -972,6 +1397,9 @@
       <labels>
         <label locale="en_US">
           <name>Tour types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>导览类型</name>
         </label>
       </labels>
       <items>
@@ -981,6 +1409,10 @@
               <name_singular>full tour</name_singular>
               <name_plural>full tours</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>完整导览</name_singular>
+              <name_plural>完整导览</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="short" enabled="1" default="0">
@@ -988,6 +1420,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>short tour</name_singular>
               <name_plural>short tours</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>简短导览</name_singular>
+              <name_plural>简短导览</name_plural>
             </label>
           </labels>
         </item>
@@ -998,6 +1434,9 @@
         <label locale="en_US">
           <name>Tour sources</name>
         </label>
+        <label locale="zh_CN">
+          <name>导览来源</name>
+        </label>
       </labels>
       <items/>
     </list>
@@ -1005,6 +1444,9 @@
       <labels>
         <label locale="en_US">
           <name>Tour stop types</name>
+        </label>
+        <label locale="zh_CN">
+          <name>导览站点类型</name>
         </label>
       </labels>
       <items>
@@ -1014,6 +1456,10 @@
               <name_singular>primary stop</name_singular>
               <name_plural>primary stops</name_plural>
             </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>主站点</name_singular>
+              <name_plural>主站点</name_plural>
+            </label>
           </labels>
         </item>
         <item idno="secondary" enabled="1" default="0">
@@ -1021,6 +1467,10 @@
             <label locale="en_US" preferred="1">
               <name_singular>optional stop</name_singular>
               <name_plural>optional stops</name_plural>
+            </label>
+            <label locale="zh_CN" preferred="1">
+              <name_singular>可选站点</name_singular>
+              <name_plural>可选站点</name_plural>
             </label>
           </labels>
         </item>
@@ -1034,6 +1484,10 @@
         <label locale="en_US">
           <name>Introduction</name>
           <description>Narrative description for set. This is the primary text used when publicly presenting the set.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>引言</name>
+          <description>集合的叙述性描述，是公开展示该集合时使用的主要文本。</description>
         </label>
       </labels>
       <settings>
@@ -1059,6 +1513,10 @@
           <name>Item description</name>
           <description>Narrative description for item in this set. This is the primary text used when publicly presenting the item in the context of this set.</description>
         </label>
+        <label locale="zh_CN">
+          <name>条目描述</name>
+          <description>该集合条目的叙述性描述，是在该集合语境下对外展示该条目时使用的主要文本。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1083,6 +1541,10 @@
           <name>Presentation type</name>
           <description>Determines how set is rendered when displayed to the public in the Pawtucket/Pawtucket2 front-end.</description>
         </label>
+        <label locale="zh_CN">
+          <name>呈现类型</name>
+          <description>决定该集合在 Pawtucket/Pawtucket2 前台对外展示时的呈现方式。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1104,6 +1566,10 @@
         <label locale="en_US">
           <name>Is primary item for set?</name>
           <description>The item marked as primary will be used to represent the set as a whole when included in a list of sets.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>是否作为该集合的主要条目？</name>
+          <description>标记为主要条目的条目，在集合列表中将代表整个集合对外展示。</description>
         </label>
       </labels>
       <settings>
@@ -1127,6 +1593,10 @@
           <name>Chronology element code</name>
           <description>Element code of date range element to be used when placing set items into chronological order.</description>
         </label>
+        <label locale="zh_CN">
+          <name>年表元素代码</name>
+          <description>将集合条目按时间顺序排列时所使用的日期范围元素代码。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1148,6 +1618,10 @@
         <label locale="en_US">
           <name>Authorization date</name>
           <description>The date when the loan was authorized.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>授权日期</name>
+          <description>借展获批的日期。</description>
         </label>
       </labels>
       <settings>
@@ -1172,6 +1646,10 @@
         <label locale="en_US">
           <name>Loan in date</name>
           <description>The date a loan will enter the institution.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>借入日期</name>
+          <description>借展藏品进入本机构的日期。</description>
         </label>
       </labels>
       <settings>
@@ -1198,6 +1676,10 @@
           <name>Loan out date</name>
           <description>The date a loan will enter the institution.</description>
         </label>
+        <label locale="zh_CN">
+          <name>借出日期</name>
+          <description>借展藏品进入本机构的日期。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">40</setting>
@@ -1223,6 +1705,10 @@
           <name>Loan return date</name>
           <description>The date a loan is due back to the lending institution.</description>
         </label>
+        <label locale="zh_CN">
+          <name>归还日期</name>
+          <description>借展藏品应归还出借机构的日期。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">40</setting>
@@ -1246,6 +1732,10 @@
         <label locale="en_US">
           <name>Loan renewal application date</name>
           <description>The date to apply for a renewal to the loan.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>续借申请日期</name>
+          <description>申请续借的日期。</description>
         </label>
       </labels>
       <settings>
@@ -1271,6 +1761,10 @@
           <name>Loan conditions</name>
           <description>A statement of the conditions on a loan.</description>
         </label>
+        <label locale="zh_CN">
+          <name>借展条件</name>
+          <description>关于借展条件的说明。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1294,6 +1788,10 @@
         <label locale="en_US">
           <name>Loan note</name>
           <description>General information about the loan.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>借展备注</name>
+          <description>借展的一般信息。</description>
         </label>
       </labels>
       <settings>
@@ -1319,6 +1817,10 @@
           <name>Loan purpose</name>
           <description>General information about the purpose of loan.</description>
         </label>
+        <label locale="zh_CN">
+          <name>借展目的</name>
+          <description>借展目的的一般信息。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1342,6 +1844,10 @@
         <label locale="en_US">
           <name>Movement method</name>
           <description>The method used in the movement of an object.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>移动方式</name>
+          <description>藏品移动所采用的方式。</description>
         </label>
       </labels>
       <settings>
@@ -1367,6 +1873,10 @@
           <name>Movement note</name>
           <description>Additional information about the movement of an object or group of objects.</description>
         </label>
+        <label locale="zh_CN">
+          <name>移动备注</name>
+          <description>关于单件或批量藏品移动的补充信息。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1390,6 +1900,10 @@
         <label locale="en_US">
           <name>Planned removal date</name>
           <description>The date an object is to be removed from its current location.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>计划移出日期</name>
+          <description>藏品计划移出当前位置的日期。</description>
         </label>
       </labels>
       <settings>
@@ -1415,6 +1929,10 @@
           <name>Planned removal date</name>
           <description>The date an object was actually removed from its current location.</description>
         </label>
+        <label locale="zh_CN">
+          <name>计划移出日期</name>
+          <description>藏品实际移出当前位置的日期。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">40</setting>
@@ -1438,6 +1956,10 @@
         <label locale="en_US">
           <name>Reason for move</name>
           <description>The purpose or reason for the movement of the object or group of objects.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>移动原因</name>
+          <description>藏品或批量藏品移动的目的或原因。</description>
         </label>
       </labels>
       <settings>
@@ -1463,6 +1985,10 @@
           <name>Introduction</name>
           <description>Narrative description for tour. This is the primary text used when publicly presenting the tour.</description>
         </label>
+        <label locale="zh_CN">
+          <name>引言</name>
+          <description>导览的叙述性描述，是公开展示该导览时使用的主要文本。</description>
+        </label>
       </labels>
       <settings>
         <setting name="fieldWidth">70</setting>
@@ -1486,6 +2012,10 @@
         <label locale="en_US">
           <name>Introduction</name>
           <description>Narrative description for tour stop. This is the primary text used when publicly presenting the stop.</description>
+        </label>
+        <label locale="zh_CN">
+          <name>引言</name>
+          <description>导览站点的叙述性描述，是公开展示该站点时使用的主要文本。</description>
         </label>
       </labels>
       <settings>
@@ -1511,6 +2041,10 @@
           <name>Georeference</name>
           <description>Location of this stop.</description>
         </label>
+        <label locale="zh_CN">
+          <name>地理坐标</name>
+          <description>该站点的位置。</description>
+        </label>
       </labels>
       <settings> </settings>
       <typeRestrictions>
@@ -1531,22 +2065,30 @@
         <label locale="en_US">
           <name>Loan editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>借展编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Short description of loan</setting>
+                <setting name="label" locale="zh_CN">借展简短描述</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add short description</setting>
+                <setting name="add_label" locale="zh_CN">添加简短描述</setting>
                 
                 
                 
@@ -1588,6 +2130,9 @@
           <labels>
             <label locale="en_US">
               <name>Relationships</name>
+            </label>
+            <label locale="zh_CN">
+              <name>关系</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_objects">
@@ -1608,21 +2153,29 @@
         <label locale="en_US">
           <name>Movement editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>移动编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Short description of movement</setting>
+                <setting name="label" locale="zh_CN">移动简短描述</setting>
                 
                 
                 <setting name="add_label" locale="en_US">Add short description</setting>
+                <setting name="add_label" locale="zh_CN">添加简短描述</setting>
                 
                 
               </settings>
@@ -1654,6 +2207,9 @@
           <labels>
             <label locale="en_US">
               <name>Relationships</name>
+            </label>
+            <label locale="zh_CN">
+              <name>关系</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_objects">
@@ -1674,12 +2230,18 @@
         <label locale="en_US">
           <name>List editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>词表编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
@@ -1709,12 +2271,18 @@
         <label locale="en_US">
           <name>List item editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>词表项编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="hier_location">
@@ -1759,6 +2327,9 @@
           <labels>
             <label locale="en_US">
               <name>Alternate names</name>
+            </label>
+            <label locale="zh_CN">
+              <name>交替名称</name>
             </label></labels>
           <bundlePlacements>
             <placement code="nonpreferred_labels">
@@ -1770,6 +2341,9 @@
           <labels>
             <label locale="en_US">
               <name>Related list items</name>
+            </label>
+            <label locale="zh_CN">
+              <name>相关词表项</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_list_items">
@@ -1784,22 +2358,30 @@
         <label locale="en_US">
           <name>Relationship types configuration editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>关系类型配置编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Relationship names</setting>
+                <setting name="label" locale="zh_CN">关系名称</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add relationship name</setting>
+                <setting name="add_label" locale="zh_CN">添加关系名称</setting>
                 
                 
                 
@@ -1811,17 +2393,8 @@
             <placement code="is_default">
               <bundle>is_default</bundle>
             </placement>
-            <placement code="sub_type_left_id">
-              <bundle>sub_type_left_id</bundle>
-            </placement>
-            <placement code="include_subtypes_left">
-              <bundle>include_subtypes_left</bundle>
-            </placement>
-            <placement code="sub_type_right_id">
-              <bundle>sub_type_right_id</bundle>
-            </placement>
-            <placement code="include_subtypes_right">
-              <bundle>include_subtypes_right</bundle>
+            <placement code="ca_relationship_type_restrictions">
+              <bundle>ca_relationship_type_restrictions</bundle>
             </placement>
             <placement code="rank">
               <bundle>rank</bundle>
@@ -1838,22 +2411,30 @@
         <label locale="en_US">
           <name>Set editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>集合编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="set_info" default="1">
           <labels>
             <label locale="en_US">
               <name>Set info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>集合信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Set title</setting>
+                <setting name="label" locale="zh_CN">集合题名</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add title</setting>
+                <setting name="add_label" locale="zh_CN">添加题名</setting>
                 
                 
                 
@@ -1883,6 +2464,9 @@
           <labels>
             <label locale="en_US">
               <name>Items</name>
+            </label>
+            <label locale="zh_CN">
+              <name>条目</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_set_items">
@@ -1897,22 +2481,30 @@
         <label locale="en_US">
           <name>Set item editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>集合条目编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Caption</setting>
+                <setting name="label" locale="zh_CN">说明文字</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add caption</setting>
+                <setting name="add_label" locale="zh_CN">添加说明文字</setting>
                 
                 
                 
@@ -1933,22 +2525,30 @@
         <label locale="en_US">
           <name>Search forms configuration editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>检索表单配置编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Form name</setting>
+                <setting name="label" locale="zh_CN">形式名称</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add form name</setting>
+                <setting name="add_label" locale="zh_CN">添加形式名称</setting>
                 
                 
                 
@@ -1984,22 +2584,30 @@
         <label locale="en_US">
           <name>Display list configuration editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>展示列表配置编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Display list name</setting>
+                <setting name="label" locale="zh_CN">展示列表名称</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add display list name</setting>
+                <setting name="add_label" locale="zh_CN">添加展示列表名称</setting>
                 
                 
                 
@@ -2029,6 +2637,9 @@
           <labels>
             <label locale="en_US">
               <name>Display list</name>
+            </label>
+            <label locale="zh_CN">
+              <name>展示列表</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_bundle_display_placements">
@@ -2043,6 +2654,9 @@
         <label locale="en_US">
           <name>Metadata alert rule editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>元数据提醒规则编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
@@ -2050,13 +2664,18 @@
             <label locale="en_US">
               <name>Basic info</name>
             </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
+            </label>
           </labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Metadata alert rule name</setting>
+                <setting name="label" locale="zh_CN">元数据提醒规则名称</setting>
                 <setting name="add_label" locale="en_US">Add name</setting>
+                <setting name="add_label" locale="zh_CN">添加名称</setting>
               </settings>
             </placement>
             <placement code="ca_metadata_alert_triggers">
@@ -2066,14 +2685,18 @@
               <bundle>ca_users</bundle>
               <settings>
                 <setting name="label" locale="en_US">Recipient users</setting>
+                <setting name="label" locale="zh_CN">接收用户</setting>
                 <setting name="add_label" locale="en_US">Add user</setting>
+                <setting name="add_label" locale="zh_CN">添加用户</setting>
               </settings>
             </placement>
             <placement code="ca_user_groups">
               <bundle>ca_user_groups</bundle>
               <settings>
                 <setting name="label" locale="en_US">Recipient user groups</setting>
+                <setting name="label" locale="zh_CN">接收用户组</setting>
                 <setting name="add_label" locale="en_US">Add group</setting>
+                <setting name="add_label" locale="zh_CN">添加分组</setting>
               </settings>
             </placement>
             <placement code="ca_metadata_alert_rule_type_restrictions">
@@ -2091,22 +2714,30 @@
         <label locale="en_US">
           <name>Tour editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>导览编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Tour title</setting>
+                <setting name="label" locale="zh_CN">导览题名</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add title</setting>
+                <setting name="add_label" locale="zh_CN">添加题名</setting>
                 
                 
                 
@@ -2139,22 +2770,30 @@
         <label locale="en_US">
           <name>Tour stop editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>导览站点编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label></labels>
           <bundlePlacements>
             <placement code="preferred_labels">
               <bundle>preferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Tour stop title</setting>
+                <setting name="label" locale="zh_CN">导览站点题名</setting>
                 
                 
                 
                 <setting name="add_label" locale="en_US">Add title</setting>
+                <setting name="add_label" locale="zh_CN">添加题名</setting>
                 
                 
                 
@@ -2187,6 +2826,9 @@
           <labels>
             <label locale="en_US">
               <name>Relationships</name>
+            </label>
+            <label locale="zh_CN">
+              <name>关系</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_objects">
@@ -2213,6 +2855,9 @@
           <labels>
             <label locale="en_US">
               <name>Keywords</name>
+            </label>
+            <label locale="zh_CN">
+              <name>关键词</name>
             </label></labels>
           <bundlePlacements>
             <placement code="ca_list_items">
@@ -2227,12 +2872,18 @@
         <label locale="en_US">
           <name>Site page editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>站点页面编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="1">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label>
           </labels>
           <bundlePlacements>
@@ -2263,12 +2914,18 @@
         <label locale="en_US">
           <name>Object representation editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>藏品影像编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="screen_23_0" default="0">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label>
           </labels>
           <bundlePlacements>
@@ -2302,12 +2959,18 @@
         <label locale="en_US">
           <name>Data dictionary editor</name>
         </label>
+        <label locale="zh_CN">
+          <name>数据字典编辑器</name>
+        </label>
       </labels>
       <screens>
         <screen idno="basic" default="0" color="000000">
           <labels>
             <label locale="en_US">
               <name>Basic info</name>
+            </label>
+            <label locale="zh_CN">
+              <name>基本信息</name>
             </label>
           </labels>
           <bundlePlacements>
@@ -2340,9 +3003,11 @@
               <typename>is lent from</typename>
               <typename_reverse>is lender of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>从其借入</typename>
+              <typename_reverse>出借方为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
         <type code="borrower" default="1">
           <labels>
@@ -2350,9 +3015,11 @@
               <typename>is borrowed from</typename>
               <typename_reverse>is borrower of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>借自</typename>
+              <typename_reverse>借入方为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
         <type code="authorizer" default="1">
           <labels>
@@ -2360,9 +3027,11 @@
               <typename>is authorized by</typename>
               <typename_reverse>is authorizer</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>由…授权</typename>
+              <typename_reverse>授权方为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2374,9 +3043,11 @@
               <typename>is located at</typename>
               <typename_reverse>is location of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>位于</typename>
+              <typename_reverse>所在地为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2388,9 +3059,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2402,9 +3075,11 @@
               <typename>was authorized by</typename>
               <typename_reverse>was authorizer</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>由…批准</typename>
+              <typename_reverse>曾为批准方</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
         <type code="mover" default="1">
           <labels>
@@ -2412,9 +3087,11 @@
               <typename>was moved by</typename>
               <typename_reverse>was mover</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>由…移动</typename>
+              <typename_reverse>曾为移动方</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2426,9 +3103,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2440,9 +3119,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2454,9 +3135,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2468,9 +3151,11 @@
               <typename>is located at</typename>
               <typename_reverse>is location of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>位于</typename>
+              <typename_reverse>所在地为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2482,9 +3167,11 @@
               <typename>is located at</typename>
               <typename_reverse>is location of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>位于</typename>
+              <typename_reverse>所在地为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2496,9 +3183,11 @@
               <typename>was created by</typename>
               <typename_reverse>is creator</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>由…创作</typename>
+              <typename_reverse>创作者为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
         <type code="rights_holder" default="1">
           <labels>
@@ -2506,9 +3195,11 @@
               <typename>rights held by</typename>
               <typename_reverse>is rights holder</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>权利由…持有</typename>
+              <typename_reverse>权利人为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2520,9 +3211,11 @@
               <typename>depicts</typename>
               <typename_reverse>depicts</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>描绘</typename>
+              <typename_reverse>描绘</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2534,9 +3227,11 @@
               <typename>depicts</typename>
               <typename_reverse>depicts</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>描绘</typename>
+              <typename_reverse>描绘</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2548,9 +3243,11 @@
               <typename>has subject</typename>
               <typename_reverse>is subject</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>主题为</typename>
+              <typename_reverse>为其主题</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2562,9 +3259,11 @@
               <typename>part of</typename>
               <typename_reverse>part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>属于</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2576,9 +3275,11 @@
               <typename>current location</typename>
               <typename_reverse>current location</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>现藏地</typename>
+              <typename_reverse>现藏地</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2590,9 +3291,11 @@
               <typename>related</typename>
               <typename_reverse>related</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关</typename>
+              <typename_reverse>相关</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2604,9 +3307,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2618,9 +3323,11 @@
               <typename>has subject</typename>
               <typename_reverse>is subject</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>主题为</typename>
+              <typename_reverse>为其主题</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2632,9 +3339,11 @@
               <typename>is located at</typename>
               <typename_reverse>is location of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>位于</typename>
+              <typename_reverse>所在地为</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2646,9 +3355,11 @@
               <typename>has subject</typename>
               <typename_reverse>is subject</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>主题为</typename>
+              <typename_reverse>为其主题</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2660,9 +3371,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2674,9 +3387,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2688,9 +3403,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2703,9 +3420,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2718,9 +3437,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2733,9 +3454,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2748,9 +3471,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2763,9 +3488,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2778,9 +3505,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2793,9 +3522,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2808,9 +3539,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2823,9 +3556,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2838,9 +3573,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2853,9 +3590,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2868,9 +3607,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2883,9 +3624,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2898,9 +3641,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2913,9 +3658,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2928,9 +3675,11 @@
               <typename>contains</typename>
               <typename_reverse>part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2943,9 +3692,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2958,9 +3709,11 @@
               <typename>has as part of</typename>
               <typename_reverse>is part of</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>包含其为组成部分</typename>
+              <typename_reverse>属于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2973,9 +3726,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -2988,9 +3743,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -3003,9 +3760,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -3018,9 +3777,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft> </subTypeLeft>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -3033,9 +3794,11 @@
               <typename>is related to</typename>
               <typename_reverse>is related to</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>相关于</typename>
+              <typename_reverse>相关于</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft/>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -3048,9 +3811,11 @@
               <typename>has subject</typename>
               <typename_reverse>is subject</typename_reverse>
             </label>
+            <label locale="zh_CN">
+              <typename>主题为</typename>
+              <typename_reverse>为其主题</typename_reverse>
+            </label>
           </labels>
-          <subTypeLeft/>
-          <subTypeRight/>
         </type>
       </types>
     </relationshipTable>
@@ -3200,6 +3965,9 @@
         <label locale="en_US">
           <name>Extended search</name>
         </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
+        </label>
       </labels>
       <settings>
         <setting name="form_width">3</setting>
@@ -3209,6 +3977,7 @@
           <bundle>ca_object_labels.name</bundle>
           <settings>
             <setting name="label" locale="en_US">Title</setting>
+            <setting name="label" locale="zh_CN">题名</setting>
           </settings>
         </placement>
         <placement code="idno">
@@ -3232,6 +4001,9 @@
       <labels>
         <label locale="en_US">
           <name>Extended search</name>
+        </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
         </label>
       </labels>
       <settings>
@@ -3266,6 +4038,9 @@
         <label locale="en_US">
           <name>Extended search</name>
         </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
+        </label>
       </labels>
       <settings>
         <setting name="form_width">3</setting>
@@ -3293,6 +4068,9 @@
         <label locale="en_US">
           <name>Extended search</name>
         </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
+        </label>
       </labels>
       <settings>
         <setting name="form_width">3</setting>
@@ -3302,6 +4080,7 @@
           <bundle>ca_occurrence_labels.name</bundle>
           <settings>
             <setting name="label" locale="en_US">Title</setting>
+            <setting name="label" locale="zh_CN">题名</setting>
           </settings>
         </placement>
         <placement code="idno">
@@ -3319,6 +4098,9 @@
       <labels>
         <label locale="en_US">
           <name>Extended search</name>
+        </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
         </label>
       </labels>
       <settings>
@@ -3347,6 +4129,9 @@
         <label locale="en_US">
           <name>Extended search</name>
         </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
+        </label>
       </labels>
       <settings>
         <setting name="form_width">3</setting>
@@ -3364,6 +4149,9 @@
       <labels>
         <label locale="en_US">
           <name>Extended search</name>
+        </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
         </label>
       </labels>
       <settings>
@@ -3385,6 +4173,9 @@
       <labels>
         <label locale="en_US">
           <name>Extended search</name>
+        </label>
+        <label locale="zh_CN">
+          <name>高级检索</name>
         </label>
       </labels>
       <settings>

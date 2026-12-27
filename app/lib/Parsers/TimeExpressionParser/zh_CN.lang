@@ -8,18 +8,21 @@ monthListDisplay = [一月, 二月, 三月, 四月, 五月, 六月, 七月, 八�
 
 # Hash table mapping acceptable month names to the display names defined in 'monthList'
 monthTable = {
-	一月 = january, jan. = january,
-	二月 = february, feb. = february,
-	三月 = march, mar. = march,
-	四月 = april, apr. = april,
-	五月 = may,
-	六月 = june, jun. = june,
-	七月 = july, jul. = july,
-	八月 = august, aug. = august,
-	九月 = september, sep. = september,
-	十月 = october, oct. = october,
-	十一月 = november, nov. = november,
-	十二月 = december, dec. = december
+
+    jan = 一月, jan. = 一月,
+	feb = 二月, feb. = 二月,
+	mar = 三月, mar. = 三月,
+	apr = 四月, apr. = 四月,
+	ma = 五月,
+	jun = 六月, jun. = 六月,
+	jul = 七月, jul. = 七月,
+	aug = 八月, aug. = 八月,
+	sep = 九月, sep. = 九月,
+	sept = 九月, sept. = 九月,
+	oct = 十月, oct. = 十月,
+	nov = 十一月, nov. = 十一月,
+	dec = 十二月, dec. = 十二月
+	
 }
 
 # List of day names, starting with Sunday

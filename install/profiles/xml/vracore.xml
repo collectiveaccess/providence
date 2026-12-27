@@ -160,8 +160,8 @@
               <name_plural>former</name_plural>
             </label>
             <label locale="zh_CN" preferred="1">
-              <name_singular>原</name_singular>
-              <name_plural>原</name_plural>
+              <name_singular>原自</name_singular>
+              <name_plural>原自</name_plural>
             </label>
           </labels>
         </item>
@@ -316,8 +316,8 @@
               <name_plural>former</name_plural>
             </label>
             <label locale="zh_CN" preferred="1">
-              <name_singular>原</name_singular>
-              <name_plural>原</name_plural>
+              <name_singular>原自</name_singular>
+              <name_plural>原自</name_plural>
             </label>
           </labels>
         </item>
@@ -6253,9 +6253,9 @@
               <bundle>nonpreferred_labels</bundle>
               <settings>
                 <setting name="label" locale="en_US">Alternate titles</setting>
-                <setting name="label" locale="zh_CN">交替题名</setting>
+                <setting name="label" locale="zh_CN">别名</setting>
                 <setting name="add_label" locale="en_US">Add alternate title</setting>
-                <setting name="add_label" locale="zh_CN">添加交替题名</setting>
+                <setting name="add_label" locale="zh_CN">添加别名</setting>
               </settings>
             </placement>
             <placement code="ca_entities">
