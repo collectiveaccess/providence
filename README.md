@@ -1,4 +1,4 @@
-# README: Providence version 2.0.13
+# README: Providence version 2.0.14
 
 ### About CollectiveAccess
 
@@ -14,7 +14,7 @@ This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.
 
 Version 2.0.14 provides security fixes and minor improvements:
 
-* You can now set the `__CA_TRUST_PROXY__` constant in `setup.php` to trust reverse proxies to report correct user IP addresses. As of 2.0.13 you must enumerate the proxies used in `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used. Setting `__CA_TRUST_PROXY__` allows for the pre-2.0.13 behavior where all proxies are implicitly trusted to report truthfully and the addresses they report are used as-provided. 
+* You can now set the `__CA_TRUST_PROXY__` constant in `setup.php` to trust reverse proxies to report correct user IP addresses. As of 2.0.14 you must enumerate the proxies used in `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used. Setting `__CA_TRUST_PROXY__` allows for the pre-2.0.14 behavior where all proxies are implicitly trusted to report truthfully and the addresses they report are used as-provided. 
 * The display template debugger now requires administrative access.
 * User password-related user fields are no longer accessible in display templates. Previous to this version, it was possible to include passwords and user preference settings in a display template, potentially disclosing sensitive data.
 * An obsolete GraphQL endpoint for submission of data via an now-unsupported client application was removed.
