@@ -18,6 +18,9 @@ Version 2.0.14 provides security fixes and minor improvements:
 * The display template debugger now requires administrative access.
 * User password-related user fields are no longer accessible in display templates. Previous to this version, it was possible to include passwords and user preference settings in a display template, potentially disclosing sensitive data.
 * An obsolete GraphQL endpoint for submission of data via an now-unsupported client application was removed.
+* IIIF image manifests are no longer served unless user is logged in.
+* Now enforce site page (content management) editor actions (create, edit, delete). They had previously been ignored.
+* Now enforce object editor actions when creating components. They had previously been ignored.
 
 
 ### What's New in 2.0

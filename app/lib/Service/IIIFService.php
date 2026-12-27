@@ -684,7 +684,18 @@ class IIIFService {
 	 *
 	 */
 	public static function manifest($identifiers, ?array $options=null) : array {
+		global $g_request;
 		if(!$identifiers) { return null; }
+		if(!is_a($g_request, "RequestHTTP")) { throw new AccessException(_t('No request')); }
+		if(defined('__CA_APP_TYPE__') && (__CA_APP_TYPE__ === 'PROVIDENCE') && !$g_request->isLoggedIn()) {
+			throw new AccessException(_t('Not logged in'));
+		}
+		if(defined('__CA_APP_TYPE__') && (__CA_APP_TYPE__ === 'PAWTUCKET') && Configuration::load('authentication.conf')->get('iiif_use_authentication') && !$request->isLoggedIn()) {
+			if(!$g_request->doAuthentication(['noPublicUsers' => true, "dont_redirect" => true, "no_headers" => true])) {
+				throw new AccessException(_t('Not logged in'));
+			}
+		}
+		
 		if(!is_array($identifiers)) { $identifiers = [$identifiers]; }
 		
 		$render = caGetOption('render', $options, 'MixedMedia');
@@ -716,6 +727,8 @@ class IIIFService {
 	public static function search($identifier, ?array $options=null) : ?array {
 		global $g_request;
 		if(!$identifier) { return null; }
+		if(!is_a($g_request, "RequestHTTP")) { throw new AccessException(_t('No request')); }
+		
 		$media = self::getMediaInstance($identifier, $g_request);
 		$target = caGetOption('target', $options, null);
 		$q = caGetOption('q', $options, null);
@@ -875,6 +888,8 @@ class IIIFService {
 		if(!is_array($media = self::getMediaInstance($identifier, $request))) {
 			throw new IIIFAccessException(_t('Unknown error'), 400);
 		}
+		$public_values = caGetUserAccessValues($request);
+				
 		$data = json_decode($request->getRawPostData() ?? null, true);
 		
 		$mode = caGetOption('mode', $options, $request->getParameter('mode', pString));
@@ -886,12 +901,15 @@ class IIIFService {
 		}
 		
 		$t_media = $media['instance'];
+		if(is_array($public_values) && (sizeof($public_values) && !in_array($t_media->get('access'), $public_values))) { 
+			return [];
+		}
 		$representation_id = $t_media->getPrimaryKey();
 		
 		$annotation_type = $t_media->getAnnotationType();
 		$is_timebased = in_array($annotation_type, ['TimeBasedAudio', 'TimeBasedVideo']);
 		
-  		$annotations = $t_media->getAnnotations(['vtt' => $is_timebased]) ?? [];
+  		$annotations = ($request->isLoggedIn()) ? ($t_media->getAnnotations(['vtt' => $is_timebased]) ?? []) : [];
   		$t_media->annotationMode('user');
   		$annotations = array_merge($annotations, $t_media->getAnnotations(['vtt' => $is_timebased, 'session_id' => Session::getSessionID(), 'user_id' => $request->getUserID()]) ?? []);
   		
@@ -905,8 +923,7 @@ class IIIFService {
 				switch(strtoupper($method)) {
 					case 'DELETE':
 						if($id = ($data['annotation']['id'] ?? null)) {
-							if($t_anno = ca_user_representation_annotations::findAsInstance(['representation_id' => $representation_id, 'annotation_id' => $id])) {
-								// TODO: check ownership
+							if($t_anno = self::_getAnnotation($g_request, $representation_id, $id)) {
 								if($t_anno->delete(true)) {
 									$annotations = array_filter($annotations, function($v) use ($id) {
 										return ($id != $v['annotation_id']);
@@ -1031,6 +1048,19 @@ class IIIFService {
 		} else {
 			return $config->get('site_host').$config->get('ca_url_root')."/manifest";
 		}
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	private static function _getAnnotation(RequestHTTP $request, int $representation_id, int $annotation_id) : ?ca_user_representation_annotations {
+		$t_anno = ca_user_representation_annotations::findAsInstance(['representation_id' => $representation_id, 'annotation_id' => $annotation_id]);
+		if($request->isLoggedIn()) {
+			if($t_anno->get('user_id') == $request->getUserID()) { return $t_anno; }
+		} else {
+			if($t_anno->get('session_id') == Session::getSessionID()) { return $t_anno; }
+		}
+		return null;
 	}
 	# -------------------------------------------------------
 }
