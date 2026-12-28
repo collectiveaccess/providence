@@ -370,6 +370,7 @@ if (!RequestHTTP::isAjax()) {
 					maxFilesize: <?= caReturnValueInBytes(ini_get('upload_max_filesize')); ?>,
 					maxFilesizeTxt: "<?= $upload_max_filesize; ?>",
 					primaryID: <?= $primary_id ? $primary_id : 'null'; ?>,
+					csrfToken: <?= json_encode(caGenerateCSRFToken($this->request)); ?>,
 					uploadAreaMessage: <?= json_encode(caNavIcon(__CA_NAV_ICON_ADD__, '30px').'<div style=\'margin-top: 5px;\'>'._t("Upload media").'</div>'); ?>,
 					uploadAreaIndicator: <?= json_encode(caNavIcon(__CA_NAV_ICON_SPINNER__, '30px').'<br/>'._t("Uploading... %percent")); ?>,
 				});	
