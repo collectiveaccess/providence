@@ -2746,6 +2746,10 @@ class BaseEditorController extends ActionController {
 			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/2320?r='.urlencode($this->request->getFullUrlPath()));
 			return;
 		}
+		if (!caValidateCSRFToken($this->request, null, ['notifications' => $this->notification])) {
+			throw new ApplicationException(_t('CSRF check failed'));
+			return;
+		}
 		
 		$this->response->setContentType("application/json");
 
