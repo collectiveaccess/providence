@@ -117,6 +117,13 @@ BaseModel::$s_ca_models_definitions['ca_editor_uis'] = array(
 				'DEFAULT' => '',
 				"MEDIA_PROCESSING_SETTING" => 'ca_icons',
 				'LABEL' => _t('Icon'), 'DESCRIPTION' => _t('Optional icon to identify the editor UI with')
+		),
+		'settings' => array(
+				'FIELD_TYPE' => FT_VARS, 'DISPLAY_TYPE' => DT_OMIT, 
+				'DISPLAY_WIDTH' => 88, 'DISPLAY_HEIGHT' => 15,
+				'IS_NULL' => false, 
+				'DEFAULT' => '',
+				'LABEL' => _t('Settings'), 'DESCRIPTION' => _t('Settings')
 		)
  	)
 );
@@ -1654,7 +1661,9 @@ class ca_editor_uis extends BundlableLabelableBaseModelWithAttributes {
 		];
 	}
 	# ----------------------------------------
-
+	/**
+	 *
+	 */
 	public function invalidateScreenCache($po_screen, $pa_options=null){
 		if (!($vn_id = $this->getPrimaryKey())) { return false; }
 		$pn_type_id = $po_screen->getTypeID();
@@ -1662,4 +1671,12 @@ class ca_editor_uis extends BundlableLabelableBaseModelWithAttributes {
 
 		unset(ca_editor_uis::$s_screen_cache[$vs_cache_key]);
 	}
+	# ----------------------------------------
+	/**
+	 *
+	 */
+	protected function _checkSetupTableActionsForReadableSaveableDeleteable() {
+		return ['can_configure_user_interfaces'];
+	}
+	# -----------------------------------------
 }

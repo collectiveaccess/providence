@@ -633,7 +633,7 @@ class BrowseEngine extends BaseFindEngine {
 				if (!($t_table = Datamodel::getInstanceByTableName($va_facet_info['table'], true))) { break; }
 				if (!$t_table->load($pn_row_id)) { return '???'; }
 				if($t_table->get('parent_id')) { 
-					return $t_table->get($t_table->tableName().".hierarchy.preferred_labels", ['delimiter' => ' ➜ ']);
+					return $t_table->get(($va_facet_info['template'] ?? null) ? $va_facet_info['template'] : $t_table->tableName().".hierarchy.preferred_labels", ($va_facet_info['template'] ?? null) ? [] : ['delimiter' => ' ➜ ']);
 				}
 				return $t_table->getLabelForDisplay();
 				break;
@@ -4484,7 +4484,12 @@ class BrowseEngine extends BaseFindEngine {
 									$va_list_child_count_cache[$vn_parent_id]++;
 								}
 							}
-							$va_list_label_cache = $t_list_item->getPreferredDisplayLabelsForIDs($va_values);
+							
+							if($va_facet_info['template'] ?? null) {
+								$va_list_label_cache = caProcessTemplateForIds($va_facet_info['template'], "ca_list_items", $va_values, ['returnAsArray' => true, 'indexWithIDs' => true]);
+							} else {
+								$va_list_label_cache = $t_list_item->getPreferredDisplayLabelsForIDs($va_values);
+							}
 
 							// Translate value idnos to ids
 							if (is_array($va_suppress_values)) { $va_suppress_values = ca_lists::getItemIDsFromList($list_id, $va_suppress_values, ['noChildren' => true]); }
@@ -4716,6 +4721,9 @@ class BrowseEngine extends BaseFindEngine {
 					}
 
 					ksort($va_values);
+					if(strtolower($va_facet_info['sort_direction'] ?? null) == 'desc') {
+						$va_values = array_reverse($va_values);
+					}
 					return $va_values;
 				}
 				break;
@@ -4884,7 +4892,14 @@ class BrowseEngine extends BaseFindEngine {
 										continue;
 									}
 							
-								if (!$row_id || !($vs_label = $qr_res->getWithTemplate($vs_template, $va_config))) { continue; }
+								$vs_label = null;
+								if($vs_template) {
+									$vs_label = trim($qr_res->getWithTemplate($vs_template, $va_config));
+								}
+								if(!$vs_label) {
+									$vs_label = trim(join(" → ", $qr_res->get("{$current_table_name}.hierarchy.preferred_labels", ['returnAsArray' => true])));
+								}
+								if (!$row_id || !$vs_label) { continue; }
 								$va_values[$vs_id = "{$current_table_num}:{$type_id}:{$row_id}"] = array(
 									'id' => $vs_id,
 									'label' => $vs_label,
@@ -5103,8 +5118,14 @@ class BrowseEngine extends BaseFindEngine {
 						}
 
 						$vs_order_by = (sizeof($va_orderbys) ? "ORDER BY ".join(', ', $va_orderbys) : '');
+						// Count distinct browse subjects for related facets to avoid
+						// counting the same object multiple times through joined records.
+						$vs_count = !empty($va_facet_info['relative_to'])
+							? 'COUNT(DISTINCT '.$t_subject->primaryKey(true).')'
+							: 'COUNT(*)';
+
 						$vs_sql = "
-							SELECT COUNT(*) _count, lil.item_id, lil.name_singular, lil.name_plural, lil.name_sort, lil.locale_id, li.`rank`, li.idno_sort, li.parent_id
+							SELECT {$vs_count} _count, lil.item_id, lil.name_singular, lil.name_plural, lil.name_sort, lil.locale_id, li.`rank`, li.idno_sort, li.parent_id
 							FROM ca_list_items li
 							INNER JOIN ca_list_item_labels AS lil ON lil.item_id = li.item_id
 							{$vs_join_sql}

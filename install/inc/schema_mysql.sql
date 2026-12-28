@@ -4757,6 +4757,7 @@ create table ca_editor_uis (
 	editor_code varchar(100) null,
 	color char(6) null,
 	icon longblob not null,
+    settings longtext not null,
 	
 	primary key 				(ui_id),
 	index i_user_id				(user_id),
@@ -5015,7 +5016,7 @@ create table ca_sets (
     tagging_status tinyint unsigned not null default 0,
     rating_status tinyint unsigned not null default 0,
 	set_code    varchar(100) null,
-	set_code_sort varchar(1024) null,
+	set_code_sort varchar(768) null,
 	table_num	tinyint unsigned not null,
 	access		tinyint unsigned not null default 0,	
 	status		tinyint unsigned not null default 0,
@@ -5191,6 +5192,24 @@ create table ca_sets_x_anonymous_access (
 	unique index u_name				(set_id, name),
 	
    constraint fk_ca_sets_x_anonymous_access_set_id foreign key (set_id)
+      references ca_sets (set_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
+create table ca_set_type_restrictions (
+   restriction_id                 int unsigned                   not null AUTO_INCREMENT,
+   table_num                      tinyint unsigned               not null,
+   type_id                        int unsigned,
+   set_id                          int unsigned                   not null,
+   include_subtypes               tinyint unsigned               not null default 0,
+   settings                       longtext                       not null,
+   `rank`                           smallint unsigned              not null default 0,
+   primary key (restriction_id),
+   
+   index i_set_id				(set_id),
+   index i_type_id				(type_id),
+   constraint fk_ca_set_type_restrictions_set_id foreign key (set_id)
       references ca_sets (set_id) on delete restrict on update restrict
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
@@ -7914,6 +7933,7 @@ create index i_type_id on ca_history_tracking_current_value_labels(type_id);
 create index i_locale_id on ca_history_tracking_current_value_labels(locale_id);
 create index i_effective_date ON ca_history_tracking_current_value_labels(sdatetime, edatetime);
 
+
 /*==========================================================================*/
 create table ca_persistent_cache (
     cache_key         char(32) not null primary key,
@@ -7928,15 +7948,102 @@ create table ca_persistent_cache (
 
 
 /*==========================================================================*/
+create table ca_user_mfa (
+   mfa_id                         int unsigned                   not null AUTO_INCREMENT,
+   user_id                        int unsigned                   not null,
+   mfa_type                       varchar(20)                    not null,
+   secret                         varchar(255)                   not null,
+   created_on                     int unsigned                   not null,
+   enabled_on                     int unsigned                   null,
+   last_used_step                 bigint unsigned                not null default 0,
+   primary key (mfa_id),
+   
+   unique index u_user_type (user_id, mfa_type),
+   constraint fk_ca_user_mfa_user_id foreign key (user_id)
+      references ca_users (user_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
+create table ca_user_mfa_recovery_codes (
+   code_id                        int unsigned                   not null AUTO_INCREMENT,
+   user_id                        int unsigned                   not null,
+   code_hash                      varchar(255)                   not null,
+   created_on                     int unsigned                   not null,
+   primary key (code_id),
+   
+   index i_user_id (user_id),
+   constraint fk_ca_user_mfa_recovery_codes_user_id foreign key (user_id)
+      references ca_users (user_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
+create table ca_user_mfa_devices (
+   device_id                      int unsigned                   not null AUTO_INCREMENT,
+   user_id                        int unsigned                   not null,
+   selector                       char(24)                       not null,
+   validator_hash                 char(64)                       not null,
+   user_agent                     varchar(255)                   not null default '',
+   ip_addr                        varchar(39)                    not null default '',
+   created_on                     int unsigned                   not null,
+   expires_on                     int unsigned                   not null,
+   last_used_on                   int unsigned                   null,
+   primary key (device_id),
+   
+   unique index u_selector (selector),
+   index i_user_id (user_id),
+   constraint fk_ca_user_mfa_devices_user_id foreign key (user_id)
+      references ca_users (user_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
+create table ca_user_mfa_passkeys (
+   passkey_id                     int unsigned                   not null AUTO_INCREMENT,
+   user_id                        int unsigned                   not null,
+   name                           varchar(255)                   not null,
+   credential_id                  varchar(512)                   not null,
+   public_key                     text                           not null,
+   sign_count                     int unsigned                   not null default 0,
+   created_on                     int unsigned                   not null,
+   last_used_on                   int unsigned                   null,
+   primary key (passkey_id),
+   
+   unique index u_credential_id (credential_id(255)),
+   index i_user_id (user_id),
+   constraint fk_ca_user_mfa_passkeys_user_id foreign key (user_id)
+      references ca_users (user_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
+create table ca_user_api_keys (
+   key_id                         int unsigned                   not null AUTO_INCREMENT,
+   user_id                        int unsigned                   not null,
+   name                           varchar(255)                   not null,
+   key_prefix                     char(12)                       not null,
+   key_hash                       char(64)                       not null,
+   created_on                     int unsigned                   not null,
+   expires_on                     int unsigned                   null,
+   last_used_on                   int unsigned                   null,
+   primary key (key_id),
+   
+   unique index u_key_prefix (key_prefix),
+   index i_user_id (user_id),
+   constraint fk_ca_user_api_keys_user_id foreign key (user_id)
+      references ca_users (user_id) on delete restrict on update restrict
+) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+
+/*==========================================================================*/
 create table if not exists ca_ip_bans (
    ban_id                    int unsigned                   not null AUTO_INCREMENT,
    reason                    varchar(255)                   not null,
    created_on                int unsigned                   not null,
    expires_on                int unsigned                   null,
    details                   text                           not null,
-   
    ip_addr		             varchar(39)                    not null,
-   
    primary key (ban_id),
 
    index i_created_on			    (created_on),
@@ -8015,15 +8122,19 @@ create table ca_user_export_downloads (
 
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
+
 /*==========================================================================*/
 /* Schema update tracking                                                   */
 /*==========================================================================*/
 create table ca_schema_updates (
 	version_num		int unsigned not null,
+	modifier        int unsigned not null default 0,
 	datetime		int unsigned not null,
+	schema_name     char(20) not null default 'CORE',
 	
-	UNIQUE KEY u_version_num (version_num)
+	UNIQUE KEY u_version_num (schema_name, version_num, modifier),
+	KEY i_schema_name (schema_name)
 ) engine=innodb CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
 /* Indicate up to what migration this schema definition covers */
-INSERT IGNORE INTO ca_schema_updates (version_num, datetime) VALUES (213, unix_timestamp());
+INSERT IGNORE INTO ca_schema_updates (version_num, modifier, datetime, schema_name) VALUES (218, 0, unix_timestamp(), 'CORE');

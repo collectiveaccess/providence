@@ -58,7 +58,7 @@ class MetaTagManager {
 	 *
 	 * @return bool True if tag was added
 	 */
-	static function addMeta(string $tag_name, string|array $content) : bool {			
+	static function addMeta(string $tag_name, string|array|null $content) : bool {			
 		if (!is_array(MetaTagManager::$tags)) { MetaTagManager::init(); }
 		if (!$tag_name) { return false; }
 		
@@ -80,7 +80,7 @@ class MetaTagManager {
 	 *
 	 * @return bool True if tag was added
 	 */
-	static function addMetaProperty(string $tag_property, string|array $content) : bool {			
+	static function addMetaProperty(string $tag_property, string|array|null $content) : bool {
 		if (!is_array(MetaTagManager::$tags)) { MetaTagManager::init(); }
 		if (!$tag_property) { return false; }
 		

@@ -134,7 +134,7 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 		$this->initLabelDefinitions();
 		
 		if ($this->isHierarchical() && $this->opo_idno_plugin_instance) {
-			$this->opo_idno_plugin_instance->isChild($this->isChild());
+			$this->isChild();
 		}
 		return $vn_rc;
 	}
@@ -1280,6 +1280,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  		}
  		if (!$t_user) { return false; }
  		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
+ 		
 		// Check type restrictions
  		if ((bool)$this->getAppConfig()->get('perform_type_access_checking')) {
 			$vn_type_access = $t_user->getTypeAccessLevel($this->tableName(), $this->getTypeID());
@@ -1331,6 +1338,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  			$t_user = $po_request->user;
  		}
  		if (!$t_user) { return false; }
+ 		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
  		
  		// Check type restrictions
  		if ((bool)$this->getAppConfig()->get('perform_type_access_checking')) {
@@ -1393,6 +1407,13 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
  		
  		// Is row loaded?
  		if (!$this->getPrimaryKey()) { return false; }
+ 		
+ 		if(method_exists($this, '_checkSetupTableActionsForReadableSaveableDeleteable') && ($actions = $this->_checkSetupTableActionsForReadableSaveableDeleteable())) {
+ 			foreach($actions as $a) {
+ 				if($t_user->canDoAction($a)) { return true; }
+ 			}
+ 			return false;
+ 		}
  		
  		$table = $this->tableName();
  		$config = $this->getAppConfig();
@@ -1677,7 +1698,11 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 		if (
 			($dictionary_entry = ca_metadata_dictionary_entries::getEntry($dict_bundle_spec = $bundle_name_proc, $this, $bundle_settings))
 			||
-			($dictionary_entry = ca_metadata_dictionary_entries::getEntry($dict_bundle_spec = $this->tableName().'.'.$bundle_name_proc, $this, $bundle_settings))
+			(
+				!Datamodel::tableExists($bundle_name_proc) 
+				&&
+				($dictionary_entry = ca_metadata_dictionary_entries::getEntry($dict_bundle_spec = $this->tableName().'.'.$bundle_name_proc, $this, $bundle_settings))
+			)
 		) {
 			# Grab definition out of dictionary entry settings: if it was created in a system with multiple locales the available definitions 
 			# will be key'ed by locale code or locale_id (argh). If it was created in an older system with only a single active locale it may
@@ -2118,6 +2143,7 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 					case 'ca_editor_ui_screen_type_restrictions':
 					case 'ca_editor_ui_type_restrictions':
 					case 'ca_relationship_type_restrictions':
+					case 'ca_set_type_restrictions':
 						$element .= $this->getTypeRestrictionsHTMLFormBundle($options['request'], $options['formName'], $placement_code, $options);
 						break;
 					# -------------------------------
@@ -3451,8 +3477,7 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 			}
 		}
 		
-		if ($object_collections_hierarchy_enabled) {
-			
+		if ($object_collections_hierarchy_enabled && sizeof($object_collection_rel_types ?? [])) {
 			$type_selector 	= trim($this->getTypeListAsHTMLFormElement(
 				"{$placement_code}type_id", 
 				['id' => "{$placement_code}{$form_name}typeList"], 
@@ -3464,7 +3489,7 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 				]
 			));
 			
-			if($this->tableName() == 'ca_collections') {
+			if(($this->tableName() == 'ca_collections') && $t_rel_type) {
 				$rel_type_res = $t_rel_type->getTypeRestrictions() ?? [];
 				$restrict_to_types = [];
 				foreach($rel_type_res as $res) {
@@ -4236,16 +4261,17 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 							}
 							break;
 						case $vs_idno_field:
-							if((!(bool)$this->getAppConfig()->get($this->tableName().'_dont_allow_editing_of_codes_when_in_use') || !$this->getPrimaryKey()) && !caGetOption('dontSetTypeIDFromRequest', $pa_options, false)) {
-								if ($this->opo_idno_plugin_instance) {
-									$this->opo_idno_plugin_instance->setDb($this->getDb());
+							if ($this->opo_idno_plugin_instance) {
+								$this->opo_idno_plugin_instance->setDb($this->getDb());
+								
+								if((!(bool)$this->getAppConfig()->get($this->tableName().'_dont_allow_editing_of_codes_when_in_use') || !$this->getPrimaryKey()) && !caGetOption('dontSetTypeIDFromRequest', $pa_options, false)) {
 									if (isset($va_fields_by_type['intrinsic']['mandatory_type_id'])) {
 										$this->set('type_id', $_REQUEST['type_id']);
 									}
-									$this->set($vs_f, $vs_tmp = $this->opo_idno_plugin_instance->htmlFormValue($vs_idno_field));
-								} else {
-									$this->set($vs_f, $po_request->getParameter("{$vs_placement_code}{$vs_form_prefix}{$vs_f}", pString));
 								}
+								$this->set($vs_f, $vs_tmp = $this->opo_idno_plugin_instance->htmlFormValue($vs_idno_field));
+							} else {
+								$this->set($vs_f, $po_request->getParameter("{$vs_placement_code}{$vs_form_prefix}{$vs_f}", pString));
 							}
 							break;
 						default:
@@ -4657,6 +4683,7 @@ if (!$batch) {
 				) {
 					$this->set($this->HIERARCHY_PARENT_ID_FLD, null);
 					$this->set($this->HIERARCHY_ID_FLD, $this->getPrimaryKey());
+					$this->update();
 				
 					// Support for collection-object cross-table hierarchies
 					if ((bool)$this->getAppConfig()->get('ca_objects_x_collections_hierarchy_enabled') && ($target_table == 'ca_objects') && ($vs_coll_rel_type = $this->getAppConfig()->get('ca_objects_x_collections_hierarchy_relationship_type')) && ($vn_parent_id == -1)) {	// -1 = extract from hierarchy
@@ -6463,6 +6490,7 @@ if (!$batch) {
 		$disable_sorts = caGetOption('disableSorts', $pa_settings, false);
 						
  		$va_rel_items = $this->getRelatedItems($ps_bundle_name, $pa_settings);
+ 		$rel_pk = Datamodel::primaryKey($ps_bundle_name);
  		
  		$va_rels_to_add = $va_rels_to_delete = [];
  if(!$batch) {	
@@ -6494,7 +6522,7 @@ if (!$batch) {
 				
 				$va_rels_to_delete[] = array('bundle' => $ps_bundle_name, 'relation_id' => $va_rel_item[$vs_key]);
 			} elseif(!$disable_sorts) {
-				$this->editRelationship($ps_bundle_name, $va_rel_item[$vs_key], $va_rel_item['row_id'], $va_rel_item['relationship_type_code'], null, null, $va_rel_item['direction'], $vn_rank, ['allowDuplicates' => true]);		
+				$this->editRelationship($ps_bundle_name, $va_rel_item[$vs_key], $va_rel_item[$rel_pk], $va_rel_item['relationship_type_code'], null, null, $va_rel_item['direction'], $vn_rank, ['allowDuplicates' => true]);		
 			}
 		}
 }
@@ -8051,6 +8079,12 @@ $pa_options["display_form_field_tips"] = true;
 		if (!isset($pa_options['instance']) || !($t_instance = $pa_options['instance'])) {
 			if (!($t_instance = Datamodel::getInstance($pm_rel_table_name_or_num, true))) { return null; }
 		}
+		
+		$start = caGetOption('start', $pa_options, 0);
+		$limit = caGetOption('limit', $pa_options, null);
+		unset($pa_options['start']);
+		unset($pa_options['limit']);
+		
 		$va_ids = [];
 		foreach($pa_ids as $vn_k => $vn_id) {
 			if (is_numeric($vn_id)) { 
@@ -8071,8 +8105,6 @@ $pa_options["display_form_field_tips"] = true;
 			$vo_sort = new BaseFindEngine($this->getDb());
 			$va_ids = $vo_sort->sortHits($va_ids, $t_instance->tableName(), join(';', $pa_sort), caGetOption('sortDirection', $pa_options, 'asc'), $pa_options);
 		} 
-		$start = caGetOption('start', $pa_options, 0);
-		$limit = caGetOption('limit', $pa_options, null);
 		if(($start > 0) || ($limit > 0)) {
 			$va_ids = array_slice($va_ids, $start, $limit);
 		}
@@ -10319,9 +10351,9 @@ side. For many self-relations the direction determines the nature and display te
 	 * @param string $bundle
 	 * @return bool
 	 */
-	public function valueDidChange(string $bundle) : ?bool {
+	public function valueDidChange(string $bundle, ?array $options=null) : ?bool {
 		// TODO: handle changes on relationship?
-		return parent::valueDidChange($bundle);
+		return parent::valueDidChange($bundle, $options );
 	}
 	# -------------------------------------------------------
 }

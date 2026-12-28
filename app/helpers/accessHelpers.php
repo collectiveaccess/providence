@@ -458,7 +458,7 @@ function caMakeTypeList($pm_table_name_or_num, $pa_type_ids, $pa_options=null) {
 	}
 	$t_instance = Datamodel::getInstanceByTableName($vs_table_name, true);
 	if (!$t_instance) { return null; }	// bad table
-	if (!($vs_type_list_code = $t_instance->getTypeListCode())) { return null; }	// table doesn't use types
+	if (!method_exists($t_instance, 'getTypeListCode') || !($vs_type_list_code = $t_instance->getTypeListCode())) { return null; }	// table doesn't use types
 	
 	$t_item = new ca_list_items();
 	
@@ -888,6 +888,31 @@ function caTranslateBundlesForAccessChecking($ps_table_name, $ps_bundle_name) {
 	return array($ps_table_name, $ps_bundle_name); 
 }
 # ---------------------------------------------------------------------------------------------
+/*
+ * Determine if user action is defined by application
+ *
+ * @param string $action User action
+ * 
+ * @return bool True if user action is defined by application
+ */
+function caIsValidUserAction(string $action) : bool {
+	static $action_list = null;
+	
+	if(is_null($action_list)) {
+		$user_actions = Configuration::load('user_actions.conf');
+		if($user_actions && is_array($actions = $user_actions->getAssoc('user_actions'))) {
+			foreach($actions as $category => $category_contents) {
+				foreach($category_contents['actions'] ?? [] as $a => $ainfo) {
+					$action_list[$a] = true;
+				}
+			}
+		}
+	}
+	
+	if(array_key_exists($action, $action_list)) { return true; }
+	return false;
+}
+# ---------------------------------------------------------------------------------------------
 /**
  * Determine if ACL is enabled system wide, or for a specific row. Default to returning back-end ACL availability only.
  * To check if ACL is enabled for front-end (Pawtucket) use set the 'forPawtucket' option.
@@ -992,7 +1017,6 @@ function caSuspendCheckAccessChecks($t_item) : bool {
 # ---------------------------------------------------------------------------------------------
 /**
  * 
- *
  * 
  * @return bool
  */

@@ -149,7 +149,7 @@ class SearchEngine extends SearchBase {
 	 */
 	public function doSearch($ps_search, $po_result=null, $options=null) {
 		$t = new Timer();
-		global $AUTH_CURRENT_USER_ID;
+		global $AUTH_CURRENT_USER_ID, $g_request;
 		
 		if ($vs_append_to_search = (isset($options['appendToSearch'])) ? ' '.$options['appendToSearch'] : '') {
 			$ps_search .= $vs_append_to_search;
@@ -359,7 +359,11 @@ class SearchEngine extends SearchBase {
 				$va_hits = $this->filterHitsBySets($va_hits, $options['sets'], array('search' => $vs_search));
 			}
 						
-			$user_id = (isset($options['user_id']) && (int)$options['user_id']) ?  (int)$options['user_id'] : (int)$AUTH_CURRENT_USER_ID;
+			if(!($user_id = ($options['user_id'] ?? null))) {
+				$user_id = $g_request ? $g_request->getUserID() : $AUTH_CURRENT_USER_ID; 
+			}
+			if(!is_null($user_id)) { $user_id = (int)$user_id; }
+			
 			if ((!isset($options['dontFilterByACL']) || !$options['dontFilterByACL']) && $vb_do_acl) {
 				$va_hits = $this->filterHitsByACL($va_hits, $this->opn_tablenum, $user_id, __CA_ACL_READONLY_ACCESS__);
 				if ($vn_limit > 0) { $va_hits = array_slice($va_hits, 0, $vn_limit); }

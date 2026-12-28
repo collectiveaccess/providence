@@ -175,7 +175,7 @@ $table = $t_subject->tableName();
 </div><!-- end searchToolsBox -->
 
 <script type="text/javascript">
-	let searchToolsBoxIsExpanded = 0;
+	var searchToolsBoxIsExpanded = 0;
 	jQuery(document).ready(function() {
 		jQuery('#resultsSelect').on('change', caUpdateResultsOptionsForm);
 		caUpdateResultsOptionsForm();

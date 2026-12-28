@@ -229,12 +229,16 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 	private $ops_dcraw_path;
 	
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function __construct() {
 		$this->description = _t('Provides image processing and conversion services using ImageMagick via the PECL Imagick PHP extension');
 	}
 	# ------------------------------------------------
-	# Tell WebLib what kinds of media this plug-in supports
-	# for import and export
+	/**
+	 *
+	 */
 	public function register() {
 		$this->opo_config = Configuration::load();
 		$this->ops_dcraw_path = caMediaPluginDcrawInstalled();
@@ -251,6 +255,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return $this->info;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function checkStatus() {
 		$va_status = parent::checkStatus();
 		
@@ -273,6 +280,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return $va_status;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function divineFileFormat($ps_filepath) {
 		# is it a camera raw image?
 		if ($this->ops_dcraw_path) {
@@ -309,19 +319,23 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		}
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function _getMagickImageMimeType($pr_handle) {
-		$va_info = $pr_handle->identifyImage();
-		$ps_format = $va_info['format'] ?? null;
-		$va_tmp = explode(' ', $ps_format);
-		$ps_format = $va_tmp[0];
-		foreach($this->magick_names as $vs_mimetype => $vs_format) {
-			if ($ps_format == $vs_format) {
-				return $vs_mimetype;
+		$tmp = explode(' ', (string)$pr_handle->getImageFormat());
+		$image_format = array_shift($tmp);
+		foreach($this->magick_names as $mimetype => $magick_format) {
+			if ($image_format == $magick_format) {
+				return $mimetype;
 			}
 		}
 		return "image/x-unknown";
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function get($property) {
 		if ($this->handle) {
 			if ($this->info["PROPERTIES"][$property] ?? null) {
@@ -335,6 +349,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		}
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function set($property, $value) {
 		if ($this->handle) {
 			if ($property == "tile_size") {
@@ -429,6 +446,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return $this->metadata;
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function read($ps_filepath, $mimetype="", $options=null) {
 		global $file_cleanup_list;
 		if (!isset($this->handle) || ($ps_filepath !== ($this->filepath ?? null))) {
@@ -561,6 +581,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		}
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function transform($operation, $parameters) {
 		if ($this->properties["mimetype"] == "image/tilepic") { return false;} # no transformations for Tilepic
 		if (!$this->handle) { return false; }
@@ -902,6 +925,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		}
 	}
 	# ----------------------------------------------------------
+	/**
+	 *
+	 */
 	public function write($ps_filepath, $mimetype) {
 		if (!$this->handle) { return false; }
 		if(strpos($ps_filepath, ':') && (caGetOSFamily() != OS_WIN32)) {
@@ -1036,7 +1062,6 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 	/** 
 	 *
 	 */
-	# This method must be implemented for plug-ins that can output preview frames for videos or pages for documents
 	public function &writePreviews($ps_filepath, $pa_options) {
 		global $file_cleanup_list;
 		
@@ -1067,6 +1092,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return $va_files;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function joinArchiveContents($pa_files, $pa_options = array()) {
 		global $file_cleanup_list;
 		
@@ -1099,22 +1127,37 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return false;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function getOutputFormats() {
 		return $this->info["EXPORT"];
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function getTransformations() {
 		return $this->info["TRANSFORMATIONS"];
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function getProperties() {
 		return $this->info["PROPERTIES"];
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function mimetype2extension($mimetype) {
 		return $this->info["EXPORT"][$mimetype] ?? null;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function extension2mimetype($extension) {
 		reset($this->info["EXPORT"]);
 		foreach($this->info["EXPORT"] as $k => $v){	
@@ -1125,6 +1168,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return "";
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private function _getColorspaceAsString($pn_colorspace) {
 		switch($pn_colorspace) {
 			case imagick::COLORSPACE_UNDEFINED:
@@ -1191,10 +1237,16 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return $vs_colorspace;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function mimetype2typename($mimetype) {
 		return $this->typenames[$mimetype];
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function reset() {
 		if ($this->ohandle) {
 			$this->handle = $this->ohandle->clone();
@@ -1212,6 +1264,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return false;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function init() {
 		unset($this->handle);
 		unset($this->ohandle);
@@ -1222,6 +1277,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		$this->errors = array();
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private function setResourceLimits($po_handle) {
 		$po_handle->setResourceLimit(Imagick::RESOURCETYPE_MEMORY, 1024*1024*1024);		// Set maximum amount of memory in bytes to allocate for the pixel cache from the heap.
 		$po_handle->setResourceLimit(Imagick::RESOURCETYPE_MAP, 1024*1024*1024);		// Set maximum amount of memory map in bytes to allocate for the pixel cache.
@@ -1232,10 +1290,16 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		return true;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function cleanup() {
 		$this->destruct();
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function destruct() {
 		if(is_object($this->handle)) { $this->handle->destroy(); }
 		if(is_object($this->ohandle)) { $this->ohandle->destroy(); }
@@ -1245,6 +1309,9 @@ class WLPlugMediaImagick Extends BaseMediaPlugin Implements IWLPlugMedia {
 		}
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	public function htmlTag($ps_url, $pa_properties, $pa_options=null, $pa_volume_info=null) {
 		if (!is_array($pa_options)) { $pa_options = array(); }
 		if (!is_array($pa_properties)) { $pa_properties = array(); }

@@ -233,11 +233,11 @@ class DisplayTemplateParser {
 		$va_proc_templates = [];
 		while($qr_res->nextHit()) {
 			// skip deleted
-			if ($vb_check_deleted && ($qr_res->get("{$ps_tablename}.deleted") !== '0')) { continue; }
+			if ($vb_check_deleted && ($qr_res->get("{$ps_tablename}.deleted", ['highlighting' => false]) !== '0')) { continue; }
 			
 			// check access
 			$acl_is_enabled = caACLIsEnabled($qr_res, ['forPawtucket' => true]);
-			if (caAppIsPawtucket() && !$acl_is_enabled && is_array($pa_check_access) && !in_array($qr_res->get("{$ps_tablename}.access"), $pa_check_access)) { continue; }
+			if (caAppIsPawtucket() && !$acl_is_enabled && is_array($pa_check_access) && !in_array($qr_res->get("{$ps_tablename}.access", ['highlighting' => false]), $pa_check_access)) { continue; }
 			
 			$check_access_for_row = (caAppIsPawtucket() && $acl_is_enabled) ? null : $pa_check_access;
 
@@ -485,7 +485,7 @@ class DisplayTemplateParser {
 					$va_restrict_to_sources = DisplayTemplateParser::_getCodesFromAttribute($o_node, ['attribute' => 'restrictToSources']); 
 					$vb_omit_blanks = !is_null($o_node->omitBlanks) ? (bool)$o_node->omitBlanks : null;
 					$vs_filter = !is_null($o_node->filter) ? (string)$o_node->filter : null;
-					$filter_non_primary_reps = self::_setPrimaryRepresentationFiltering($pr_res, caGetOption('filterNonPrimaryRepresentations', $pa_options, $o_node->filterNonPrimaryRepresentations));
+					$filter_non_primary_reps = self::_setPrimaryRepresentationFiltering($pr_res, $o_node->filterNonPrimaryRepresentations ?? caGetOption('filterNonPrimaryRepresentations', $pa_options, null));
 
 					$vs_unit_skip_if_expression = (string)$o_node->skipIfExpression;
 					$va_skip_if_expression_tags = caGetTemplateTags($vs_unit_skip_if_expression);
@@ -633,9 +633,8 @@ class DisplayTemplateParser {
 					$vb_unique = $o_node->unique ? (bool)$o_node->unique : false;
 					$vb_aggregate_unique = $o_node->aggregateUnique ? (bool)$o_node->aggregateUnique : false;
 					$vb_omit_blanks = !is_null($o_node->omitBlanks) ? (bool)$o_node->omitBlanks : null;
-
-					$filter_non_primary_reps = self::_setPrimaryRepresentationFiltering($pr_res, caGetOption('filterNonPrimaryRepresentations', $pa_options, $o_node->filterNonPrimaryRepresentations));
-
+					$filter_non_primary_reps = self::_setPrimaryRepresentationFiltering($pr_res, $o_node->filterNonPrimaryRepresentations ?? caGetOption('filterNonPrimaryRepresentations', $pa_options, null));
+					
 					$vs_unit_skip_if_expression = (string)$o_node->skipIfExpression;
 					$vs_unit_skip_when = (string)$o_node->skipWhen;
 					
@@ -916,9 +915,8 @@ class DisplayTemplateParser {
 								$va_relationship_type_ids = $va_relationship_type_orientations = [];
 								if (method_exists($t_instance, 'isSelfRelationship') && $t_instance->isSelfRelationship() && is_array($pa_primary_ids) && isset($pa_primary_ids[$t_rel_instance->tableName()])) {
 									if (!is_array($va_relative_ids = array_values($t_instance->getRelatedIDsForSelfRelationship($pa_primary_ids[$t_rel_instance->tableName()], array($pr_res->getPrimaryKey()))))) { $va_relative_ids = []; }
-
 									$va_relation_ids = array_keys($t_instance->getRelatedItems($t_rel_instance->tableName(), array_merge($va_get_options, array('returnAs' => 'data', 'row_ids' => [$pr_res->getPrimaryKey()]))));
-								
+
 									if (is_array($va_relation_ids) && sizeof($va_relation_ids)) {
 										$self_rel_table_name = $t_instance->tableName();
 										
@@ -1182,6 +1180,7 @@ class DisplayTemplateParser {
 	static private function _getValues(SearchResult $pr_res, array $pa_tags, array $pa_options=null) {
 		unset($pa_options['returnAsArray']);
 		unset($pa_options['returnWithStructure']);
+		unset($pa_options['template']);
 		if(!is_array($pa_options)) { $pa_options = []; }
 		
 		$vn_start = caGetOption('unitStart', $pa_options, 0, ['castTo' => 'int']);
@@ -1349,7 +1348,6 @@ class DisplayTemplateParser {
                 			$va_val_list[] = $g_request->user->get('fname').' '.$g_request->user->get('lname');
                 		} 
                 	}
-                	$va_val_list[] = 'meow';
 				} else {				
 					switch(strtolower($vs_get_spec)) {
                         case 'relationship_typename':
@@ -1400,7 +1398,7 @@ class DisplayTemplateParser {
                             $va_val_list = [$pr_res->tableName()];
                             break;
                         case 'count':
-                            $va_val_list = [$vn_full_value_count];
+                            $va_val_list = [(int)$vn_full_value_count];
                             break;
                         case 'omitcount':
                             $va_val_list = [$vn_full_value_count - ($vn_length - $vn_start)];
@@ -2233,20 +2231,19 @@ class DisplayTemplateParser {
 	static private function _setPrimaryRepresentationFiltering($res, $value) {
 		if (!is_a($res, "SearchResult") || !method_exists($res, "filterNonPrimaryRepresentations")) { return null; }
 		
+	 	$filter_opt = $value;
+	 	$filter = true;
+        if(!is_null($filter_opt) && (!(bool)$filter_opt || ($filter_opt === '0') || (strtolower($filter_opt) === 'no'))) { $filter = false; }
+
 		// Don't filter non-primary representation when template is written relative to a representation or non-object-object-representation
 		// relationship. Doing filtering in this contexts generates seemingly incomprehensible results.
-		if(in_array($res->tableName(), [
+		if(!in_array($res->tableName(), [
 			'ca_object_representations', 'ca_object_representations_x_entities', 'ca_object_representations_x_occurrences', 'ca_object_representations_x_places', 
 			'ca_object_representations_x_collections', 'ca_object_representations_x_storage_locations', 
 			'ca_object_representations_x_object_representations', 'ca_object_representations_x_vocabulary_terms'
 		])) {
-			$value = false;
+			$res->filterNonPrimaryRepresentations($filter); 
 		}
-	 	$filter_opt = $value;
-	 	$filter = true;
-        if(!is_null($filter_opt) && (!(bool)$filter_opt || ($filter_opt === '0') || (strtolower($filter_opt) === 'no'))) { $filter = false; }
-		$res->filterNonPrimaryRepresentations($filter); 
-		
 		return $filter;
 	}
 	# -------------------------------------------------------------------

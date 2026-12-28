@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2024 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -35,6 +35,7 @@ require_once(__CA_LIB_DIR__."/ApplicationPluginManager.php");
 require_once(__CA_LIB_DIR__."/ResultContext.php");
 require_once(__CA_LIB_DIR__."/BatchProcessor.php");
 require_once(__CA_LIB_DIR__."/BatchMetadataImportProgress.php");
+require_once(__CA_LIB_DIR__."/Import/DataReaderManager.php");
 
 class MetadataImportController extends ActionController {
 	# -------------------------------------------------------
@@ -208,21 +209,38 @@ class MetadataImportController extends ActionController {
 				}
 				break;
 			case 'import':	// from import directory
-				$base_import_dir = Configuration::load()->get('batch_media_import_root_directory');
-				
-				$options['sourceFile'] = "{$base_import_dir}/{$options['fileImportPath']}";
+				// The file must really be in the shared import directory ("..", symbolic links resolved)
+				if (!($source_file = caIsValidMediaImportDirectory((string)$options['fileImportPath'], ['allowFiles' => true])) || !is_file($source_file)) {
+					$this->notification->addNotification(_t("Specified import directory '%1' is not valid", (string)$options['fileImportPath']), __NOTIFICATION_TYPE_ERROR__);
+					return $this->Run();
+				}
+				$options['sourceFile'] = $source_file;
 				$options['sourceFileName'] = pathinfo($options['sourceFile'], PATHINFO_FILENAME);
 				break;
 			default:		// directly uploaded file
-				if(isset($_FILES['sourceFile']['tmp_name']) && $_FILES['sourceFile']['tmp_name']) {
+				// The source given in the request is never a path or a stream: a file uploaded with this request; for a format
+				// read from a URL, a plain http(s) URL of a public host; for a format read from a text (a query sent to an
+				// external service), the text, never looked for on disk
+				$o_reader = DataReaderManager::getDataReaderForFormat($options['inputFormat'], []);
+				$input_type = $o_reader ? $o_reader->getInputType() : __CA_DATA_READER_INPUT_FILE__;
+				if(isset($_FILES['sourceFile']['tmp_name']) && is_string($_FILES['sourceFile']['tmp_name']) && $_FILES['sourceFile']['tmp_name'] && ($input_type == __CA_DATA_READER_INPUT_FILE__)) {
+					if (!is_uploaded_file($_FILES['sourceFile']['tmp_name'])) {
+						$this->notification->addNotification(_t("No data specified"), __NOTIFICATION_TYPE_ERROR__);
+						return $this->Run();
+					}
 					$options['sourceFile'] = $_FILES['sourceFile']['tmp_name'];
 					$options['sourceFileName'] = $_FILES['sourceFile']['name'] ? $_FILES['sourceFile']['name'] : $_FILES['sourceFile']['tmp_name'];
-				} elseif($options['sourceUrl']) {
+				} elseif($options['sourceUrl'] && ($input_type == __CA_DATA_READER_INPUT_URL__)) {
+					if (!caIsAcceptableDataSourceUrl($options['sourceUrl'])) {
+						$this->notification->addNotification(_t("Data URL is invalid: only an http or https URL of a public host is accepted"), __NOTIFICATION_TYPE_ERROR__);
+						return $this->Run();
+					}
 					$options['sourceFile'] = $options['sourceUrl'];
 					$options['sourceFileName'] = null;
-				} elseif($options['sourceText']) {
+				} elseif($options['sourceText'] && ($input_type == __CA_DATA_READER_INPUT_TEXT__)) {
 					$options['sourceFile'] = $options['sourceText'];
 					$options['sourceFileName'] = null;
+					$options['sourceIsText'] = true;
 				} else {
 					$this->notification->addNotification(_t("No data specified"), __NOTIFICATION_TYPE_ERROR__);
 					return $this->Run();
@@ -240,7 +258,7 @@ class MetadataImportController extends ActionController {
 			
 			$entity_key = join('-', array($this->request->getUserID(), $options['importFromDirectory'], time(), rand(1,999999)));
 			
-			if(file_exists($options['sourceFile'])) {
+			if(empty($options['sourceIsText']) && !isURL($options['sourceFile']) && file_exists($options['sourceFile'])) {
 				// Copy upload tmp file to persistent tmp path
 				// TaskQueue handle will delete this file when it's done with it
 				if($ext = pathinfo($options['sourceFile'], PATHINFO_EXTENSION)) { $ext = '.'.$ext; }

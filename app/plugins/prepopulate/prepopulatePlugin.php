@@ -37,6 +37,8 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 	
 	private $log;
 	
+	private static $run_dependencies;
+	
 	# --------------------------------------------------------------------------------------------
 	/**
 	 * Plugin config
@@ -98,6 +100,14 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 		return $pa_params;
 	}
 	# --------------------------------------------------------------------------------------------
+	public function hookDataPostImport(&$pa_params) {
+		if ($this->opo_plugin_config->get('enabled') && !caGetOption('for_duplication', $pa_params, false)) {
+			$pa_params['instance'] = $pa_params['subject'];
+			$this->prepopulateFields($pa_params, ['hook' => 'dataPostImport', 'use' => 'import']);
+		}
+		return $pa_params;
+	}
+	# --------------------------------------------------------------------------------------------
 	/**
 	 *
 	 */
@@ -141,11 +151,11 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 	 */
 	public function prepopulateFields(&$params, $options=null) {
 		global $g_ui_locale_id;
+		$locale_id = $g_ui_locale_id ?? (defined('__CA_DEFAULT_LOCALE__') ? ca_locales::codeToID(__CA_DEFAULT_LOCALE__) : 1);
 		if(!($t_instance = caGetOption('instance', $params, null))) { 
 			$this->log->logDebug("[prepopulateFields()] aborting because no instance was passed");
 			return false; 
 		}
-		
 		//
 		$t_parent = null;
 		$id = $t_instance->getPrimaryKey();
@@ -162,7 +172,8 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 		}
 
 		$hook = caGetOption('hook', $options, null, ['forceLowercase' => true]);
-		$use = caGetOption('use', $options, null, ['forceLowercase' => true]);
+		$use = caGetOption('use', $options, null);
+		if(!is_null($use)) { $use = strtolower($use); }
 		if($this->used_for["{$id}::{$use}"] ?? false) { return null; }	// already ran
 		$this->used_for["{$id}::{$use}"] = true;
 		
@@ -171,7 +182,8 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 		$default_prepop_on_save  = (bool)$this->opo_plugin_config->get('prepopulate_fields_on_save');
 		$default_prepop_on_edit  = (bool)$this->opo_plugin_config->get('prepopulate_fields_on_edit');
 		$default_prepop_before_insert = (bool)$this->opo_plugin_config->get('prepopulate_fields_before_insert');
-
+		$default_prepop_on_import = (bool)$this->opo_plugin_config->get('prepopulate_fields_on_import');
+		
 		$va_rules = $this->opo_plugin_config->get('prepopulate_rules');
 		if (!$va_rules || (!is_array($va_rules)) || (sizeof($va_rules)<1)) { 
 			$this->log->logDebug("[prepopulateFields()] aborting because no rules are set");
@@ -213,13 +225,34 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 		}
 
 		// process rules
-		$va_expression_vars = array(); // we only process those if and when we need them
+		$va_expression_vars = []; // we only process those if and when we need them
+		
+		$dependencies = [];
 		foreach($va_rules as $vs_rule_key => $va_rule) {
-			if($t_instance->tableName() != $va_rule['table']) { continue; }
+			if($t_instance->tableName() != $va_rule['table']) { 
+				if(is_array($va_rule['dependencies'] ?? null)) {
+					foreach($va_rule['dependencies']  as $dtable => $dinfo) {
+						if(!Datamodel::tableExists($dtable)) { continue; }
+						if($t_instance->tableName() !== $dtable) { continue; }
+						if(is_array($dinfo['restrictToTypes'] ?? null)) {
+							$rtypes = caMakeTypeIDList($t_instance->tableName(), $dinfo['restrictToTypes']);
+							if(!in_array($t_instance->getTypeID(), $rtypes)) { continue; }
+						}
+						$ids = $t_instance->get("{$va_rule['table']}.".Datamodel::primaryKey($va_rule['table']), ['restrictToTypes' => $va_rule['restrictToTypes'] ?? null, 'restrictToRelationshipTypes' => $dinfo['restrictToRelationshipTypes'] ?? null, 'returnAsArray' => true]);
+					
+						$use = $dinfo['useFor'] ?? $options['use'];
+						if($use && !is_array($use)) { $use = [$use]; }
+						
+						foreach($use as $u) {
+							$dependencies[$va_rule['table']][$u] = array_unique(array_merge($dependencies[$dtable][$u] ?? [], $ids ?? []));
+						}
+					}
+				}
+				continue; 
+			}
 			$useFor = caGetOption('useFor', $va_rule, null);
 			if ($useFor && !is_array($useFor)) { $useFor = [$useFor]; }
 			$useFor = is_array($useFor) ? array_map(function($v) { return strtolower($v); }, $useFor) : null;
-
 			if (is_array($useFor) && !is_null($use) && !in_array($use, $useFor, true)) {
 				continue;
 			} elseif(!$useFor) {
@@ -228,12 +261,12 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 				if (($use === 'edit') && !$default_prepop_on_edit) { continue; }
 				if (($use === 'save') && !$default_prepop_on_save) { continue; }
 				if (($use === 'beforeinsert') && !$default_prepop_before_insert) { continue; }
+				if (($use === 'import') && !$default_prepop_on_import) { continue; }
 			}
 			$vs_mode = strtolower(caGetOption('mode', $va_rule, 'merge'));
 
 			// check target
 			$vs_target = caGetOption('target', $va_rule, null);
-
 			if(strlen($vs_target)<1) { $this->log->logDebug("[prepopulateFields()] skipping rule $vs_rule_key because target is not set"); continue; }
 
 			$vb_is_relationship_rule = Datamodel::tableExists($vs_target);
@@ -259,11 +292,13 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 				$va_tags = caGetTemplateTags($va_rule['skipIfExpression']);
 
 				foreach($va_tags as $vs_tag) {
+					$tinfo = caParseTagOptions($vs_tag);
+					$tag_proc = $tinfo['tag'];
 					if(!isset($va_expression_vars[$vs_tag])) {
-						$va_expression_vars[$vs_tag] = $t_instance->get($vs_tag, array('returnIdno' => true, 'delimiter' => ';'));
+						$va_expression_vars[$vs_tag] = $t_instance->get($tag_proc, array_merge(['returnIdno' => true, 'delimiter' => ';'], $tinfo['options'] ?? []));
 					}
 				}
-
+				
 				if(ExpressionParser::evaluate($va_rule['skipIfExpression'] ?? null, $va_expression_vars)) {
 					$this->log->logDebug("[prepopulateFields()] skipping rule $vs_rule_key because skipIfExpression evaluated true");
 					continue;
@@ -272,10 +307,10 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 			
 			if(is_array($va_rule['onChange'] ?? null)) {
 				foreach($va_rule['onChange'] as $bundle => $cinfo) {
-					if($t_instance->valueDidChange($bundle)) {
+					if($t_instance->valueDidChange($bundle, ['when' => 'anytime'])) {
 						$old_value = $t_instance->get($bundle, ['modifier' => 'previousvalue', 'convertCodesToIdno' => true]);
 						$cur_value = $t_instance->get($bundle, ['convertCodesToIdno' => true]);
-						if($old_value != $cur_value) {
+					 	if($old_value != $cur_value) {
 							if(is_array($cinfo['originalValues']) && sizeof($cinfo['originalValues'])) {
 								if(!in_array($old_value, $cinfo['originalValues'], true)) {
 									$this->log->logDebug("[prepopulateFields()] skipping rule {$vs_rule_key} because onChange originalValues list for bundle {$bundle} did not contain value '{$old_value}'");
@@ -289,6 +324,8 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 								}
 							}
 						}
+					} else {
+						continue(2);
 					}
 				}
 			}
@@ -538,7 +575,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 						}
 						$attr = [
 							$va_parts[1] => $vs_value,
-							'locale_id' => $g_ui_locale_id
+							'locale_id' => $locale_id
 						];
 						switch($vs_mode) {
 							case 'overwrite': // always replace first value we find
@@ -645,7 +682,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 						case 0: // if no container value exists, always add it (ignoring mode)
 							$t_instance->addAttribute(array(
 								$va_parts[2] => $vs_value,
-								'locale_id' => $g_ui_locale_id
+								'locale_id' => $locale_id
 							), $va_parts[1]);
 							break;
 						default:
@@ -658,15 +695,15 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 					if (!($t_label = Datamodel::getInstanceByTableName($t_instance->getLabelTableName(), true))) { continue; }
 					if(!$t_label->hasField($va_parts[2])) { continue; }
 
-					$c = $t_instance->getLabelCount($vb_preferred, $g_ui_locale_id, ['omitBlanks' => true]);
+					$c = $t_instance->getLabelCount($vb_preferred, $locale_id, ['omitBlanks' => true]);
 					switch($c) {
 						case 0: // if no value exists, always add it (ignoring mode)
 							if($force_values) {
-								$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $g_ui_locale_id];
+								$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $locale_id];
 							} else {
 								$t_instance->replaceLabel(array(	// use replaceLabel() in case a blank label exists
 									$va_parts[2] => $vs_value,
-								), $g_ui_locale_id, null, $vb_preferred);
+								), $locale_id, null, $vb_preferred);
 							}
 							break;
 						case 1:
@@ -701,15 +738,15 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 										if($vb_update) {
 											unset($va_label['source_info']);
 											$t_instance->editLabel(
-												$va_label['label_id'], $va_label, $g_ui_locale_id, null, $vb_preferred
+												$va_label['label_id'], $va_label, $locale_id, null, $vb_preferred
 											);
 										}
 									} elseif($force_values) {
-										$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $g_ui_locale_id];
+										$forced_values[$va_parts[1]][] = [$va_parts[2] => $vs_value, 'locale_id' => $locale_id];
 									} elseif (($vs_mode !== 'overwriteifset') || (strlen($vs_value) > 0)) {
 										$t_instance->addLabel(array(
 											$va_parts[2] => $vs_value,
-										), $g_ui_locale_id, null, $vb_preferred);
+										), $locale_id, null, $vb_preferred);
 									}
 									break;
 								default:
@@ -724,7 +761,7 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 				}
 			}
 		}
-
+		
 		if($force_values) {
 			foreach($forced_values as $k => $v) {
 				if($t_instance->hasField($k)) {
@@ -744,6 +781,24 @@ class prepopulatePlugin extends BaseApplicationPlugin {
 				return false;
 			}
 		}
+		
+		// Dependencies?
+		if(is_array($dependencies) && sizeof($dependencies)) { 
+			foreach($dependencies as $dtable => $by_use) {
+				foreach($by_use as $use => $dids) {
+					foreach($dids as $did) {
+						if($t_dep = $dtable::findAsInstance($did)) { 
+							if(self::$run_dependencies[$dtable][$use][$did] ?? false) { continue; }
+							$dparams = ['instance' => $t_dep];
+							
+							$this->prepopulateFields($dparams, array_merge($options, ['use' => $use ?? $options['use'] ?? 'save']));
+							self::$run_dependencies[$dtable][$use][$did] = true;
+						}
+					}
+				}
+			}
+		}
+		
 
 		if ($vb_we_set_transaction) { $t_instance->removeTransaction(true); }
 		return true;

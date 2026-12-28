@@ -465,8 +465,8 @@ class Installer {
 	                    $t_element->setSetting($setting_name, array_shift($setting_values));
 	                }
 	            }
+	      		$t_element->update();
 	        }
-	        $t_element->update();
 	    } 
 	    
 		// generate system GUID -- used to identify systems in data sync protocol
@@ -626,6 +626,7 @@ class Installer {
 		$i = 0;
 		$num_lists = sizeof($lists);
 		foreach($lists as $list) {
+			gc_collect_cycles();
 			$list_code = $list['code'];
 			$this->logStatus(_t('Processing list with code %1', $list_code));
 			if(!($t_list = \ca_lists::find(array('list_code' => $list_code), array('returnAs' => 'firstModelInstance')))) {
@@ -675,7 +676,7 @@ class Installer {
 				}
 				if($list['items']) {
 					if(!$this->processListItems($t_list, $list['items'], null)) {
-						return false;
+						continue;
 					}
 				}
 			}
@@ -693,6 +694,8 @@ class Installer {
 	protected  function processListItems($t_list, $items, $parent_id) {
 		$list_code = $t_list->get('list_code');
 		foreach($items as $item) {
+			gc_collect_cycles();
+			
 			$item_value = $item["value"];
 			$item_idno = $item["idno"];
 			$new_item_idno = $item["newidno"];
@@ -773,6 +776,7 @@ class Installer {
 		
 
 		foreach($elements as $element_code => $element) {
+			gc_collect_cycles();
 			if($element_id = $this->processMetadataElement($element, null)) {
 				// nuke previous restrictions. there shouldn't be any if we're installing from scratch.
 				// if we're updating, we expect the list of restrictions to include all restrictions!
@@ -788,7 +792,7 @@ class Installer {
 
 					if (!($table_num = \Datamodel::getTableNum($restriction['table']))) {
 						$this->addError('processMetadataElements', _t("Invalid table %1 specified for restriction %2 in element %3", $restriction['table'], $restriction_code, $element_code));
-						return false;
+						continue;
 					}
 					$t_instance = \Datamodel::getInstance((string)$restriction['table']);
 					$type_id = null;
@@ -823,8 +827,7 @@ class Installer {
 				}
 			}
 		}
-		\MemoryCache::flush('ElementInstances');
-		\CompositeCache::flush('metadataElements');
+		\ca_metadata_elements::flushCache();
 		return true;
 	}
 	# --------------------------------------------------
@@ -1402,19 +1405,18 @@ class Installer {
 
 		// get list items
 		$qr_list_item_result = $this->db->query("
-			SELECT * 
+			SELECT cli.list_id, cli.item_value, cli.item_id
 			FROM ca_list_items cli 
-			INNER JOIN ca_list_item_labels AS clil ON clil.item_id = cli.item_id
 		");
 		while($qr_list_item_result->nextRow()) {
 			$type_code = $list_names[$qr_list_item_result->get('list_id')];
 			$list_item_ids[trim(mb_strtolower($type_code))][trim(mb_strtolower($qr_list_item_result->get('item_value')))] = $qr_list_item_result->get('item_id');
 		}
-
 		foreach($relationship_types as $rel_table => $types) {
+			gc_collect_cycles();
 			$table_num = \Datamodel::getTableNum($rel_table);
 			$this->logStatus(_t('Processing relationship types for table %1', $rel_table));
-
+			ob_flush();
 			$t_rel_table = \Datamodel::getInstance($rel_table);
 
 			if (!method_exists($t_rel_table, 'getLeftTableName')) {
@@ -1423,7 +1425,6 @@ class Installer {
 			$left_table = $t_rel_table->getLeftTableName();
 			$right_table = $t_rel_table->getRightTableName();
 
-
 			$root_type_code = "root_for_{$table_num}";
 
 			/** @var ca_relationship_types $t_rel_type */
@@ -1431,7 +1432,6 @@ class Installer {
 				['type_code' => $root_type_code, 'table_num' => $table_num, 'parent_id' => null],
 				['returnAs' => 'firstModelInstance']
 			);
-
 			$t_rel_type = $t_rel_type ? $t_rel_type : new \ca_relationship_types();
 			// create relationship type root if necessary
 			$t_rel_type->set('parent_id', null);
@@ -1447,9 +1447,7 @@ class Installer {
 				$this->addError('processRelationshipTypes', _t("Errors inserting relationship root for %1: %2", $rel_table, join("; ",$t_rel_type->getErrors())));
 				return false;
 			}
-
 			$parent_id = $t_rel_type->getPrimaryKey();
-
 			$this->processRelationshipTypesForTable($types, $table_num, $left_table, $right_table, $parent_id, $list_item_ids);
 		}
 		return true;
@@ -1829,9 +1827,10 @@ class Installer {
 			$code = $placement["code"];
 			$bundle = (string)$placement['bundle'];
 
+			$tbundle = preg_replace("!\.related$!i", "", $bundle);
 			$settings = $this->_processSettings(null, $placement['settings'], [
 				'source' => "Display:{$display_code}:Placement {$code}",
-				'leftTable' => \Datamodel::tableExists($bundle) ? $bundle : null,
+				'leftTable' => \Datamodel::tableExists($tbundle) ? $tbundle : null,
 				'rightTable' => $table, 
 			]);
 			$t_display->addPlacement($bundle, $settings, $i, ['additional_settings' => $available_bundles[$bundle]['settings']]);
@@ -1851,7 +1850,6 @@ class Installer {
 	 *
 	 */
 	public function processSearchForms() {
-		
 		$forms = $this->parsed_data['searchForms'];
 
 		if(sizeof($forms) == 0) { return true; }
@@ -2461,7 +2459,7 @@ class Installer {
 											$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no types are defined; set in relationship type restriction setting %3 for %4', $bad_type, $table, $setting_value, $source));
 										}
 									} else {
-										$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no relationship table was set; set in relationship type restriction setting %3 for %4', join('; ', $ret), $table, $setting_value, $source));
+										$this->addError('processSettings', _t('Relationship type %1 is not valid for %2 because no relationship table was set; set in relationship type restriction setting %3 for %4', $setting_value, $table, $setting_value, $source));
 									}
 									$setting_name = 'restrict_to_relationship_types';
 									break;

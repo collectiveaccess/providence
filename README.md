@@ -1,4 +1,4 @@
-# README: Providence version 2.0.11
+# README: Providence version 2.0.14
 
 ### About CollectiveAccess
 
@@ -8,11 +8,22 @@ A web-based suite of applications providing a framework for management, descript
 
 CollectiveAccess is freely available under the open source GNU Public License version 3, meaning that it is free to download, use and share without licensing restrictions.
 
-### About CollectiveAccess 2.0
+### About CollectiveAccess 2.0.14
 
-This version of CollectiveAccess is compatible with PHP versions 8.2 and 8.3. We are currently testing compatibility with PHP 8.4, but it should be usable with that version as well.  It can be made to work with PHP versions as old as 7.4 if need be, but it is unsupported when used with pre 8.2 versions of PHP.
+This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.6. It cannot be run with PHP versions prior to 8.4. 
 
-### What's New
+Version 2.0.14 provides security fixes and minor improvements:
+
+* You can now set the `__CA_TRUST_PROXY__` constant in `setup.php` to trust reverse proxies to report correct user IP addresses. As of 2.0.14 you must enumerate the proxies used in `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used. Setting `__CA_TRUST_PROXY__` allows for the pre-2.0.14 behavior where all proxies are implicitly trusted to report truthfully and the addresses they report are used as-provided. 
+* The display template debugger now requires administrative access.
+* User password-related user fields are no longer accessible in display templates. Previous to this version, it was possible to include passwords and user preference settings in a display template, potentially disclosing sensitive data.
+* An obsolete GraphQL endpoint for submission of data via an now-unsupported client application was removed.
+* IIIF image manifests are no longer served unless user is logged in.
+* Now enforce site page (content management) editor actions (create, edit, delete). They had previously been ignored.
+* Now enforce object editor actions when creating components. They had previously been ignored.
+
+
+### What's New in 2.0
 
 It has been a while since the previous version, 1.7, was released. CollectiveAccess version 2.0 offers a wide range of new and improved features and functionality, including: 
 

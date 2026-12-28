@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014-2021 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -77,9 +77,9 @@ class ExternalCache {
 	 * side effects from "cache stampede" protection.
 	 * @return bool
 	 */
-	public static function setInvalidationMode($pn_method) {
-		if (!in_array($pn_method, [Stash\Invalidation::NONE, Stash\Invalidation::PRECOMPUTE, Stash\Invalidation::OLD, Stash\Invalidation::VALUE, Stash\Invalidation::SLEEP])) { return false; }
-		self::$invalidation_method = $pn_method;
+	public static function setInvalidationMode($method) {
+		if (!in_array($method, [Stash\Invalidation::NONE, Stash\Invalidation::PRECOMPUTE, Stash\Invalidation::OLD, Stash\Invalidation::VALUE, Stash\Invalidation::SLEEP])) { return false; }
+		self::$invalidation_method = $method;
 		return true;
 	}
 	# ------------------------------------------------
@@ -87,20 +87,20 @@ class ExternalCache {
 	 * 
 	 * @return string
 	 */
-	private static function filterKey($ps_key) {
-		return str_replace("/", "_", $ps_key);
+	private static function filterKey($key) {
+		return str_replace("/", "_", $key);
 	}
 	# ------------------------------------------------
-	private static function checkParameters($ps_namespace, $ps_key) {
-		if(!is_string($ps_namespace)) {
+	private static function checkParameters($namespace, $key) {
+		if(!is_string($namespace)) {
 			throw new ExternalCacheInvalidParameterException('Namespace has to be a string');
 		}
 
-		if(!preg_match("/^[A-Za-z0-9_]+$/", $ps_namespace)) {
+		if(!preg_match("/^[A-Za-z0-9_]+$/", $namespace)) {
 			throw new ExternalCacheInvalidParameterException('Caching namespace must only contain alphanumeric characters, dashes and underscores');
 		}
 
-		if(!$ps_key) {
+		if(!$key) {
 			throw new ExternalCacheInvalidParameterException('Key cannot be empty');
 		}
 	}
@@ -119,77 +119,78 @@ class ExternalCache {
 	# ------------------------------------------------
 	/**
 	 * Get a cache item
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return mixed
 	 * @throws ExternalCacheInvalidParameterException
 	 */
-	public static function fetch($ps_key, $ps_namespace='default') {
+	public static function fetch($key, $namespace='default') {
 		if(!self::init()) { return false; }
-		$ps_key = self::filterKey($ps_key);
-		self::checkParameters($ps_namespace, $ps_key);
+		$key = self::filterKey($key);
+		self::checkParameters($namespace, $key);
 
-		$item = self::getCache()->getItem(self::makeKey($ps_key, $ps_namespace));
+		$item = self::getCache()->getItem(self::makeKey($key, $namespace));
 		if(!is_null(self::$invalidation_method)) { $item->setInvalidationMethod(self::$invalidation_method); }
 		return $item->isMiss() ? null : $item->get();
 	}
 	# ------------------------------------------------
 	/**
 	 * Puts data into the cache. Overwrites existing items!
-	 * @param string $ps_key
-	 * @param mixed $pm_data
-	 * @param string $ps_namespace
-	 * @param int $pn_ttl 
+	 * @param string $key
+	 * @param mixed $data
+	 * @param string $namespace
+	 * @param int $ttl Number of seconds until cache entry expires. Set to null for indefinite expiration. 
+	 *		If omitted or set to false the default cache expiration (__CA_CACHE_TTL__) is used.
 	 * @return bool
 	 * @throws ExternalCacheInvalidParameterException
 	 */
-	public static function save($ps_key, $pm_data, $ps_namespace='default', $pn_ttl=null) {
+	public static function save($key, $data, $namespace='default', $ttl=false) {
 		if(!self::init()) { return false; }
-		$ps_key = self::filterKey($ps_key);
-		self::checkParameters($ps_namespace, $ps_key);
+		$key = self::filterKey($key);
+		self::checkParameters($namespace, $key);
 
 		if(!defined('__CA_CACHE_TTL__')) {
 			define('__CA_CACHE_TTL__', 3600);
 		}
 
 		$pool = self::getCache();
-		$item = $pool->getItem(self::makeKey($ps_key, $ps_namespace));
-		$item->expiresAfter((!is_null($pn_ttl) ? $pn_ttl : __CA_CACHE_TTL__));
-		$item->set($pm_data);
+		$item = $pool->getItem(self::makeKey($key, $namespace));
+		$item->expiresAfter((is_null($ttl) ? null : (($ttl > 0) ? $ttl : __CA_CACHE_TTL__)));
+		$item->set($data);
 		$pool->save($item);
 		return true;
 	}
 	# ------------------------------------------------
 	/**
 	 * Does a given cache key exist?
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool
 	 * @throws ExternalCacheInvalidParameterException
 	 */
-	public static function contains($ps_key, $ps_namespace='default') {
+	public static function contains($key, $namespace='default') {
 		if(!self::init()) { return false; }
-		$ps_key = self::filterKey($ps_key);
-		self::checkParameters($ps_namespace, $ps_key);
+		$key = self::filterKey($key);
+		self::checkParameters($namespace, $key);
 		
-		$item = self::getCache()->getItem(self::makeKey($ps_key, $ps_namespace));
+		$item = self::getCache()->getItem(self::makeKey($key, $namespace));
 		if(!is_null(self::$invalidation_method)) { $item->setInvalidationMethod(self::$invalidation_method); }
 		return !$item->isMiss();
 	}
 	# ------------------------------------------------
 	/**
 	 * Remove a given key from cache
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool
 	 * @throws ExternalCacheInvalidParameterException
 	 */
-	public static function delete($ps_key, $ps_namespace='default') {
+	public static function delete($key, $namespace='default') {
 		if(!self::init()) { return false; }
-		$ps_key = self::filterKey($ps_key);
-		self::checkParameters($ps_namespace, $ps_key);
+		$key = self::filterKey($key);
+		self::checkParameters($namespace, $key);
 		
-		self::getCache()->deleteItem(self::makeKey($ps_key, $ps_namespace));
+		self::getCache()->deleteItem(self::makeKey($key, $namespace));
 		return true;
 	}
 	# ------------------------------------------------
@@ -197,12 +198,12 @@ class ExternalCache {
 	 * Flush cache
 	 * @throws MemoryCacheInvalidParameterException
 	 */
-	public static function flush($ps_namespace=null) {
+	public static function flush($namespace=null) {
 		try {
 			if(!self::init()) { return false; }
 			
-			if ($ps_namespace) {
-				self::getCache()->deleteItem(substr(__CA_APP_TYPE__, 0, 4).'/'.$ps_namespace);
+			if ($namespace) {
+				self::getCache()->deleteItem(substr(__CA_APP_TYPE__, 0, 4).'/'.$namespace);
 			} else {
 			    self::getCache()->clear();
 			}
@@ -236,6 +237,9 @@ class ExternalCache {
 		}
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getCacheDirectory() {
 		$vs_cache_base_dir = (defined('__CA_CACHE_FILEPATH__') ? __CA_CACHE_FILEPATH__ : __CA_TEMP_DIR__);
 		$vs_cache_dir = $vs_cache_base_dir.DIRECTORY_SEPARATOR.__CA_APP_NAME__.'Cache';
@@ -243,6 +247,9 @@ class ExternalCache {
 		return $vs_cache_dir;
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getFileCacheObject(){
 		try {
 			$driver = new Stash\Driver\FileSystem([
@@ -257,6 +264,9 @@ class ExternalCache {
 		}
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getMemcachedObject(){
 		if(!defined('__CA_MEMCACHED_HOST__')) {
 			define('__CA_MEMCACHED_HOST__', 'localhost');
@@ -269,6 +279,9 @@ class ExternalCache {
 		return new Stash\Pool($driver);
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getRedisObject(){
 		if(!defined('__CA_REDIS_HOST__')) {
 			define('__CA_REDIS_HOST__', 'localhost');
@@ -285,6 +298,9 @@ class ExternalCache {
 		return new Stash\Pool($driver);
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getSqliteObject(){
 		$driver = new Stash\Driver\Sqlite([
 			'path' => ExternalCache::getCacheDirectory(),
@@ -293,16 +309,25 @@ class ExternalCache {
 		return new Stash\Pool($driver);
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function getApcObject(){
 		$driver = new Stash\Driver\Apc(['ttl' => __CA_CACHE_TTL__, 'namespace' => ExternalCache::makeCacheName()]);
 		return new Stash\Pool($driver);
 	}
 	# ------------------------------------------------
-	private static function makeKey($ps_key, $ps_namespace) {
+	/**
+	 *
+	 */
+	private static function makeKey($key, $namespace) {
 		if(!defined('__CA_APP_TYPE__')) { define('__CA_APP_TYPE__', 'PROVIDENCE'); }
-		return substr(__CA_APP_TYPE__, 0, 4).'/'.$ps_namespace.'/'.$ps_key; // only use the first four chars of app type for compactness
+		return substr(__CA_APP_TYPE__, 0, 4).'/'.$namespace.'/'.$key; // only use the first four chars of app type for compactness
 	}
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	private static function makeCacheName() {
 		if(!defined('__CA_APP_TYPE__')) { define('__CA_APP_TYPE__', 'PROVIDENCE'); }
 		return substr(__CA_APP_TYPE__, 0, 4).'_'.__CA_APP_NAME__;	// only use the first four chars of app type for compactness

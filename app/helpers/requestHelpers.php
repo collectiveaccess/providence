@@ -252,4 +252,24 @@ function caVerifyCaptcha(string $captcha) : bool {
 	
 	return true;
 }
+# -------------------------------------------------------
+/**
+ * Check that the request was posted with a valid CSRF token. Actions that change data
+ * are only performed when this returns true; a notification is added otherwise.
+ *
+ * @return bool
+ */
+function caValidatePostedCSRFToken(?RequestHTTP $request=null, ?NotificationManager $notification=null) : bool {
+	global $g_request;
+	if(!$request) { $request = $g_request; }
+	if(!$request) { return false; }
+	// Only accept a token sent in the request body: the action must be a POST. The format check
+	// also prevents caValidateCSRFToken() from falling back to a token passed in the URL.
+	$token = $request->getParameter('csrfToken', pString, 'POST', ['purify' => false]);
+	if (!is_string($token) || !preg_match('!^[0-9a-f]{32,128}$!D', $token) || !caValidateCSRFToken($request, $token)) {
+		if($notification) { $notification->addNotification(_t('CSRF token is not valid'), __NOTIFICATION_TYPE_ERROR__); }
+		return false;
+	}
+	return true;
+}
 # ---------------------------------------------------------------------------------------------

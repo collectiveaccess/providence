@@ -30,6 +30,7 @@
  * ----------------------------------------------------------------------
  */
 require_once(__CA_LIB_DIR__."/Controller/Request.php");
+require_once(__CA_LIB_DIR__."/Auth/MFA/UserMFA.php");
 
 # ----------------------------------------
 # Authorization constants
@@ -517,7 +518,10 @@ class RequestHTTP extends Request {
 		return $this->ops_parsed_controller_url;
 	}
 	# -------------------------------------------------------
-	public function getRequestUrl($pb_absolute=false) {
+	/**
+	 *
+	 */
+	public function getRequestUrl($pb_absolute=false, $normalize=false) {
 		$va_url = array();
 		if ($vs_tmp = $this->getBaseUrlPath()) {
 			$va_url[] = trim($vs_tmp, '/');
@@ -526,16 +530,16 @@ class RequestHTTP extends Request {
 			$va_url[] = trim($vs_tmp, '/');
 		}
 		if ($vs_tmp = $this->getModulePath()) {
-			$va_url[] = trim($vs_tmp, '/');
+			$va_url[] = trim($normalize ? ucfirst($vs_tmp) : $vs_tmp, '/');
 		}
 		if ($vs_tmp = $this->getController()) {
-			$va_url[] = trim($vs_tmp, '/');
+			$va_url[] = trim($normalize ? ucfirst($vs_tmp) : $vs_tmp, '/');
 		}
 		if ($vs_tmp = $this->getAction()) {
-			$va_url[] = trim($vs_tmp, '/');
+			$va_url[] = trim($normalize ? ucfirst($vs_tmp) : $vs_tmp, '/');
 		}
 		if ($vs_tmp = $this->getActionExtra()) {
-			$va_url[] = trim($vs_tmp, '/');
+			$va_url[] = trim($normalize ? ucfirst($vs_tmp) : $vs_tmp, '/');
 		}
 		
 		//foreach($this->opa_params['PATH'] as $vs_param => $vs_value) {
@@ -558,6 +562,17 @@ class RequestHTTP extends Request {
 		}
 		
 		return join('/', $va_url);
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	public function getCanonicalUrl() {
+		$router = new \CA\Controller\Router();
+		if($route = $router->dispatch($this)) {
+			return caNavUrl($this, $route['to']['module'], $route['to']['controller'], $route['to']['action'], $route['to']['params'], ['absolute' => true]);
+		}
+		return $this->getRequestUrl(true, true);
 	}
 	# -------------------------------------------------------
 	/**
@@ -859,9 +874,11 @@ class RequestHTTP extends Request {
 			$pa_options["dont_redirect_to_welcome"] = true;
 		}
 		
+		$credentials_from_http_auth = false;
 		if(isset($_SERVER['PHP_AUTH_USER']) && !$pa_options["user_name"]) {
 			$pa_options["user_name"] = $_SERVER['PHP_AUTH_USER'];
 			$pa_options["password"] = $_SERVER['PHP_AUTH_PW'];
+			$credentials_from_http_auth = true;
 		}
 		
 		$vb_login_successful = false;
@@ -875,6 +892,9 @@ class RequestHTTP extends Request {
 				$this->user = new ca_users($vn_user_id);		// add user object
 
 				if ((!$this->user->isActive()) || ($this->user->numErrors()) || ($pa_options['noPublicUsers'] && $this->user->isPublicUser())) {			// error means user_id in session is invalid
+					$vb_login_successful = false;
+				} elseif (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__ && ((int)Session::getVar($vs_app_name."_user_auth_type") === 2)) {
+					// sessions established by IP-based auth may not be used for service requests
 					$vb_login_successful = false;
 				} else {
 					$vb_login_successful = true;
@@ -951,15 +971,39 @@ class RequestHTTP extends Request {
 				} else {
 					$vb_login_successful = true;
 					$vn_user_id = $this->user->getUserID();
-					
-					if (!defined('__CA_IS_SERVICE_REQUEST__')) { // service need to keep auth tokens around
-		                Session::deleteSession();
-		            }
 				}
 			}
 		}
 	
-		if (!$vb_login_successful) {	
+		//
+		// two-factor authentication
+		//
+		if ($vb_login_successful && UserMFA::isEnabledForUser((int)$this->user->getPrimaryKey())) {
+			$user_name = $this->user->get('user_name');
+			if ((int)$vn_auth_type === 2) {
+				// IP-based logins would skip the second factor entirely
+				caLogEvent('LOGF', "Rejected IP-based login for '{$user_name}': two-factor authentication is turned on for this user; IP=".RequestHTTP::ip(), 'Auth');
+				$vb_login_successful = false;
+			} elseif ($pa_options["user_name"]) {
+				// Password was accepted; a second factor is needed. Requests that can't show the
+				// verification form (services, HTTP basic auth) can't log in with a password at all.
+				if ($credentials_from_http_auth || $pa_options['no_headers'] || (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__)) {
+					caLogEvent('LOGF', "Rejected password-only login for '{$user_name}': two-factor authentication is turned on for this user; IP=".RequestHTTP::ip(), 'Auth');
+					$vb_login_successful = false;
+				} else {
+					$this->startPendingMFALogin((int)$this->user->getPrimaryKey(), (int)$vn_auth_type, $pa_options);
+					$this->user = new ca_users();
+
+					if ($pa_options['dont_redirect']) { return false; }
+					$this->opo_response->setRedirect($this->getBaseUrlPath().'/'.$this->getScriptName().'/system/auth/Verify'.(($_REQUEST['local'] ?? null) ? '?local=1' : ''));
+					$this->opo_response->sendResponse();
+					exit;
+				}
+			}
+			// Otherwise the login came from a single-sign-on adapter, which is responsible for its own multi-factor authentication
+		}
+
+		if (!$vb_login_successful) {
 			$this->user = new ca_users();															// auth failed
 																								// throw user to login screen
 			if ($pa_options["user_name"]) {
@@ -969,47 +1013,158 @@ class RequestHTTP extends Request {
 				$this->opo_response->addHeader("Location", $vs_auth_login_url);
 			}
 			return false;
-		} else {		
-			$user_name = ($this->user && $this->user->getUserID()) ? $this->user->get('user_name') : ($pa_options["user_name"] ?? null);
-			$msg = "Successful login for '{$user_name}'; IP=".RequestHTTP::ip()."; user agent=".($_SERVER['HTTP_USER_AGENT'] ?? null);
-			if($this->user->get("active") == 0) $msg .= "; but user is not active";
-
-			caLogEvent('LOGIN', $msg, 'Auth');	// write logins to text log
-			if($this->user->get("active") == 0) return false;
-			
-			require_once(__CA_LIB_DIR__."/Logging/Eventlog.php");
-		    Eventlog::add(['CODE' => 'LOGN', 'MESSAGE' => $msg, 'SOURCE' => 'Auth']);	// Write logins to old table-based event log
-		    $this->session_id = Session::init($vs_app_name, isset($pa_options["dont_create_new_session"]) ? $pa_options["dont_create_new_session"] : false);
-			
-			Session::setVar($vs_app_name."_user_auth_type",$vn_auth_type);				// type of auth used: 1=username/password; 2=ip-base auth
-			Session::setVar($vs_app_name."_user_id",$vn_user_id);						// auth succeeded; set user_id in session
-			Session::setVar($vs_app_name."_logintime",time());							// also set login time (unix timestamp) in session
-			Session::setVar($vs_app_name."_lastping",time());
-			
-			$this->user->setVar('last_login', time(), array('volatile' => true));
-			$this->user->setLastLogout($this->user->getLastPing(), array('volatile' => true));
-			
-			$this->user->setMode(ACCESS_WRITE);
-			$this->user->update();
-			
-			$AUTH_CURRENT_USER_ID = $vn_user_id;
-
-			if ($pa_options['redirect']) {
-				// redirect to specified URL
-				$this->opo_response->setRedirect($pa_options['redirect']);
-				$this->opo_response->sendResponse();
-				exit;
-			}
-
-			if ((!$pa_options["dont_redirect_to_welcome"]) && !AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_USE_ADAPTER_LOGIN_FORM__)) {
-				// redirect to "welcome" page
-				$this->opo_response->setRedirect($this->getBaseUrlPath().'/'.$this->getScriptName().'/'.$this->config->get("auth_login_welcome_path"));
-				$this->opo_response->sendResponse();
-				exit;
-			}
-			
-			return true;
 		}
+		return $this->completeLogin((int)$vn_user_id, (int)$vn_auth_type, $pa_options);
+	}
+	# ----------------------------------------
+	/**
+	 * Finish logging in user loaded into $this->user: issue a new session, attach user to it and record the login.
+	 * Redirects (and exits) when the "redirect" option is set, or to the welcome page unless the "dont_redirect_to_welcome" option is set.
+	 *
+	 * @param int $vn_user_id
+	 * @param int $vn_auth_type Type of authentication used: 1=username/password; 2=ip-based
+	 * @param array $pa_options Options passed to doAuthentication()
+	 *
+	 * @return bool
+	 */
+	private function completeLogin(int $vn_user_id, int $vn_auth_type, array $pa_options) : bool {
+		global $AUTH_CURRENT_USER_ID;
+		$vs_app_name = $this->config->get("app_name");
+		$redirect_after_login = null;
+		$user_name = ($this->user && $this->user->getUserID()) ? $this->user->get('user_name') : ($pa_options["user_name"] ?? null);
+		$msg = "Successful login for '{$user_name}'; IP=".RequestHTTP::ip()."; user agent=".($_SERVER['HTTP_USER_AGENT'] ?? null);
+		if($this->user->get("active") == 0) $msg .= "; but user is not active";
+
+		caLogEvent('LOGIN', $msg, 'Auth');	// write logins to text log
+		if($this->user->get("active") == 0) return false;
+
+		// Issue a fresh session id on every new login (password, external adapter or IP-based) to prevent session fixation
+		if (!defined('__CA_IS_SERVICE_REQUEST__')) { // service need to keep auth tokens around
+			$redirect_after_login = Session::getVar('redirect_after_login');
+			Session::deleteSession();
+		}
+
+		require_once(__CA_LIB_DIR__."/Logging/Eventlog.php");
+	    Eventlog::add(['CODE' => 'LOGN', 'MESSAGE' => $msg, 'SOURCE' => 'Auth']);	// Write logins to old table-based event log
+	    $this->session_id = Session::init($vs_app_name, isset($pa_options["dont_create_new_session"]) ? $pa_options["dont_create_new_session"] : false);
+		
+		Session::setVar($vs_app_name."_user_auth_type",$vn_auth_type);				// type of auth used: 1=username/password; 2=ip-base auth
+		Session::setVar($vs_app_name."_user_id",$vn_user_id);						// auth succeeded; set user_id in session
+		Session::setVar($vs_app_name."_logintime",time());							// also set login time (unix timestamp) in session
+		Session::setVar($vs_app_name."_lastping",time());
+		
+		Session::setVar('redirect_after_login', $redirect_after_login);
+		
+		$this->user->setVar('last_login', time(), array('volatile' => true));
+		$this->user->setLastLogout($this->user->getLastPing(), array('volatile' => true));
+		
+		$this->user->update();
+		
+		$AUTH_CURRENT_USER_ID = $vn_user_id;
+
+		if (!empty($pa_options['redirect'])) {
+			// redirect to specified URL
+			$this->opo_response->setRedirect($pa_options['redirect']);
+			$this->opo_response->sendResponse();
+			exit;
+		}
+
+		if (empty($pa_options["dont_redirect_to_welcome"]) && !AuthenticationManager::supports(__CA_AUTH_ADAPTER_FEATURE_USE_ADAPTER_LOGIN_FORM__)) {
+			// redirect to "welcome" page
+			$this->opo_response->setRedirect($this->getBaseUrlPath().'/'.$this->getScriptName().'/'.$this->config->get("auth_login_welcome_path"));
+			$this->opo_response->sendResponse();
+			exit;
+		}
+
+		return true;
+	}
+	# ----------------------------------------
+	/**
+	 * Start two-factor authentication step after a user's password has been accepted. Issues a new session
+	 * holding only the pending login; the user is not attached to the session until the second factor is verified.
+	 *
+	 * @param int $user_id
+	 * @param int $auth_type
+	 * @param array $options Options passed to doAuthentication()
+	 *
+	 * @return void
+	 */
+	private function startPendingMFALogin(int $user_id, int $auth_type, array $options) : void {
+		$app_name = $this->config->get("app_name");
+		$redirect_after_login = Session::getVar('redirect_after_login');
+		$force_user_auth = Session::getVar('forceUserAuth');	// keep SSO bypass, so the verification form uses the same adapter
+
+		Session::deleteSession();
+		$this->session_id = Session::init($app_name);
+
+		if ($force_user_auth) { Session::setVar('forceUserAuth', $force_user_auth); }
+		Session::setVar("{$app_name}_mfa_pending", [
+			'user_id' => $user_id,
+			'auth_type' => $auth_type,
+			'started' => time(),
+			'redirect' => $options['redirect'] ?? null
+		]);
+		Session::setVar('redirect_after_login', $redirect_after_login);
+
+		caLogEvent('LOGIN', "Password accepted for user_id={$user_id}; waiting for two-factor authentication; IP=".RequestHTTP::ip(), 'Auth');
+	}
+	# ----------------------------------------
+	/**
+	 * Return login waiting for two-factor authentication in the current session, if any. Pending logins expire
+	 * after mfa_pending_login_timeout seconds (set in authentication.conf; default is 300).
+	 *
+	 * @return array|null Array with keys user_id, auth_type, started and redirect; null if there is no pending login
+	 */
+	public function getPendingMFALogin() : ?array {
+		$app_name = $this->config->get("app_name");
+		$pending = Session::getVar("{$app_name}_mfa_pending");
+		if (!is_array($pending) || ((int)($pending['user_id'] ?? 0) <= 0)) { return null; }
+
+		$timeout = (int)Configuration::load('authentication.conf')->get('mfa_pending_login_timeout');
+		if ($timeout <= 0) { $timeout = 300; }
+		if ((time() - (int)$pending['started']) > $timeout) {
+			$this->cancelPendingMFALogin();
+			return null;
+		}
+		return $pending;
+	}
+	# ----------------------------------------
+	/**
+	 * Check second factor for the pending login in the current session and, if it is valid, finish logging in.
+	 * On success the user is redirected (and execution ends) as for a regular login, unless no redirect applies.
+	 *
+	 * @param string $code Passcode from authenticator app, or recovery code
+	 *
+	 * @return string One of the UserMFA::RESULT_* constants
+	 */
+	public function completePendingMFALogin(string $code) : string {
+		if (!($pending = $this->getPendingMFALogin())) { return UserMFA::RESULT_NOT_ENABLED; }
+
+		$user_id = (int)$pending['user_id'];
+		$result = UserMFA::verify($user_id, $code);
+		if ($result === UserMFA::RESULT_RATE_LIMITED) { $this->cancelPendingMFALogin(); }
+		if ($result !== UserMFA::RESULT_OK) { return $result; }
+
+		$this->cancelPendingMFALogin();
+
+		// User may have been deactivated since entering their password
+		$this->user = new ca_users($user_id);
+		if (!$this->user->getPrimaryKey() || !$this->user->isActive() || $this->user->isPublicUser()) {
+			$this->user = new ca_users();
+			return UserMFA::RESULT_INVALID;
+		}
+
+		$this->completeLogin($user_id, (int)$pending['auth_type'], ['redirect' => $pending['redirect'] ?? null]);
+		return UserMFA::RESULT_OK;
+	}
+	# ----------------------------------------
+	/**
+	 * Remove pending two-factor login from current session
+	 *
+	 * @return void
+	 */
+	public function cancelPendingMFALogin() : void {
+		Session::delete($this->config->get("app_name")."_mfa_pending");
 	}
 	# ----------------------------------------
 	/**
@@ -1025,7 +1180,8 @@ class RequestHTTP extends Request {
 	public function deauthenticate() {
 		$app_name = $this->config->get("app_name");
     
-        AuthenticationManager::deauthenticate();    
+        AuthenticationManager::deauthenticate();
+		$this->cancelPendingMFALogin();
 		if ($this->isLoggedIn()) {
 			Session::setVar("{$app_name}_user_id", '');
 			//Session::deleteSession();
@@ -1095,23 +1251,84 @@ class RequestHTTP extends Request {
 		);
 	}
 	# ----------------------------------------
-	/** 
+	/**
 	 * Return IP address for current requestor
 	 *
-	 * @return string
+	 * Headers listed in the "request_ip_headers" app.conf directive (Eg. X-Forwarded-For) are only used when the request
+	 * arrives directly from a proxy listed in "request_ip_trusted_proxies". Otherwise clients could claim any address
+	 * by sending the header themselves. Header values may be a comma-separated chain of addresses (one per proxy hop);
+	 * the right-most address not belonging to a trusted proxy is used, as entries to the left of it are client-supplied.
+	 *
+	 * @return string|null
 	 */
 	static public function ip() {
-		if(is_array($headers = Configuration::load()->getList('request_ip_headers'))) {
-			foreach($headers as $h) {
-				if (isset($_SERVER[$h]) && $_SERVER[$h]) { return $_SERVER[$h]; }
-			}
-		}
-		$ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+		$config = Configuration::load();
+		$headers = $config->getList('request_ip_headers');
 		
-		if(filter_var($ip, FILTER_VALIDATE_IP)) {
-			return $ip;
+		$remote_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+		if(!filter_var($remote_ip, FILTER_VALIDATE_IP)) { return null; }
+		
+		if(defined("__CA_TRUST_PROXY__") && __CA_TRUST_PROXY__) {
+			foreach($headers as $h) {
+				if (isset($_SERVER[$h])) { return $_SERVER[$h]; }
+			}
+			return $remote_ip;
 		}
-		return null;
+
+		$trusted_proxies = $config->getList('request_ip_trusted_proxies');
+		if(!is_array($headers) || !sizeof($headers) || !is_array($trusted_proxies) || !sizeof($trusted_proxies)) { return $remote_ip; }
+		if(!self::ipIsInRanges($remote_ip, $trusted_proxies)) { return $remote_ip; }
+
+		foreach($headers as $h) {
+			if (!isset($_SERVER[$h]) || !strlen(trim((string)$_SERVER[$h]))) { continue; }
+
+			$chain = array_map('trim', explode(',', (string)$_SERVER[$h]));
+			$candidate = null;
+			for($i = sizeof($chain) - 1; $i >= 0; $i--) {
+				if (!filter_var($chain[$i], FILTER_VALIDATE_IP)) { break; }	// malformed entry; don't trust anything to the left of it
+				$candidate = $chain[$i];
+				if (!self::ipIsInRanges($candidate, $trusted_proxies)) { return $candidate; }
+			}
+			// Every address in the chain is a trusted proxy; use the left-most valid one
+			if ($candidate) { return $candidate; }
+		}
+		return $remote_ip;
+	}
+	# ----------------------------------------
+	/**
+	 * Check if an IP address falls within any of a list of addresses or CIDR ranges (Eg. 10.0.0.0/8, 2001:db8::/32).
+	 *
+	 * @param string $ip
+	 * @param array $ranges
+	 *
+	 * @return bool
+	 */
+	static public function ipIsInRanges(string $ip, array $ranges) : bool {
+		if (($ip_bin = @inet_pton($ip)) === false) { return false; }
+		foreach($ranges as $range) {
+			$range = trim((string)$range);
+			$bits = null;
+			if (strpos($range, '/') !== false) {
+				list($range, $bits) = explode('/', $range, 2);
+				if (!ctype_digit($bits)) { continue; }
+				$bits = (int)$bits;
+			}
+			if ((($range_bin = @inet_pton($range)) === false) || (strlen($range_bin) !== strlen($ip_bin))) { continue; }
+			if (is_null($bits)) {
+				if ($range_bin === $ip_bin) { return true; }
+				continue;
+			}
+			if ($bits > (strlen($ip_bin) * 8)) { continue; }
+
+			$full_bytes = intdiv($bits, 8);
+			if (substr($ip_bin, 0, $full_bytes) !== substr($range_bin, 0, $full_bytes)) { continue; }
+			if ($rem = $bits % 8) {
+				$mask = (0xff << (8 - $rem)) & 0xff;
+				if ((ord($ip_bin[$full_bytes]) & $mask) !== (ord($range_bin[$full_bytes]) & $mask)) { continue; }
+			}
+			return true;
+		}
+		return false;
 	}
 	# ----------------------------------------
 }
