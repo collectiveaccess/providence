@@ -2251,7 +2251,7 @@ trait CLIUtilsMaintenance {
 				CLIUtils::addMessage(_t('Processed %1 %2', $c, Datamodel::getTableProperty($table, "NAME_PLURAL")));
 			}
 		} else {
-			CLIUtils::addError(_t('No history tracking policies are configured'));
+			CLIUtils::addMessage(_t('No history tracking policies are configured'));
 		}
 		
 		return true;

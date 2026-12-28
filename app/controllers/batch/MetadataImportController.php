@@ -91,6 +91,10 @@ class MetadataImportController extends ActionController {
 	 * 
 	 */
 	public function UploadImporters() {
+		if (!caValidateCSRFToken($this->request, null, ['notifications' => $this->notification])) {
+			throw new ApplicationException(_t('CSRF check failed'));
+			return;
+		}
 		$va_response = array('uploadMessage' => '', 'skippedMessage' => '');
 		$va_errors = array();
 	
@@ -101,10 +105,14 @@ class MetadataImportController extends ActionController {
 				$va_file['tmp_name'] = [$va_file['tmp_name']];
 			}
 			foreach($va_file['name'] as $vn_i => $vs_name) {
-				if ($t_importer = ca_data_importers::loadImporterFromFile($va_file['tmp_name'][$vn_i], $va_errors, array('logDirectory' => $this->request->config->get('batch_metadata_import_log_directory'), 'logLevel' => KLogger::INFO, 'originalFilename' => $vs_name))) {
-					$va_response['copied'][$vs_name] = true;
-					$vn_upload_count++;
-				} else {
+				try {
+					if ($t_importer = ca_data_importers::loadImporterFromFile($va_file['tmp_name'][$vn_i], $va_errors, ['logDirectory' => $this->request->config->get('batch_metadata_import_log_directory'), 'logLevel' => KLogger::INFO, 'originalFilename' => $vs_name])) {
+						$va_response['copied'][$vs_name] = true;
+						$vn_upload_count++;
+					} else {
+						$va_response['skipped'][$vs_name] = true;
+					}
+				} catch(Exception $e) {
 					$va_response['skipped'][$vs_name] = true;
 				}
 			}

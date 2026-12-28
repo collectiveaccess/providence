@@ -292,7 +292,6 @@ class AuthController extends ActionController {
 					$this->render('password_reset_form_html.php');
 				} else {
 					$t_user->set('password', $pw);
-					$t_user->setMode(ACCESS_WRITE);
 					$t_user->update();
 
 					$this->notification->addNotification(_t("Password was successfully changed. You can now log in with your new password."), __NOTIFICATION_TYPE_INFO__);
@@ -307,7 +306,7 @@ class AuthController extends ActionController {
 	# -------------------------------------------------------
 	# Authentication callback handler
 	# 	Passes control to authentication manager callback handler
-	#	Authentication adapters for schemes like Okta can use this to 
+	#	Authentication adapters for schemes can use this to 
 	#	implement required control flow elements
 	# -------------------------------------------------------
 	/**

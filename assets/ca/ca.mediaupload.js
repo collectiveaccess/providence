@@ -6,7 +6,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2020-2024 Whirl-i-Gig
+ * Copyright 2020-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -44,6 +44,7 @@ var caUI = caUI || {};
 			uploadTotalMessageClass: "mediaUploadAreaMessageCount",
 			isPrimaryLabel: "Is primary",
 			index: 0,
+			csrfToken: '',
 			maxFilesize: null,
 			maxFilesizeTxt: null
 		}, options);
@@ -58,6 +59,7 @@ var caUI = caUI || {};
 			url: that.uploadURL,
 			dropZone: jQuery('#' + that.fieldNamePrefix + 'UploadArea' + that.index),
 			fileInput: jQuery('#' + that.fieldNamePrefix + 'UploadFileControl' + that.index),
+			formData: [ { name: 'csrfToken', value: that.csrfToken } ],
 			singleFileUploads: false,
 			change: function(e, data) {
 				data.files.map(function (file) {

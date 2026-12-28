@@ -73,6 +73,7 @@ BaseModel::$s_ca_models_definitions['ca_users'] = array(
 				'DISPLAY_WIDTH' => 60, 'DISPLAY_HEIGHT' => 1,
 				'IS_NULL' => false, 
 				'DEFAULT' => '',
+				'PROTECTED' => true,
 				'LABEL' => _t('Password'), 'DESCRIPTION' => _t('The login password for this user. Passwords must be at least 4 characters and should ideally contain a combination of letters and numbers. Passwords are case-sensitive.'),
 				'BOUNDS_LENGTH' => array(1,100)
 		),
@@ -120,6 +121,7 @@ BaseModel::$s_ca_models_definitions['ca_users'] = array(
 				'DISPLAY_WIDTH' => 88, 'DISPLAY_HEIGHT' => 15,
 				'IS_NULL' => false, 
 				'DEFAULT' => '',
+				'PROTECTED' => true,
 				'LABEL' => 'User variable storage', 'DESCRIPTION' => 'Storage area for user variables'
 		),
 		'volatile_vars' => array(
@@ -127,6 +129,7 @@ BaseModel::$s_ca_models_definitions['ca_users'] = array(
 				'DISPLAY_WIDTH' => 88, 'DISPLAY_HEIGHT' => 15,
 				'IS_NULL' => false, 
 				'DEFAULT' => '',
+				'PROTECTED' => true,
 				'LABEL' => 'Volatile user variable storage', 'DESCRIPTION' => 'Storage area for user variables of limited size that change often'
 		),
 		'active' => array(
@@ -156,6 +159,7 @@ BaseModel::$s_ca_models_definitions['ca_users'] = array(
 				'DISPLAY_WIDTH' => 32, 'DISPLAY_HEIGHT' => 1,
 				'IS_NULL' => true, 
 				'DEFAULT' => '',
+				'PROTECTED' => true,
 				'LABEL' => _t('Confirmation key'), 'DESCRIPTION' => _t('Confirmation key used for email verification.'),
 				'BOUNDS_LENGTH' => array(0,32)
 		)

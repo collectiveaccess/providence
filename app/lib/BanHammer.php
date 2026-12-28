@@ -112,13 +112,12 @@ class BanHammer {
 			}
 		}
 		if (ca_ip_whitelist::isWhitelisted($options)) { return true; }
-		if (ca_ip_bans::isBanned($request)) { return false; }
+		if (ca_ip_bans::isBanned($request) !== false) { return false; }
 		
 		$use_plugin = caGetOption('usePlugin', $options, null);
 		
 		if ((strtolower($module) === 'system') && (strtolower($controller) === 'error')) { return true; }
 		if (($module === '') && (strtolower($controller) === 'media')) { return true; }
-		if ($request->isAjax()) { return true; }
 		
 		$plugin_names = self::getPluginNames();
 		
@@ -140,7 +139,7 @@ class BanHammer {
 			
 			if ($prob >= $threshold) { 
 				if ($classname::shouldBanIP()) {
-					ca_ip_bans::ban($request, $classname::banTTL(), $p, $classname::getDetails());	
+					ca_ip_bans::ban($request, ($prob > 1) ? null : $classname::banTTL(), $p, $classname::getDetails());	
 				}
 				return false; 
 			}
