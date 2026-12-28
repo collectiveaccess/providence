@@ -118,7 +118,6 @@ class BanHammer {
 		
 		if ((strtolower($module) === 'system') && (strtolower($controller) === 'error')) { return true; }
 		if (($module === '') && (strtolower($controller) === 'media')) { return true; }
-		if ($request->isAjax()) { return true; }
 		
 		$plugin_names = self::getPluginNames();
 		
