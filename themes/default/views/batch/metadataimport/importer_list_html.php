@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2013-2024 Whirl-i-Gig
+ * Copyright 2013-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -168,6 +168,7 @@ if (!$this->request->isAjax()) {
 			url: '<?= caNavUrl($this->request, 'batch', 'MetadataImport', 'UploadImporters'); ?>',
 			dropZone: jQuery('#importerUploadArea'),
 			singleFileUploads: false,
+			formData: [ { name: 'csrfToken', value: <?= json_encode(caGenerateCSRFToken($this->request)); ?> } ],
 			fileInput: jQuery("#mappingUploadInput"),
 			done: function (e, data) {
 				if (data.result.error) {
