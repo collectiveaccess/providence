@@ -947,6 +947,7 @@ class ca_search_forms extends BundlableLabelableBaseModelWithAttributes {
 							// is it an attribute?
 							$t_element = ca_metadata_elements::getInstance($vs_field);
 							if(!$t_element) { continue; }
+							if($t_element->get('deleted')) { continue; }
 							if (in_array($t_element->get('datatype'), array(15, 16))) { continue; } 		// skip file and media attributes - never searchable
 							if (!$t_element->getSetting('canBeUsedInSearchForm')) { continue; }
 
@@ -1052,7 +1053,8 @@ class ca_search_forms extends BundlableLabelableBaseModelWithAttributes {
                     }
 
 					foreach($va_field_list as $vs_field => $va_field_indexing_info) {
-						if (in_array('DONT_INCLUDE_IN_SEARCH_FORM', $va_field_indexing_info)) { continue; }
+						if(!is_array($va_field_indexing_info)) { $va_field_indexing_info = []; }
+						if(in_array('DONT_INCLUDE_IN_SEARCH_FORM', $va_field_indexing_info)) { continue; }
 						if(Datamodel::getFieldInfo($vs_table, $vs_field, 'DONT_INCLUDE_IN_SEARCH_FORM')) { continue; }
 												
 						$label = caGetOption('LABEL', $va_field_indexing_info, null);

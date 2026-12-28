@@ -1303,6 +1303,8 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 		$is_repeat = caGetOption(['repeat_element_for_multiple_values', 'repeatElementForMultipleValues'], $settings, null);
 		$deduplicate = $settings['deduplicate'] ?? false;
 		$template = $settings['template'] ?? null;
+
+			$omit_if_template_empty = (bool)($settings['omitIfTemplateEmpty'] ?? false);
 		
 		// BEGIN evaluate skip criteria
 		//
@@ -1358,7 +1360,7 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 					</unit>
 				"));
 
-				if($get_with_template) {
+				if($get_with_template || ($omit_if_template_empty && (string)$get_with_template === '0')) {
 					$item_info[] = [
 						'text' => $get_with_template,
 						'element' => $element,
@@ -1398,7 +1400,7 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 					</unit>
 				"));
 
-				if($get_with_template) {
+				if($get_with_template || ($omit_if_template_empty && (string)$get_with_template === '0')) {
 					$item_info[] = [
 						'text' => $get_with_template,
 						'element' => $element,
@@ -1532,12 +1534,6 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 					'text' => trim($matches[1]),
 					'element' => $element,
 				];
-			} else if($template) {
-				$proc_template = caProcessTemplateForIDs($template, $table_num, [$record_id], []);
-				$item_info[] = [
-					'text' => $proc_template,
-					'element' => $element,
-				];
 			} else if(in_array($source, ["relationship_type_id", "relationship_type_code", "relationship_typename"])) {
 				// Relationship type
 				if(isset($options[$source]) && strlen($options[$source])>0) {							
@@ -1553,15 +1549,23 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 				}
 			} else {
 				// Values
-				$values = $t_instance->get($source, array_merge(
-					$get_options, 
-					['returnAsArray' => true]
-				));
-				$values_raw = $return_raw_data ? $t_instance->get($source, ['returnAsArray' => true]) : [];
-				
+                $omit_template_result = false;
+				if($template) { //string or array
+					$values = caProcessTemplateForIDs($template, $table_num, [$record_id], ['returnAsArray' => true]);
+                    $omit_template_result = $omit_if_template_empty && (strlen(trim((string)$values)) === 0);
+					$delimiter = $settings['delimiter'] ?? null;
+					if($is_repeat && $delimiter) $values = explode($delimiter, $values);
+				} else {
+					$values = $t_instance->get($source, array_merge(
+						$get_options,
+						['returnAsArray' => true]
+					));
+					$values_raw = $return_raw_data ? $t_instance->get($source, ['returnAsArray' => true]) : [];
+				}
+
 				// TODO: handle this more centrally?
 				if($omit_if_empty) {
-					$values = array_filter($values, 'strlen');
+					$values = array_filter($values ?? [], 'strlen');
 					$omit_check_values = $t_instance->get($omit_if_empty, array_merge($get_options, ['returnAsArray' => true]));
 					if(is_array($omit_check_values)) { $omit_check_values = array_filter($omit_check_values, 'strlen'); }
 					if(!$omit_check_values || (is_array($omit_check_values) && !sizeof($omit_check_values))) { $values = []; }
@@ -1579,7 +1583,7 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 				}
 				if(!is_array($values) && strlen($values)) { $values = [$values]; }
 				
-				if(is_array($values) && (sizeof($values) || !$skip_if_empty)) {
+				if(is_array($values) && (sizeof($values) || !$skip_if_empty) && !$omit_template_result) {
 					if(!$is_repeat) {
 						if($deduplicate) { $values = array_unique($values); } 
 	
@@ -1629,11 +1633,13 @@ class ca_data_exporters extends BundlableLabelableBaseModelWithAttributes {
 
 			$o_log->logDebug(_t("Current mapping has no source but a template '%1'. Value from extracted via template processor is '%2'", $template, $vs_proc_template));
 
-			$item_info[] = [
-				'element' => $element,
-				'text' => $proc_template,
-				'template' => $template
-			];		
+                   if(!$omit_if_template_empty || strlen(trim((string)$proc_template)) > 0) {
+                       $item_info[] = [
+                           'element' => $element,
+                           'text' => $proc_template,
+                           'template' => $template
+                       ];
+                   }
 		} else { 
 			// no source, no template -> probably wrapper
 			$o_log->logDebug(_t("Current mapping has no source and no template and is probably an XML/MARC wrapper element"));
@@ -2211,7 +2217,7 @@ itemOutput:
 						$errors = [];
 						$mapping_options = @json_decode($options_json, true);
 						if (is_null($mapping_options)) {
-							$errors[] = $m = _t("Warning: options for element %1 at row %2 are not in proper JSON", $element, $row_num);
+							$errors[] = $m = _t("Warning: options for element %1 at row %2 are not in proper JSON: %3", $element, $row_num, $options_json);
 							$o_log->logWarn($m);
 						} elseif(!caValidateJSON($mapping_options,  __CA_LIB_DIR__.'/Export/Schema/ExporterItemOptions.json', $errors)) {
 							$o_log->logWarn(_t("JSON for element %1 at row %2 does not conform to schema: %3", $element, $row_num, join('; ', $errors)));

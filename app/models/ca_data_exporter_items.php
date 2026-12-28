@@ -340,7 +340,7 @@ class ca_data_exporter_items extends BaseModel {
 				_t('no') => 0
 			),
 			'label' => _t('Convert codes to display text'),
-			'description' => _t('If set, id values refering to foreign keys are returned as preferred label text in the current locale.')
+			'description' => _t('If set, id values referring to foreign keys are returned as preferred label text in the current locale.')
 		);
 
 		$va_settings['convertCodesToIdno'] = array(
@@ -354,7 +354,7 @@ class ca_data_exporter_items extends BaseModel {
 				_t('no') => 0
 			),
 			'label' => _t('Convert codes to idno'),
-			'description' => _t('If set, id values refering to foreign keys are returned as idno.')
+			'description' => _t('If set, id values referring to foreign keys are returned as idno.')
 		);
 
 		$va_settings['returnIdno'] = array(
@@ -485,6 +485,21 @@ class ca_data_exporter_items extends BaseModel {
 			'description' => _t('Omit this item and all its children unless this CollectiveAccess bundle specifier returns a result.')
 		);
 
+
+            $va_settings['omitIfTemplateEmpty'] = array(
+                    'formatType' => FT_BIT,
+                    'displayType' => DT_SELECT,
+                    'width' => 40, 'height' => 1,
+                    'takesLocale' => false,
+                    'default' => 0,
+                    'options' => array(
+                            _t('yes') => 1,
+                            _t('no') => 0
+                    ),
+                    'label' => _t('Omit if template is empty'),
+                    'description' => _t('Omit this item if the processed template result is empty.')
+            );
+
 		$va_settings['omitIfNotEmpty'] = array(
 			'formatType' => FT_TEXT,
 			'displayType' => DT_FIELD,
@@ -533,7 +548,7 @@ class ca_data_exporter_items extends BaseModel {
 			'multiple' => 1,
 			'default' => '',
 			'label' => _t('Filter types'),
-			'description' => _t('Filter returned list item hierarachy returning only items with the specified types. Only valid for export of list item attributes.')
+			'description' => _t('Filter returned list item hierarchy returning only items with the specified types. Only valid for export of list item attributes.')
 		);
 
 		$va_settings['restrictToRelationshipTypes'] = array(

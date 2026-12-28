@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2023-2024 Whirl-i-Gig
+ * Copyright 2023-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -47,6 +47,7 @@ class Newspaper extends BaseIIIFManifest {
 	public function manifest(array $identifiers, ?array $options=null) : array {
 		global $g_request;
 		if(!$g_request) { return null; }
+		$access_values = caGetUserAccessValues($g_request);
 		
 		if(!is_array($identifiers)) { $identifiers = [$identifiers]; }
 		$json = [
@@ -105,7 +106,7 @@ class Newspaper extends BaseIIIFManifest {
 			
 			$pversion = 'original';
 			$ptversion = 'preview';
-			$reps = $media['instance']->getRepresentations(['original', 'page_preview', 'thumbnail', 'preview170', 'medium', 'h264_hi', 'mp3'], null, ['includeAnnotations' => true]);
+			$reps = $media['instance']->getRepresentations(['original', 'page_preview', 'thumbnail', 'preview170', 'medium', 'h264_hi', 'mp3'], null, ['checkAccess' => $access_values, 'includeAnnotations' => true]);
 			
 			$replist = [];
 			

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2020-2023 Whirl-i-Gig
+ * Copyright 2020-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -36,6 +36,7 @@ use GraphQL\Error\FormattedError;
 use \Firebase\JWT\JWT;
 
 require_once(__CA_LIB_DIR__.'/Service/BaseServiceController.php');
+require_once(__CA_APP_DIR__.'/service/helpers/ServiceHelpers.php');
 
 class GraphQLServiceController extends \BaseServiceController {
 	# -------------------------------------------------------
@@ -48,6 +49,11 @@ class GraphQLServiceController extends \BaseServiceController {
 	 *
 	 */
 	public function __construct(&$request, &$response, $view_paths) {
+		$config = \Configuration::load();
+		if(!(bool)trim($config->get('graphql_services_enabled'))) {
+			throw new \ServiceException(_t('GraphQL services are not enabled'));
+		}
+		
 		parent::__construct($request, $response, $view_paths);
 	}
 	# -------------------------------------------------------
@@ -65,7 +71,7 @@ class GraphQLServiceController extends \BaseServiceController {
 			'query' => $queryType, 'mutation' => $mutationType
 		]);
 
-		$rawInput = file_get_contents('php://input');
+		$rawInput = $this->request->getRawPostData();
 		$input = json_decode($rawInput, true);
 		$query = $input['query'];
 		$variableValues = isset($input['variables']) ? $input['variables'] : null;
@@ -134,14 +140,18 @@ class GraphQLServiceController extends \BaseServiceController {
 		if(!is_array($options)) { $options = []; }
 		
 		$config = \Configuration::load();
-		$key = $config->get('graphql_services_jwt_token_key');
-		$exp_offset = caGetOption('refresh', $options, false) ? 
-			(int)$config->get('graphql_services_jwt_refresh_token_lifetime') 
-			: 
+		$key = \GraphQLServices\Helpers\caGetGraphQLServicesJWTKey();
+		$is_refresh = caGetOption('refresh', $options, false);
+		$exp_offset = $is_refresh ?
+			(int)$config->get('graphql_services_jwt_refresh_token_lifetime')
+			:
 			(int)$config->get('graphql_services_jwt_access_token_lifetime');
-			
+
 		if ($exp_offset <= 0) { $exp_offset = 900; }
-		
+
+		// Tag token type so access and refresh tokens can't be used in place of one another
+		$data['token_type'] = $is_refresh ? 'refresh' : 'access';
+
 		return \Session::encodeJWT($data, $key, array_merge($options, ['lifetime' => $exp_offset]));
 	}
 	# ------------------------------------------------------
@@ -156,14 +166,17 @@ class GraphQLServiceController extends \BaseServiceController {
 	 * Decode JWT and return contents
 	 *
 	 * @param string $jwt
+	 * @param string $type Required token type: "access" or "refresh". Tokens of any other type are rejected. [Default is access]
 	 *
 	 * @return array
 	 */
-	public static function decodeJWT(?string $jwt) {
+	public static function decodeJWT(?string $jwt, string $type='access') {
 		if(!$jwt) { return false; }
-		$key = \Configuration::load()->get('graphql_services_jwt_token_key');
-		
-		return \Session::decodeJWT($jwt, $key);
+		$key = \GraphQLServices\Helpers\caGetGraphQLServicesJWTKey();
+
+		$d = \Session::decodeJWT($jwt, $key);
+		if(!$d || (($d->token_type ?? null) !== $type)) { return false; }
+		return $d;
 	}
 	# -------------------------------------------------------
 	/**
@@ -177,7 +190,7 @@ class GraphQLServiceController extends \BaseServiceController {
 	 *		throw = Throw exception on authentication failure. [Default is true]
 	 *		allowAnonymous = 
 	 *
-	 * @return mixed Boolean unless returnAs option is set to 'array'
+	 * @return mixed On success ca_users instance unless returnAs option is set to 'array'; on failure bool false.
 	 *
 	 * @throws ServiceException
 	 */
@@ -187,7 +200,6 @@ class GraphQLServiceController extends \BaseServiceController {
 				return (array)$d;
 			} elseif ($u = \ca_users::find(['user_id' => (int)$d->id, 'active' => 1, 'userclass' => ['<>', 255]], ['returnAs' => 'firstModelInstance'])) {
 				// User must have can_use_graphql_services permission to authenticate
-				
 				if($u->canDoAction('can_use_graphql_services') || (defined('__CA_APP_TYPE__') && (__CA_APP_TYPE__ === 'PAWTUCKET'))) {
 					if(is_array($actions = caGetOption('actions', $options, null)) && (sizeof($actions) > 0)) {
 						$require = strtolower(caGetOption('requireActions', $options, 'all'));
@@ -255,7 +267,7 @@ class GraphQLServiceController extends \BaseServiceController {
 	 * Get access token from header
 	 * 
 	 */
-	protected static function getBearerToken() {
+	public static function getBearerToken() {
 		$headers = self::getAuthorizationHeaders();
 		if (!empty($headers)) {
 			if (preg_match('/Bearer\s(\S+)/', $headers, $m)) {

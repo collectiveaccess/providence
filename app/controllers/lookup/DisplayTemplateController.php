@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2011-2023 Whirl-i-Gig
+ * Copyright 2011-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -29,21 +29,32 @@ require_once(__CA_LIB_DIR__ . '/Controller/ActionController.php');
 
 class DisplayTemplateController extends ActionController {
 	# -------------------------------------------------------
+	/**
+	 *
+	 */
 	public function Get() {
-		$ps_template = $this->getRequest()->getParameter('template', pString, 'GET', ['purify' => false, 'urldecode' => false]);
-		$ps_table = $this->getRequest()->getParameter('table', pString);
-		$pn_id = $this->getRequest()->getParameter('id', pString);
-
-		$t_instance = Datamodel::getInstance($ps_table);
-		if(!($t_instance instanceof BundlableLabelableBaseModelWithAttributes)) {
-			return false;
+		$template = $this->request->getParameter('template', pString, 'GET', ['purify' => false, 'urldecode' => false]);
+		$table = $this->request->getParameter('table', pString);
+		$id = $this->request->getParameter('id', pInteger);
+		
+		if(!$this->request->user->canDoAction('is_administrator')) {
+			throw new AccessException(_t('Cannot perform this lookup'));
 		}
 
-		if(!($t_instance->load($pn_id))) {
-			return false;
+		$t_instance = Datamodel::getInstance($table);
+		if(!($t_instance instanceof BundlableLabelableBaseModelWithAttributes)) {
+			throw new AccessException(_t('Invalid record'));
+		}
+
+		if(!($t_instance->load($id))) {
+			throw new AccessException(_t('Invalid id'));
 		}
 		
-		print @$t_instance->getWithTemplate($ps_template);
+		if(!$t_instance->isReadable($this->request)) {
+			throw new AccessException(_t('Cannot perform this lookup'));
+		}
+		
+		print @$t_instance->getWithTemplate($template);
 	}
 	# -------------------------------------------------------
 }

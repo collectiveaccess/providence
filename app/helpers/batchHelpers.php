@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2022 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -468,49 +468,209 @@ function caBatchFindMatchingMedia($ps_directory, $ps_value, $pa_options=null) {
  * Test if directory path (*relative to* upload root [user or shared media import] directory) exists.
  * Returns path to directory if found, false if it is not valid.
  *
+ * The path is refused when it contains a ".." segment or a NUL byte, and when its REAL location (after resolution of
+ * "..", "." and symbolic links by realpath()) is not the shared import directory, the user's own upload directory, or
+ * inside one of them (see caResolveMediaImportPath()).
+ *
  * @param string $directory
  * @param array $options Options include:
- *         user = User name or numeric user_id. If provided the media upload directory for the specified user will
+ *         user_id = Numeric user_id. If provided the media upload directory for the specified user will
  *                       be checked. If omitted, only the shared media import directory will be checked. [Default is null]
  *		   userDirectoryOnly = Only check user directory. [Default is false]
  *		   allowFiles = Return true if path exists and is a file rather than a directory. [Default is false]
  * @return string|bool
  */
-function caIsValidMediaImportDirectory(string $directory, array $options=null) {
-	$config = Configuration::load();
-
-	$batch_media_import_root_directory = caGetSharedMediaUploadPath();
-	if (preg_match("!/\.\.!", $directory) || preg_match("!\.\./!", $directory)) {
+function caIsValidMediaImportDirectory(string $directory, ?array $options=null) {
+	if (caMediaImportPathHasTraversal($directory)) {
 		return false;
 	}
 	$directory = preg_replace('!^[/]+!', '', $directory);
+	$allow_files = caGetOption('allowFiles', $options, false);
+	$user_id = caGetOption('user_id', $options, null);
+	$resolve_options = ['user_id' => $user_id, 'userDirectoryOnly' => caGetOption('userDirectoryOnly', $options, false), 'allowRoot' => true];
 
-	if (!caGetOption('userDirectoryOnly', $options, false)) {
-		$au =  preg_replace('!^[/]+!', '', $batch_media_import_root_directory);
-		$ad = preg_replace("!^{$au}!", '', $directory);
-		if(is_dir($dir="{$batch_media_import_root_directory}/{$ad}")) {
-			return $dir;
-		}
-		if (caGetOption('allowFiles', $options, false) && is_file($dir)) {
-			return $dir;
+	if (!caGetOption('userDirectoryOnly', $options, false) && $batch_media_import_root_directory) {
+		$ad = preg_replace('!^'.preg_quote($au, '!').'!', '', $directory);
+		if (!caMediaImportPathHasTraversal($ad)) {
+			$dir = "{$batch_media_import_root_directory}/{$ad}";
+			if ((is_dir($dir) || ($allow_files && is_file($dir))) && caResolveMediaImportPath($dir, $resolve_options)) {
+				return $dir;
+			}
 		}
 	}
 
-	if($user_id = caGetOption('user_id', $options, null)) {
-		if ($user_path = caGetMediaUploadPathForUser($user_id)) {
+	if($user_id) {
+		// No directory is created while validating a path (the directory browser creates the user's directory)
+		if (($user_path = caGetMediaUploadPathForUser($user_id, ['dontCreateDirectory' => true])) && is_dir($user_path)) {
 			$au =  preg_replace('!^[/]+!', '', $user_path);
-			$ad = preg_replace("!^{$au}!", '', $directory);
-			$dir= "{$user_path}/{$ad}";
-			
-			if (caGetOption('allowFiles', $options, false) && is_file($dir)) {
-				return $dir;
-			}
-			if(is_dir($dir)) {
-				return $dir;
+			$ad = preg_replace('!^'.preg_quote($au, '!').'!', '', $directory);
+			if (!caMediaImportPathHasTraversal($ad)) {
+				$dir = "{$user_path}/{$ad}";
+				if ((is_dir($dir) || ($allow_files && is_file($dir))) && caResolveMediaImportPath($dir, $resolve_options)) {
+					return $dir;
+				}
 			}
 		}
 	}
 	return false;
+}
+# ---------------------------------------
+/**
+ * Does a path from a request contain a ".." segment, a NUL byte or a backslash ?
+ *
+ * @param string $path
+ * @return bool
+ */
+function caMediaImportPathHasTraversal(string $path) : bool {
+	return (strpos($path, "\0") !== false) || (strpos($path, '\\') !== false) || (bool)preg_match('!(^|/)\.\.(/|$)!', $path);
+}
+# ---------------------------------------
+/**
+ * Return the real path (realpath(): "..", "." and symbolic links resolved) of an existing file or directory when it is
+ * located in an import directory, or null. Import directories are the shared import directory (unless userDirectoryOnly
+ * is set) and the upload directory of the user given by user_id. Single place for every check of a request path
+ * against the import directories (listing, upload, import, deletion).
+ *
+ * @param string $path
+ * @param array $options Options include:
+ *		user_id = Numeric user_id whose own upload directory is accepted. [Default is null]
+ *		userDirectoryOnly = Do not accept the shared import directory. [Default is false]
+ *		allowRoot = Accept the import directories themselves; otherwise the path must be strictly inside one. [Default is false]
+ * @return string|null
+ */
+function caResolveMediaImportPath(string $path, ?array $options=null) : ?string {
+	if (($path === '') || (strpos($path, "\0") !== false) || !($real = realpath($path))) { return null; }
+	
+	$allowed = [];
+	if (!caGetOption('userDirectoryOnly', $options, false) && ($p = caGetSharedMediaUploadPath()) && ($r = realpath($p))) { $allowed[] = $r; }
+	if (($user_id = caGetOption('user_id', $options, null)) && ($p = caGetMediaUploadPathForUser($user_id, ['dontCreateDirectory' => true])) && ($r = realpath($p))) { $allowed[] = $r; }
+	$protected = $allowed;
+	if (($p = caGetUserMediaUploadPath()) && ($r = realpath($p))) { $protected[] = $r; }
+	if (($p = caGetSharedMediaUploadPath()) && ($r = realpath($p))) { $protected[] = $r; }
+	
+	$allow_root = caGetOption('allowRoot', $options, false);
+	if ($allow_root && in_array($real, $allowed, true)) { return $real; }
+	foreach(array_unique($protected) as $root) {
+		// An import root (other than an accepted one with allowRoot, handled above) or a directory containing one is never accepted
+		if (($real === $root) || (strpos($root.'/', rtrim($real, '/').'/') === 0)) { return null; }
+	}
+	foreach($allowed as $root) {
+		if ($real === $root) { return null; }
+		if (strpos($real, $root.'/') === 0) { return $real; }
+	}
+	return null;
+}
+# ---------------------------------------
+/**
+ * Is the name of a file uploaded by a user acceptable for writing into an upload or import directory? The rule follows
+ * what Apache's mod_mime does with the extensions of a name:
+ *  - refused at ANY position, whatever the case: extensions that select a handler or an output filter (PHP and its
+ *    numbered variants, phtml, pht, phar, phps, shtml, shtm and stm for server side includes, var for type maps, cgi,
+ *    fcgi, asis: see caGetHandlerFileExtensions()); and reserved names: hidden names (leading dot: .htaccess,
+ *    .user.ini), user.ini, trailing dot or space, "::$", path separators and control characters;
+ *  - when the LAST extension is in a fixed list of well-known inert types (images, PDF, office documents, audio, video:
+ *    see caGetInertFileExtensions()), the other extensions are free: mod_mime keeps the type of the rightmost extension
+ *    that has one, so "2012.ES.1.jpg", "fig.3.pl.12.jpg", "catalogue.es.pdf" or "page.html.jpg" are served with the type
+ *    of their last extension;
+ *  - otherwise (type unknown to many servers, such as ply, obj or dng, or an encoding or language extension such as gz
+ *    or fr), no extension of the name may be active (see caGetActiveContentFileExtensions()): "x.html.ply" and
+ *    "x.html.gz" are refused, since a server may serve them as text/html.
+ *
+ * @param string $name File name, without any directory
+ * @param array $options Options include:
+ *		extensions = List of accepted (lower case) extensions for the LAST extension of the name. [Default is null; any extension allowed by the rule above]
+ * @return bool
+ */
+function caIsAcceptableUploadedFileName($name, ?array $options=null) : bool {
+	if (!is_string($name) || ($name === '') || ($name !== basename($name)) || preg_match('!(/|\\\\|[\x00-\x1f\x7f])!', $name)) { return false; }
+	if (($name[0] === '.') || preg_match('![. ]$!', $name) || (strpos($name, '::$') !== false)) { return false; }
+	if (preg_match('!(^|\.)user\.ini(\.|$)!i', $name)) { return false; }
+
+	$segments = array_map('mb_strtolower', explode('.', $name));
+	array_shift($segments);	// the part before the first dot is not an extension
+	if (!sizeof($segments) && is_array(caGetOption('extensions', $options, null))) { return false; }
+
+	// Handler and filter extensions: refused at any position
+	$handlers = caGetHandlerFileExtensions();
+	foreach($segments as $segment) {
+		if (isset($handlers[$segment]) || preg_match('!^php[0-9]*$!', $segment)) { return false; }
+	}
+
+	if (is_array($extensions = caGetOption('extensions', $options, null))) {
+		if (!in_array(end($segments), array_map('strtolower', $extensions), true)) { return false; }
+	}
+	if (!sizeof($segments)) { return true; }
+
+	// Last extension of a well-known inert type: it sets the type served, the other extensions are free
+	if (isset(caGetInertFileExtensions()[end($segments)])) { return true; }
+
+	// Otherwise no extension may be active
+	$active = caGetActiveContentFileExtensions();
+	foreach($segments as $segment) {
+		if (isset($active[$segment])) { return false; }
+	}
+	return true;
+}
+# ---------------------------------------
+/**
+ * Extensions (lower case, as keys) that select a handler or an output filter in Apache, at any position in a name:
+ * PHP (with the numbered variants checked by caIsAcceptableUploadedFileName()), server side includes, type maps, CGI,
+ * as-is files. A fixed list.
+ *
+ * @return array
+ */
+function caGetHandlerFileExtensions() : array {
+	return array_fill_keys(['php', 'phtml', 'pht', 'phar', 'phps', 'shtml', 'shtm', 'stm', 'var', 'cgi', 'fcgi', 'asis'], true);
+}
+# ---------------------------------------
+/**
+ * Extensions (lower case, as keys) of well-known inert types, known to the MIME type maps of current and older servers
+ * alike (images, PDF, office documents, audio, video, zip). A fixed list: it does not depend on the MIME type map of the
+ * server. Text types are not listed (charset extensions apply to them).
+ *
+ * @return array
+ */
+function caGetInertFileExtensions() : array {
+	return array_fill_keys([
+		'jpg', 'jpeg', 'jpe', 'png', 'gif', 'tif', 'tiff', 'bmp', 'jp2', 'jpx', 'psd', 'ico',
+		'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'odg', 'rtf',
+		'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aif', 'aiff', 'wma',
+		'mp4', 'mov', 'qt', 'avi', 'mpg', 'mpeg', 'ogv', 'webm', 'wmv', 'flv', 'mkv',
+		'zip'
+	], true);
+}
+# ---------------------------------------
+/**
+ * Extensions (lower case, as keys) of files that a web server may serve as active content (HTML, XML, SVG, script,
+ * style sheet, Flash) or hand to a handler (PHP, CGI, server side includes, type maps, as-is): a fixed list, plus the
+ * extensions mapped to such a type by the server's MIME type map (/etc/mime.types, used by Apache's TypesConfig)
+ * when it is readable.
+ *
+ * @return array
+ */
+function caGetActiveContentFileExtensions() : array {
+	static $extensions = null;
+	if (!is_null($extensions)) { return $extensions; }
+
+	$list = [
+		'html', 'htm', 'shtml', 'shtm', 'stm', 'xhtml', 'xht', 'mht', 'mhtml', 'svg', 'svgz', 'xml', 'xsl', 'xslt', 'xsd', 'xul', 'xbl',
+		'rdf', 'rss', 'atom', 'mml', 'smil', 'js', 'mjs', 'cjs', 'jsx', 'es', 'css', 'htc', 'swf', 'wasm', 'jnlp',
+		'php', 'phar', 'pht', 'phtml', 'phps', 'cgi', 'fcgi', 'pl', 'pm', 'py', 'rb', 'sh', 'asp', 'aspx', 'ashx', 'asmx', 'jsp', 'jspx',
+		'cfm', 'var', 'asis', 'htaccess', 'htpasswd', 'hta', 'eml', 'vtt'
+	];
+	$extensions = array_fill_keys($list, true);
+
+// 	if (@is_readable($f = '/etc/mime.types') && is_array($lines = @file($f))) {
+// 		foreach($lines as $line) {
+// 			if (!($line = trim($line)) || ($line[0] === '#')) { continue; }
+// 			$parts = preg_split('![\s]+!', $line);
+// 			$type = strtolower(array_shift($parts));
+// 			if (preg_match('!^(text/html|application/xhtml\+xml|image/svg\+xml|text/xsl|text/css|text/javascript|application/(x-)?javascript|(application|text)/ecmascript|application/x-shockwave-flash|text/x-component|application/hta)$|/xml$|\+xml$|^application/xml-|^message/|^multipart/|php|x-httpd!', $type)) {
+// 				foreach($parts as $ext) { $extensions[strtolower($ext)] = true; }
+// 			}
+// 		}
+// 	}
+	return $extensions;
 }
 # ---------------------------------------
 /**
@@ -536,7 +696,7 @@ function caGetUserMediaUploadPath() {
  *
  * @throws ApplicationException
  */
-function caGetMediaUploadPathForUser($user, array $options=null) {
+function caGetMediaUploadPathForUser($user, ?array $options=null) {
 	if(!($user_name = ca_users::userNameFor($user))) { return null; }
 	
 	$user_media_path = caGetUserMediaUploadPath();
@@ -599,7 +759,7 @@ function caGetUserDirectoryName($user=null) {
  *
  * @return int
  */
-function caGetUserMediaStorageUsage($user=null, array $options=null) : int {
+function caGetUserMediaStorageUsage($user=null, ?array $options=null) : int {
 	global $g_request;
 	if (!$user && is_object($g_request) && $g_request->isLoggedIn()) {
 		$user = $g_request->getUserID();
@@ -615,7 +775,7 @@ function caGetUserMediaStorageUsage($user=null, array $options=null) : int {
  *
  * @return int
  */
-function caGetUserMediaStorageAvailable($user=null, array $options=null) : int {
+function caGetUserMediaStorageAvailable($user=null, ?array $options=null) : int {
 	$config = Configuration::load();
 	global $g_request;
 	if (!$user && is_object($g_request) && $g_request->isLoggedIn()) {
@@ -633,7 +793,7 @@ function caGetUserMediaStorageAvailable($user=null, array $options=null) : int {
  *
  * @return array
  */
-function caGetUserMediaStorageUsageStats($user=null, array $options=null) : array {
+function caGetUserMediaStorageUsageStats($user=null, ?array $options=null) : array {
 	global $g_request;
 	if (!$user && is_object($g_request) && $g_request->isLoggedIn()) {
 		$user_id = $g_request->getUserID();
@@ -667,7 +827,7 @@ function caGetUserMediaStorageUsageStats($user=null, array $options=null) : arra
  * @param array $options No options are currently supported.
  * @return array
  */
-function caGetAvailableMediaUploadModes(array $options=null) {
+function caGetAvailableMediaUploadModes(?array $options=null) {
 	$config = Configuration::load();
 	
 	$import_modes = [];
@@ -692,7 +852,7 @@ function caGetAvailableMediaUploadModes(array $options=null) {
  * @param array $options No options are currently supported.
  * @return bool
  */
-function caIsValidMediaUploadMode(string $mode, array $options=null) : bool {
+function caIsValidMediaUploadMode(string $mode, ?array $options=null) : bool {
 	$available_modes = caGetAvailableMediaUploadModes($options);
 	return in_array($mode, $available_modes, true);
 }

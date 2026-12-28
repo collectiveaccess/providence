@@ -1824,6 +1824,9 @@ class SearchResult extends BaseObject {
 					
 				if ($t_instance->hasField($va_path_components['field_name'])) {
 					$va_val_opts['fieldInfo'] = $t_instance->getFieldInfo($va_path_components['field_name']);
+					if($va_val_opts['fieldInfo']['PROTECTED'] ?? false) {
+						return null;
+					}
 //
 // [PRIMARY TABLE] Plain old intrinsic
 //
@@ -2414,7 +2417,11 @@ class SearchResult extends BaseObject {
 					$vb_dont_return_value = false;
 					$vs_element_code = $o_value->getElementCode();
 					
-					if ($vb_return_value_id && (!$va_path_components['subfield_name'] || ($va_path_components['subfield_name'] === $vs_element_code))) {
+					if (
+						($vb_return_value_id && (!$va_path_components['subfield_name'] || ($va_path_components['subfield_name'] === $vs_element_code)))
+						||
+						($vb_return_value_id && (($va_path_components['field_name'] === $vs_element_code)) && ($va_path_components['mse'] === 'value_id'))
+					) {
 						$va_return_values[(int)$vn_id][] = $o_value->getValueID();
 						continue;
 					}
@@ -4188,14 +4195,14 @@ class SearchResult extends BaseObject {
 	 */
 	public function getResultDesc(array $hits) : ?array {
 		$result_desc = [];
-		$result_desc_full = $this->opo_engine_result->getResultDesc();
-		
-		foreach($hits as $id) {
-			if(isset($result_desc_full[$id])) {
-				$result_desc[$id] = &$result_desc_full[$id];
+		$result_desc_full = method_exists($this->opo_engine_result, 'getResultDesc') ? $this->opo_engine_result->getResultDesc() : [];
+		if(sizeof($result_desc_full)) {  
+			foreach($hits as $id) {
+				if(isset($result_desc_full[$id])) {
+					$result_desc[$id] = &$result_desc_full[$id];
+				}
 			}
 		}
-		
 		$o_search = new SearchEngine();
 		
 		return $o_search->resolveResultDescData($result_desc);

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2023 Whirl-i-Gig
+ * Copyright 2023-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -47,6 +47,7 @@ class MixedMedia extends BaseIIIFManifest {
 	public function manifest(array $identifiers, ?array $options=null) : array {
 		global $g_request;
 		if(!$g_request) { return null; }
+		$access_values = caGetUserAccessValues($g_request);
 		
 		if(!is_array($identifiers)) { $identifiers = [$identifiers]; }
 		$json = [
@@ -84,7 +85,7 @@ class MixedMedia extends BaseIIIFManifest {
 				
 					break;
 				default:
-					$reps = $media['instance']->getRepresentations(['original', 'thumbnail', 'preview170', 'medium', 'h264_hi', 'mp3'], null, ['includeAnnotations' => true]);
+					$reps = $media['instance']->getRepresentations(['original', 'thumbnail', 'preview170', 'medium', 'h264_hi', 'mp3'], null, ['checkAccess' => $access_values, 'includeAnnotations' => true]);
 					
 					$replist = [];
 					
@@ -122,7 +123,7 @@ class MixedMedia extends BaseIIIFManifest {
 									[
 										'id' => $service_url,
 										'type' => 'ImageService2',
-										'profile' => 'http://iiif.io/api/image/2/level2.json"'
+										'profile' => 'http://iiif.io/api/image/2/level2.json'
 									]
 								];
 								$media_url = $service_url.'/full/max/0/default.jpg';

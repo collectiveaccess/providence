@@ -842,13 +842,6 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 		$o_excel->setActiveSheetIndex(0);	// we assume the mapping is in the first sheet
 		$o_sheet = $o_excel->getActiveSheet();
 
-		$fn_get_cell = function($po_sheet, $pm_coordinate) {
-			if (is_array($pm_coordinate)) {
-				$pm_coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($pm_coordinate[0]) . $pm_coordinate[1];
-			}
-			return $po_sheet->getCell($pm_coordinate);
-		};
-
 		$vn_row = 0;
 
 		$va_settings = array();
@@ -870,7 +863,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 			}
 
 			$vn_row_num = $o_row->getRowIndex();
-			$o_cell = $fn_get_cell($o_sheet, [1, $vn_row_num]);
+			$o_cell = caGetExcelCellFromSheet($o_sheet, [1, $vn_row_num]);
 			$vs_mode = strtolower(trim((string)$o_cell->getValue()));
 
 			switch($vs_mode) {
@@ -880,17 +873,17 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					break;
 				case 'mapping':
 				case 'constant':
-					$o_source = $fn_get_cell($o_sheet, [2, $o_row->getRowIndex()]);
-					$o_dest = $fn_get_cell($o_sheet, [3, $o_row->getRowIndex()]);
+					$o_source = caGetExcelCellFromSheet($o_sheet, [2, $o_row->getRowIndex()]);
+					$o_dest = caGetExcelCellFromSheet($o_sheet, [3, $o_row->getRowIndex()]);
 
-					$o_group = $fn_get_cell($o_sheet, [4, $o_row->getRowIndex()]);
-					$o_options = $fn_get_cell($o_sheet, [5, $o_row->getRowIndex()]);
-					$o_refinery = $fn_get_cell($o_sheet, [6, $o_row->getRowIndex()]);
-					$o_refinery_options = $fn_get_cell($o_sheet, [7, $o_row->getRowIndex()]);
-					$o_orig_values = $fn_get_cell($o_sheet, [8, $o_row->getRowIndex()]);
-					$o_replacement_values = $fn_get_cell($o_sheet, [9, $o_row->getRowIndex()]);
-					$o_source_desc = $fn_get_cell($o_sheet, [10, $o_row->getRowIndex()]);
-					$o_notes = $fn_get_cell($o_sheet, [11, $o_row->getRowIndex()]);
+					$o_group = caGetExcelCellFromSheet($o_sheet, [4, $o_row->getRowIndex()]);
+					$o_options = caGetExcelCellFromSheet($o_sheet, [5, $o_row->getRowIndex()]);
+					$o_refinery = caGetExcelCellFromSheet($o_sheet, [6, $o_row->getRowIndex()]);
+					$o_refinery_options = caGetExcelCellFromSheet($o_sheet, [7, $o_row->getRowIndex()]);
+					$o_orig_values = caGetExcelCellFromSheet($o_sheet, [8, $o_row->getRowIndex()]);
+					$o_replacement_values = caGetExcelCellFromSheet($o_sheet, [9, $o_row->getRowIndex()]);
+					$o_source_desc = caGetExcelCellFromSheet($o_sheet, [10, $o_row->getRowIndex()]);
+					$o_notes = caGetExcelCellFromSheet($o_sheet, [11, $o_row->getRowIndex()]);
 
 					if (!($vs_group = trim((string)$o_group->getValue()))) {
 						$vs_group = '_group_'.md5((string)$o_source->getValue()."_{$vn_row}");
@@ -945,8 +938,8 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					if ($va_options && is_array($va_options) && isset($va_options['transformValuesUsingWorksheet']) && $va_options['transformValuesUsingWorksheet']) {
 						if ($o_opt_sheet = $o_excel->getSheetByName($va_options['transformValuesUsingWorksheet'])) {
 							foreach ($o_opt_sheet->getRowIterator() as $o_sheet_row) {
-								if (!$vs_original_value = trim(mb_strtolower((string)$fn_get_cell($o_opt_sheet, [1, $o_sheet_row->getRowIndex()])->getValue()))) { continue; }
-								$vs_replacement_value = trim((string)$fn_get_cell($o_opt_sheet, [2, $o_sheet_row->getRowIndex()])->getValue());
+								if (!$vs_original_value = trim(mb_strtolower((string)caGetExcelCellFromSheet($o_opt_sheet, [1, $o_sheet_row->getRowIndex()])->getValue()))) { continue; }
+								$vs_replacement_value = trim((string)caGetExcelCellFromSheet($o_opt_sheet, [2, $o_sheet_row->getRowIndex()])->getValue());
 								$va_original_values[] = $vs_original_value;
 								$va_replacement_values[] = $vs_replacement_value;
 							}
@@ -988,8 +981,8 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					);
 					break;
 				case 'setting':
-					$o_setting_name = $fn_get_cell($o_sheet, [2, $o_row->getRowIndex()]);
-					$o_setting_value = $fn_get_cell($o_sheet, [3, $o_row->getRowIndex()]);
+					$o_setting_name = caGetExcelCellFromSheet($o_sheet, [2, $o_row->getRowIndex()]);
+					$o_setting_value = caGetExcelCellFromSheet($o_sheet, [3, $o_row->getRowIndex()]);
 
 					switch($vs_setting_name = (string)$o_setting_name->getValue()) {
 						case 'inputTypes':		// older mapping worksheets use "inputTypes" instead of the preferred "inputFormats"
@@ -1007,8 +1000,8 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					}
 					break;
 				case 'rule':
-					$o_rule_trigger = $fn_get_cell($o_sheet, [2, $o_row->getRowIndex()]);
-					$o_rule_action = $fn_get_cell($o_sheet, [3, $o_row->getRowIndex()]);
+					$o_rule_trigger = caGetExcelCellFromSheet($o_sheet, [2, $o_row->getRowIndex()]);
+					$o_rule_action = caGetExcelCellFromSheet($o_sheet, [3, $o_row->getRowIndex()]);
 
 					$vs_action_string = (string)$o_rule_action->getValue();
 					if (!($va_actions = json_decode($vs_action_string, true))) {
@@ -1026,9 +1019,9 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 
 					break;
 				case 'environment':
-					$o_source = $fn_get_cell($o_sheet, [2, $o_row->getRowIndex()]);
-					$o_env_var = $fn_get_cell($o_sheet, [3, $o_row->getRowIndex()]);
-					$o_options = $fn_get_cell($o_sheet, [5, $o_row->getRowIndex()]);
+					$o_source = caGetExcelCellFromSheet($o_sheet, [2, $o_row->getRowIndex()]);
+					$o_env_var = caGetExcelCellFromSheet($o_sheet, [3, $o_row->getRowIndex()]);
+					$o_options = caGetExcelCellFromSheet($o_sheet, [5, $o_row->getRowIndex()]);
 
 					$va_options = array();
 					if ($vs_options_json = (string)$o_options->getValue()) {
@@ -1086,7 +1079,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 		// Remove any existing mapping
 		if ($t_importer->load(array('importer_code' => $va_settings['code']))) {
 			if ((!(bool)$t_importer->get('deleted'))) { $is_new = false; }
-			$t_importer->delete(true, array('hard' => true));
+			$t_importer->delete(true, ['hard' => true]);
 			if ($t_importer->numErrors()) {
 				$pa_errors[] = _t("Could not delete existing mapping for %1: %2", $va_settings['code'], join("; ", $t_importer->getErrors()))."\n";
 				if ($o_log) { $o_log->logError(_t("[loadImporterFromFile:%1] Could not delete existing mapping for %2: %3", $ps_source, $va_settings['code'], join("; ", $t_importer->getErrors()))); }
@@ -2030,10 +2023,14 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					case 'merge_on_id':
 					case 'merge_on_id_with_replace':
 					case 'merge_on_id_with_skip':
-						$ids = call_user_func_array($t_subject->tableName()."::find", 
-							[[$t_subject->primaryKey() => ['IN', $va_ids_for_row]],
-							['returnAs' => 'ids', 'purifyWithFallback' => true, 'transaction' => $o_trans]]
-						);
+						if(!is_array($va_ids_for_row) || !sizeof($va_ids_for_row)) { 
+							$ids = null;
+						} else {
+							$ids = call_user_func_array($t_subject->tableName()."::find", 
+								[[$t_subject->primaryKey() => ['IN', $va_ids_for_row]],
+								['returnAs' => 'ids', 'purifyWithFallback' => true, 'transaction' => $o_trans]]
+							);
+						}
 						if (is_array($ids) && (sizeof($ids) > 0)) {
 							if ($log_erp) { $o_log->logInfo(_t('[%1] Merged with existing record matched on primary key %2 for %3 by policy %4', $vs_idno, $vn_mapped_primary_key_value, $t_subject->tableName(), $vs_existing_record_policy)); }
 							break;
@@ -2064,7 +2061,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 							['returnAs' => 'ids', 'purifyWithFallback' => true, 'transaction' => $o_trans]]
 						);
 						if (is_array($ids) && (sizeof($ids) > 0)) {
-							$t_subject->delete(true, array('hard' => true));
+							$t_subject->delete(true, ['hard' => false]);
 							if ($t_subject->numErrors()) {
 								$this->logImportError(_t('[%1] Could not delete existing record matched on primary key %2 for %3 by policy %4', $vs_idno, $vn_mapped_primary_key_value, $t_subject->tableName(), $vs_existing_record_policy), $va_log_import_error_opts);
 								// Don't stop?
@@ -2125,7 +2122,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 								array('returnAs' => 'ids', 'purifyWithFallback' => true, 'transaction' => $o_trans)
 							));
 							if (is_array($ids) && (sizeof($ids) > 0)) {
-								if ($log_erp) { $o_log->logInfo(_t('[%1] Merged with existing record matched on identifer %2 by policy %3', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy)); }
+								if ($log_erp) { $o_log->logInfo(_t('[%1] Merged with existing record matched on identifier %2 by policy %3', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy)); }
 								break;
 							} else {
 								if($vs_existing_record_policy === 'merge_on_idno_with_skip') {
@@ -2133,7 +2130,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 									$this->num_records_skipped++;
 									continue(2);	// skip 
 								} else {
-									if ($log_erp) { $o_log->logInfo(_t('[%1] Could not match existing record on identifer %2 by policy %4 using base criteria %4', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy, print_r($va_base_criteria, true))); }
+									if ($log_erp) { $o_log->logInfo(_t('[%1] Could not match existing record on identifier %2 by policy %4 using base criteria %4', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy, print_r($va_base_criteria, true))); }
 								}
 							}
 						}
@@ -2156,11 +2153,11 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 					case 'overwrite_on_idno':
 						if (!$vb_idno_is_template && ($vs_idno || $erp_alt_idno)) {
 							$ids = call_user_func_array($t_subject->tableName()."::find", array(
-								array_merge([$erp_idno_fld => is_array($erp_idno) ? ['IN', $erp_idno] : $erp_idno]),
+								array_merge($va_base_criteria, [$erp_idno_fld => is_array($erp_idno) ? ['IN', $erp_idno] : $erp_idno]),
 								array('returnAs' => 'ids', 'purifyWithFallback' => true, 'transaction' => $o_trans)
 							));
 							if (!is_array($ids) || (sizeof($ids) === 0)) {
-								if ($log_erp) { $o_log->logInfo(_t('[%1] Could not match existing record on identifer %2 by policy %3 using base criteria %4', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy, print_r($va_base_criteria, true))); }
+								if ($log_erp) { $o_log->logInfo(_t('[%1] Could not match existing record on identifier %2 by policy %3 using base criteria %4', $vs_idno, is_array($erp_idno) ? join('; ', $erp_idno) : $erp_idno, $vs_existing_record_policy, print_r($va_base_criteria, true))); }
 							}
 						}
 						if ($vs_existing_record_policy == 'overwrite_on_idno') { break; }	// fall through if overwrite_on_idno_and_preferred_labels
@@ -2179,7 +2176,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 			foreach($ids as $id) {	
 				$t_subject->load($id);		
 				if($t_subject->isLoaded() && in_array($vs_existing_record_policy, ['overwrite_on_preferred_labels', 'overwrite_on_idno_and_preferred_labels', 'overwrite_on_idno'])) {
-					$t_subject->delete(true, ['hard' => true]);
+					$t_subject->delete(true, ['hard' => false]);
 					if ($t_subject->numErrors()) {
 						$this->logImportError(_t('[%1] Could not delete existing record matched on label by policy %2: %3', $vs_idno, $vs_existing_record_policy, join('; ', $t_subject->getErrors())), $va_log_import_error_opts);
 						// Don't stop?
@@ -3598,7 +3595,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 										
 												if ($vs_error = DataMigrationUtils::postError($t_subject, _t("[%1] Could not add preferred label to %2. Record was deleted because no preferred label could be applied: ", $vs_idno, $t_subject->tableName()), __CA_DATA_IMPORT_ERROR__, array('dontOutputLevel' => true, 'dontPrint' => true))) {
 													$this->logImportError($vs_error, array_merge($va_log_import_error_opts, ['bundle' => 'preferred_labels', 'notes' => null]));
-													$t_subject->delete(true, array('hard' => false));
+													$t_subject->delete(true, ['hard' => true]);
 											
 													if ($vs_import_error_policy == 'stop') {
 														$o_log->logAlert(_t('Import stopped due to import error policy %1', $vs_import_error_policy));
@@ -4446,7 +4443,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 	 */
 	public static function _extractIntrinsicValues($pa_values, $ps_table) {
 		$t_instance = Datamodel::getInstance($ps_table, true);
-		$va_form_fields = $t_instance->getFormFields();
+		$va_form_fields = $t_instance->getFormFields(true);
 		
 		$va_extracted_values = array();
 		foreach($va_form_fields as $vs_field => $va_field_info) {
@@ -4880,8 +4877,7 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 		if(!($delimiters = $item['settings']['delimiter'] ?? null)) { return $row; }
 		if(!$delimiters) { return $row; }
 		if(!is_array($delimiters)) { $delimiters = [$delimiters]; }
-		
-		$values = preg_split('!('.join('|', array_map(function($v) { return preg_quote($v, '!'); }, $delimiters)).')!', $row[$source] ?? null);
+		$values = preg_split('!('.join('|', array_map(function($v) { return preg_quote($v, '!'); }, $delimiters)).')!', is_array($row[$source] ?? null) ? join($delimiters[0] ?? ';', $row[$source]) : $row[$source] ?? null);
 		
 		$row[$source] = $values[$index] ?? null;
 		

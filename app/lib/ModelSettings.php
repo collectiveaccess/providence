@@ -400,6 +400,7 @@ trait ModelSettings {
 					$o_view = new View($po_request, $po_request->getViewsDirectoryPath().'/bundles/');	
 					$o_view->setVar('id', $vs_input_id);	
 					$o_view->setVar('defaultPath', $vs_value);
+					$o_view->setVar('allowFileSelection', (bool)($va_properties['allowFileSelection'] ?? false));
 					
 					$vs_return .= $o_view->render('settings_directory_browser_html.php');
 				}
@@ -434,6 +435,10 @@ trait ModelSettings {
 					}
 					$vs_return .= ($vs_locale_label ? "{$vs_locale_label}<br/>" : "").caHTMLTextInput($vs_input_name.$vs_input_name_suffix, ['size' => $va_properties["width"] ?? null, 'height' => $va_properties["height"] ?? null, 'value' => $vs_text_value, 'class' => $input_class,  'id' => $vs_input_id.$vs_input_name_suffix], ['usewysiwygeditor' => $use_wysiwygeditor])."<br/>\n";	
 				}
+				break;
+			# --------------------------------------------
+			case DT_PASSWORD:
+				$vs_return .= '<input name="'.$vs_input_name.'" type="password" size="'.$va_properties["width"].'" value="'.htmlspecialchars($vs_value).'" />'."\n";
 				break;
 			# --------------------------------------------
 			case DT_CHECKBOXES:
