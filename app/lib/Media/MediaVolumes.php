@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2003-2008 Whirl-i-Gig
+ * Copyright 2003-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -29,11 +29,6 @@
  *
  * ----------------------------------------------------------------------
  */
- 
- /**
-  *
-  */
- 
 require_once(__CA_LIB_DIR__."/Configuration.php");
 
 $_MEDIA_VOLUME_INSTANCE_CACHE = null;
@@ -42,39 +37,66 @@ class MediaVolumes {
 	var $o_info;  # contains loaded volume information
 	
 	# ------------------------------------------------
+	/**
+	 *
+	 */
 	static public function load() {
 		global $_MEDIA_VOLUME_INSTANCE_CACHE;
-		
 		if (!$_MEDIA_VOLUME_INSTANCE_CACHE) {
 			$_MEDIA_VOLUME_INSTANCE_CACHE = new MediaVolumes();
 		}
 		return $_MEDIA_VOLUME_INSTANCE_CACHE;
 	}
 	# ------------------------------------------------
-	function __construct() {
+	/**
+	 *
+	 */
+	public function __construct() {
 		$this->o_info = Configuration::load('media_volumes.conf');
 	}
 	# ------------------------------------------------
-	# returns block of information as associative array for given volume
-	function getVolumeInformation($ps_volume) {
+	/**
+	 * Returns block of information as associative array for given volume
+	 */
+	public function getVolumeInformation($ps_volume) {
 		if (!$this->o_info) { return null; }
-		if ($va_volume_info = $this->o_info->getAssoc($ps_volume)) {
-			return $va_volume_info;
+		if ($volume_info = $this->o_info->getAssoc($ps_volume)) {
+			return $volume_info;
 		} else {
 			return null;
 		}
 	}
 	# ------------------------------------------------
-	function getAllVolumeInformation() {
+	/**
+	 *
+	 */
+	public function getAllVolumeInformation() {
 		if (!$this->o_info) { return null; }
-		$va_keys = $this->o_info->getAssocKeys();
+		$keys = $this->o_info->getAssocKeys();
 		
-		$va_info = array();
-		foreach($va_keys as $vs_key) {
-			$va_info[$vs_key] = $this->getVolumeInformation($vs_key);
+		$info = [];
+		foreach($keys as $key) {
+			$info[$key] = $this->getVolumeInformation($key);
 		}
 		
-		return $va_info;
+		return $info;
+	}
+	# ------------------------------------------------
+	/**
+	 *
+	 */
+	public function getVolumePaths(?array $options=null) {
+		if (!$this->o_info) { return null; }
+		$keys = $this->o_info->getAssocKeys();
+		
+		$real = caGetOption('realPaths', $options, true);
+		$paths = [];
+		foreach($keys as $key) {
+			$info = $this->getVolumeInformation($key);
+			$paths[] = $real ? realpath($info['absolutePath']) : $info['absolutePath'];
+		}
+		
+		return array_unique($paths);
 	}
 	# ------------------------------------------------
 }
