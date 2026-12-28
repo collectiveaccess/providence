@@ -142,7 +142,7 @@ class MediaUploader extends React.Component {
         while(queue.length > 0) {
             if (Object.keys(state.connections).length >= maxConnections) {
                 //console.log("Stopping queue because max connections have been reached", state.connections, state.connections.length);
-                return;
+                break;
             }
             let file = queue.shift();
             if(!file) { continue; }

@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2012-2025 Whirl-i-Gig
+ * Copyright 2012-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -139,7 +139,7 @@ class MediaImportController extends ActionController {
 		$this->view->setVar('import_target', caHTMLSelect('import_target', $this->opa_importable_tables, array(
 			'id' => 'caImportTargetSelect',
 			'onchange' => 'window.location.replace("'.caNavUrl($this->getRequest(), $this->getRequest()->getModulePath(), $this->getRequest()->getController(), $this->getRequest()->getAction()) . '/target/" + jQuery("#caImportTargetSelect").val()); return false;'
-		), array('value' => $vs_import_target)));
+		), array('value' => $vs_import_target, 'width' => '50%')));
 		
 		if(!sizeof($import_modes = caGetAvailableMediaUploadModes())) {
 			throw new ApplicationException(_t('No import modes are configured. Check the application configuration <em>media_importer_allowed_modes</em> setting and make sure at least one valid mode is set.'));
@@ -321,6 +321,7 @@ class MediaImportController extends ActionController {
 		$va_file_list = [];
 		foreach($dirs as $dir) {
 			if (!is_dir($dir)) { continue; }
+			if (!caResolveMediaImportPath($dir, ['user_id' => $this->request->getUserID(), 'allowRoot' => true])) { continue; }
 			if(substr($dir, -1, 1) == "/"){
 				$dir = substr($dir, 0, strlen($dir) - 1);
 			}
@@ -515,6 +516,22 @@ class MediaImportController extends ActionController {
 	 *
 	 */
 	public function UploadFiles() {
+		// Body larger than post_max_size: PHP drops the whole body (no field, no file, so no token either).
+		// Report to use instead of reporting a missing token; nothing reached the server.
+		if ((($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') && !sizeof($_POST) && !sizeof($_FILES) && ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0)) {
+			$this->view->setVar('response', ['error' => _t('Upload failed: the files sent at once exceed the maximum size of a request (%1). Send fewer or smaller files.', ini_get('post_max_size')), 'uploadMessage' => '', 'skippedMessage' => '', 'copied' => []]);
+			$this->response->setContentType("application/json");
+			$this->render('mediaimport/file_upload_response_json.php');
+			return;
+		}
+		// Files are written: the request must be posted with a valid token (sent by the directory browser with the files).
+		// The uploader expects JSON: the refusal is returned as an error message it displays 
+		if (!caValidatePostedCSRFToken($this->request)) {
+			$this->view->setVar('response', ['error' => _t('Upload refused: the security token is missing or expired. Reload the page and try again.'), 'uploadMessage' => '', 'skippedMessage' => '', 'copied' => []]);
+			$this->response->setContentType("application/json");
+			$this->render('mediaimport/file_upload_response_json.php');
+			return;
+		}
 		$directory = $this->request->getParameter('path', pString);
 
 		$upload_path = caIsValidMediaImportDirectory($directory, ['user_id' => $this->request->getUserID()]);
@@ -522,6 +539,14 @@ class MediaImportController extends ActionController {
 			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/3250?r='.urlencode($this->request->getFullUrlPath()));
 			return;
 		}
+		
+		// The destination must really be the shared import directory, the user's own directory or a directory inside
+		// one of them ("..", symbolic links and separators resolved); nothing is written otherwise
+		if (!($upload_path = caResolveMediaImportPath($upload_path, ['user_id' => $this->request->getUserID(), 'allowRoot' => true])) || !is_dir($upload_path)) {
+			$this->response->setRedirect($this->request->config->get('error_display_url').'/n/3250?r='.urlencode($this->request->getFullUrlPath()));
+			return;
+		}
+
 
 		$extensions = Media::getImportFileExtensions();
 		$response = array('path' => $directory, 'uploadMessage' => '', 'skippedMessage' => '', 'copied' => []);
@@ -530,8 +555,17 @@ class MediaImportController extends ActionController {
 			$response['error'] = _t('Cannot write file: directory %1 is not accessible', $directory);
 		} else {
 			foreach($_FILES as $param => $file) {
+				if (!is_array($file['name'] ?? null)) { continue; }
 				foreach($file['name'] as $i => $name) {
-					if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), $extensions)) {
+					// Common check of uploaded file names (active inner extensions such as "x.html.ply" are refused)
+					if (!is_string($name) || !caIsAcceptableUploadedFileName($name, ['extensions' => $extensions])) {
+						$response['skipped'][is_string($name) ? $name : $i] = true;
+						continue;
+					}
+					if(caUsesExcludedFileExtension($name)) { continue; }
+					
+					// Never write through an existing symbolic link
+					if (is_link($upload_path."/".$name)) {
 						$response['skipped'][$name] = true;
 						continue;
 					}
@@ -547,6 +581,8 @@ class MediaImportController extends ActionController {
 		$response['uploadMessage'] = (($upload_count = sizeof($response['copied'])) == 1) ? _t('Uploaded %1 file', $upload_count) : _t('Uploaded %1 files', $upload_count);
 		if (is_array($response['skipped']) && ($skip_count = sizeof($response['skipped'])) && !$response['error']) {
 			$response['skippedMessage'] = ($skip_count == 1) ? _t('Skipped %1 file', $skip_count) : _t('Skipped %1 files', $skip_count);
+			$response['skippedMessage'] .= ': '.htmlspecialchars(join(', ', array_map('strval', array_keys($response['skipped']))), ENT_QUOTES, 'UTF-8');		// list files
+
 		}
 
 		$this->view->setVar('response', $response);
@@ -635,6 +671,34 @@ class MediaImportController extends ActionController {
 		$this->view->setVar('result_context', $this->getResultContext());
 		
 		return $this->render('mediaimport/widget_batch_info_html.php', true);
+	}
+	# ------------------------------------------------------------------
+	/**
+	 * Return the real path of a file or directory that may be deleted from an import directory, or null.
+	 * Refused: the shared import directory, the user upload directory and the user's own directory themselves
+	 * and any directory containing one of them; anything outside the shared import directory and the user's own
+	 * directory; hidden entries (such as .htaccess); symbolic links, and directories containing one (the
+	 * recursive removal would follow them).
+	 */
+	private function _getRemovableImportPath(string $path) : ?string {
+		if (is_link($path)) { return null; }
+		// Strictly inside the shared import directory or the user's own directory, never one of the import roots
+		// nor a directory containing one (common check, also used to validate every request path)
+		if (!($real = caResolveMediaImportPath($path, ['user_id' => $this->request->getUserID(), 'allowRoot' => false]))) { return null; }
+
+		if (substr(basename($real), 0, 1) === '.') { return null; }
+		
+		if (is_dir($real)) {
+			try {
+				$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($real, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+				foreach($it as $f) {
+					if ($f->isLink()) { return null; }
+				}
+			} catch (Exception $e) {
+				return null;
+			}
+		}
+		return $real;
 	}
 	# ------------------------------------------------------------------
 }

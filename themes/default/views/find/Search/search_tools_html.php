@@ -73,7 +73,7 @@ $table = $t_subject->tableName();
 	}
 ?>
 	<div class="col">
-		<?= _t("Download results using"); ?>: <br/>
+		<?= _t("Download results as"); ?>: <br/>
 		<?= caFormTag($this->request, 'export', 'caExportForm', $this->request->getModulePath().'/'.$this->request->getController(), 'post', 'multipart/form-data', '_top', array('noCSRFToken' => false, 'disableUnsavedChangesWarning' => true)); ?>
 <?php
 			$options = [];
@@ -175,7 +175,7 @@ $table = $t_subject->tableName();
 </div><!-- end searchToolsBox -->
 
 <script type="text/javascript">
-	let searchToolsBoxIsExpanded = 0;
+	var searchToolsBoxIsExpanded = 0;
 	jQuery(document).ready(function() {
 		jQuery('#resultsSelect').on('change', caUpdateResultsOptionsForm);
 		caUpdateResultsOptionsForm();

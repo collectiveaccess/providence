@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014-2018 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -37,19 +37,19 @@ class CompositeCache {
 	# ------------------------------------------------
 	/**
 	 * Fetches an entry from the cache.
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return mixed The cached data or NULL, if no cache entry exists for the given key.
 	 */
-	public static function fetch($ps_key, $ps_namespace='default') {
-		if(MemoryCache::contains($ps_key, $ps_namespace)) {
-			return MemoryCache::fetch($ps_key, $ps_namespace);
+	public static function fetch($key, $namespace='default') {
+		if(MemoryCache::contains($key, $namespace)) {
+			return MemoryCache::fetch($key, $namespace);
 		}
 
-		if(ExternalCache::contains($ps_key, $ps_namespace)) {
+		if(ExternalCache::contains($key, $namespace)) {
 			// copy data into 'L1' cache so that subsequent fetch() and contain() calls are fast
-			$vm_data = ExternalCache::fetch($ps_key, $ps_namespace);
-			MemoryCache::save($ps_key, $vm_data, $ps_namespace);
+			$vm_data = ExternalCache::fetch($key, $namespace);
+			MemoryCache::save($key, $vm_data, $namespace);
 			return $vm_data;
 		}
 
@@ -58,31 +58,31 @@ class CompositeCache {
 	# ------------------------------------------------
 	/**
 	 * Puts data into the cache. Overwrites existing items!
-	 * @param string $ps_key
-	 * @param mixed $pm_data
-	 * @param string $ps_namespace
-	 * @param int $pn_ttl
+	 * @param string $key
+	 * @param mixed $data
+	 * @param string $namespace
+	 * @param int $ttl
 	 * @return bool success state
 	 */
-	public static function save($ps_key, $pm_data, $ps_namespace='default', $pn_ttl=null) {
-		MemoryCache::save($ps_key, $pm_data, $ps_namespace);
-		ExternalCache::save($ps_key, $pm_data, $ps_namespace, $pn_ttl);
+	public static function save($key, $data, $namespace='default', $ttl=false) {
+		MemoryCache::save($key, $data, $namespace);
+		ExternalCache::save($key, $data, $namespace, $ttl);
 
 		return true;
 	}
 	# ------------------------------------------------
 	/**
 	 * Test if an entry exists in the cache.
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool
 	 */
-	public static function contains($ps_key, $ps_namespace='default') {
-		if(MemoryCache::contains($ps_key, $ps_namespace)) {
+	public static function contains($key, $namespace='default') {
+		if(MemoryCache::contains($key, $namespace)) {
 			return true;
 		}
 
-		if(ExternalCache::contains($ps_key, $ps_namespace)) {
+		if(ExternalCache::contains($key, $namespace)) {
 			return true;
 		}
 
@@ -91,13 +91,13 @@ class CompositeCache {
 	# ------------------------------------------------
 	/**
 	 * Remove a given key from cache
-	 * @param string $ps_key
-	 * @param string $ps_namespace
+	 * @param string $key
+	 * @param string $namespace
 	 * @return bool success state
 	 */
-	public static function delete($ps_key, $ps_namespace='default') {
-		MemoryCache::delete($ps_key, $ps_namespace);
-		ExternalCache::delete($ps_key, $ps_namespace);
+	public static function delete($key, $namespace='default') {
+		MemoryCache::delete($key, $namespace);
+		ExternalCache::delete($key, $namespace);
 
 		return true;
 	}
@@ -106,11 +106,11 @@ class CompositeCache {
 	 * Flush whole cache, both in-memory and on-disk. Use with caution!
 	 * Note that namespace restriction will only apply to in-memory cache
 	 *
-	 * @param string $ps_namespace 
+	 * @param string $namespace 
 	 */
-	public static function flush($ps_namespace=null) {
-		MemoryCache::flush($ps_namespace);
-		ExternalCache::flush($ps_namespace);
+	public static function flush($namespace=null) {
+		MemoryCache::flush($namespace);
+		ExternalCache::flush($namespace);
 	}
 	# ------------------------------------------------
 }

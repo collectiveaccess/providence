@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2021-2024 Whirl-i-Gig
+ * Copyright 2021-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -162,9 +162,8 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 						$errors = $warnings = $info =  $ids = $idnos = [];
 						
 						$table = $args['table'];
-						if(!\Datamodel::tableExists($table)) {
-							throw new \ServiceException(_t('Invalid table: %1', $table));
-						}
+					    self::validateTable($table);	// throws exception when invalid
+						
 						$insert_mode = strtoupper($args['insertMode']);
 						$erp = strtoupper($args['existingRecordPolicy']);
 						$match_on = (is_array($args['matchOn']) && sizeof($args['matchOn'])) ? $args['matchOn'] : ['idno'];
@@ -422,9 +421,8 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 						$errors = $warnings = $info = $ids = $idnos = [];
 						
 						$table = $args['table'];
-						if(!\Datamodel::tableExists($table)) {
-							throw new \ServiceException(_t('Invalid table: %1', $table));
-						}
+					    self::validateTable($table);	// throws exception when invalid
+					    
 						$idno_fld = \Datamodel::getTableProperty($table, 'ID_NUMBERING_ID_FIELD');
 						
 						$records = (is_array($args['records']) && sizeof($args['records'])) ? $args['records'] : [[
@@ -519,9 +517,7 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 						$errors = $warnings = $info = [];
 						
 						$table = $args['table'];
-						if(!\Datamodel::tableExists($table)) {
-							throw new \ServiceException(_t('Invalid table: %1', $table));
-						}
+					    self::validateTable($table);	// throws exception when invalid
 						
 						$opts = [];
 						$identifiers = [];
@@ -616,14 +612,15 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 						
 						if($list = $args['list']) {
 							$table = 'ca_list_items';
+					  		self::validateTable($table);	// throws exception when invalid
 							$qr = $table::find(['list_id' => $list], ['modified' => $args['date'], 'restrictToTypes' => (isset($args['types']) && is_array($args['types']) && sizeof($args['types'])) ? $args['types'] : ($args['type'] ?? [$args['type']]), 'returnAs' => 'searchResult']);
 						} else {
 							$table = $args['table'];
-							if(!\Datamodel::tableExists($table)) {
-								throw new \ServiceException(_t('Invalid table: %1', $table));
-							}
+					   		self::validateTable($table);	// throws exception when invalid
+							
 							$qr = $table::find('*', ['modified' => $args['date'], 'restrictToTypes' => (isset($args['types']) && is_array($args['types']) && sizeof($args['types'])) ? $args['types'] : ($args['type'] ?? [$args['type']]), 'returnAs' => 'searchResult']);
 						}
+						
 						$c = 0;
 						if($qr && ($qr->numHits() > 0)) {
 							$instance = Datamodel::getInstance($table, true);
@@ -1453,6 +1450,27 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 			}
 		}
 		return ['errors' => $errors, 'warnings' => $warnings, 'info' => $info];
+	}
+	# -------------------------------------------------------
+	/**
+	 *
+	 */
+	private static function validateTable(string $table) {
+		if(in_array($table, [
+			'ca_users', 'ca_user_roles', 'ca_user_groups', 'ca_users_x_roles', 'ca_users_x_groups', 
+			'ca_acl', 'ca_groups_x_roles', 'ca_eventlog', 'ca_download_log', 'ca_application_vars',
+			'ca_change_log', 'ca_change_log_snapshots', 'ca_change_log_subjects',
+			'ca_user_mfa', 'ca_user_mfa_devices', 'ca_user_mfa_passkeys', 'ca_user_mfa_recovery_codes', 
+			'ca_user_api_keys', 'ca_ips', 'ca_ip_bans', 'ca_ip_whitelist'])
+		) {
+			throw new \ServiceException(_t('Table not allowed: %1', $table));
+		}
+		if(!($t_instance = \Datamodel::getInstance($table))) {
+			throw new \ServiceException(_t('Invalid table: %1', $table));
+		}
+		if(!is_a($t_instance, 'BundlableLabelableBaseModelWithAttributes')) {
+			throw new \ServiceException(_t('Table must be bundleable: %1', $table));
+		}
 	}
 	# -------------------------------------------------------
 }
