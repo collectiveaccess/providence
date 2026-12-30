@@ -369,6 +369,11 @@ function caProcessRefineryAttributes($pa_attributes, $pa_source_data, $pa_item, 
 			if (in_array(ca_metadata_elements::getElementDatatype($vs_element_code), [__CA_ATTRIBUTE_VALUE_FILE__, __CA_ATTRIBUTE_VALUE_MEDIA__]) && sizeof($media_directories) && isset($pa_item['settings']["{$ps_refinery_name}_mediaPrefix"]) && $pa_item['settings']["{$ps_refinery_name}_mediaPrefix"]) {
 				foreach($media_directories as $d) {
 					$vs_prefix = preg_replace("![/]+!", "/", "{$d}/".$pa_item['settings']["{$ps_refinery_name}_mediaPrefix"]."/");
+					
+					// While a web request is served, the prefix must stay inside the import directory or the user's own upload
+					// directory (".." and symbolic links resolved)
+					if (caIsServingWebRequest() && !caResolveMediaImportPath($vs_prefix, ['allowRoot' => true, 'user_id' => caGetImportRequestUserID()])) { continue; }
+					
 					$va_prefix_file_list = array_merge($va_prefix_file_list, caGetDirectoryContentsAsList($vs_prefix, true));
 				}
 			}
@@ -1323,6 +1328,10 @@ function caGenericImportSplitter($ps_refinery_name, $ps_item_prefix, $ps_table, 
 								$vs_media_dir_prefix = isset($pa_item['settings']['objectRepresentationSplitter_mediaPrefix']) ? '/'.$pa_item['settings']['objectRepresentationSplitter_mediaPrefix'] : '';
 
 								foreach(caGetAvailableMediaUploadPaths() as $d) {
+									// While a web request is served, the prefix must stay inside the import directory or the user's own
+									// upload directory (".." and symbolic links resolved)
+									if (caIsServingWebRequest() && !caResolveMediaImportPath($d.$vs_media_dir_prefix, ['allowRoot' => true, 'user_id' => caGetImportRequestUserID()])) { continue; }
+
 									$va_files = caBatchFindMatchingMedia( $d
 																		  . $vs_media_dir_prefix, pathinfo($vs_item, PATHINFO_BASENAME), [
 										'matchMode' => caGetOption( 'objectRepresentationSplitter_matchMode',
@@ -1820,7 +1829,7 @@ function caValidateGoogleSheetsUrl($url) {
 	array_pop($tmp); $tmp[] = 'export';
 	$path = join("/", $tmp);
 	$transformed_url = $parsed_url['scheme']."://".$parsed_url['host'].$path."?format=xlsx";
-	if (!isUrl($transformed_url) || !preg_match('!^https://(docs|drive).google.com/(spreadsheets|file)/d/!', $transformed_url)) {
+	if (!isUrl($transformed_url) || !preg_match('!^https://(docs|drive)\.google\.com/(spreadsheets|file)/d/!', $transformed_url)) {
 		return null;
 	}
 	return $transformed_url;

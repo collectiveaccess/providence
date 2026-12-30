@@ -1859,6 +1859,19 @@ class BaseModel extends BaseObject {
 						$va_matches = null;
 						
 						$vm_value = html_entity_decode($vm_value);
+						
+						// While a web request is served, a URL, a stream wrapper or a "~user/..." value may come from the request:
+						// it is used only if accepted by caGetAcceptableMediaSource() (local paths are checked by the callers that take
+						// them from a request: attribute values, representations)
+						if (
+							is_string($vm_value) && caIsServingWebRequest()
+							&&
+							(preg_match('!^[A-Za-z][A-Za-z0-9+.\-]+:!', $vm_value) || (!file_exists($vm_value) && (isURL($vm_value) || preg_match('!^~!', $vm_value))))
+							&&
+							is_null(caGetAcceptableMediaSource($vm_value))
+						) {
+							return false;
+						}
 						if (
 							is_string($vm_value) 
 							&& 
@@ -6007,7 +6020,9 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 			if ((file_exists($ffname))) {
 				$ff = new File();
 				$mimetype = $ff->divineFileFormat($ffname, $this->_SET_FILES[$field]['original_filename'] ?? null);
-
+print "mmm=$mimetype";
+print_R($va_field_info);
+die;
 				if (is_array($va_field_info["FILE_FORMATS"]) && sizeof($va_field_info["FILE_FORMATS"]) > 0) {
 					if (!in_array($mimetype, $va_field_info["FILE_FORMATS"])) {
 						$this->postError(1605, _t("File is not a valid format"),"BaseModel->_processFiles()", $this->tableName().'.'.$field);

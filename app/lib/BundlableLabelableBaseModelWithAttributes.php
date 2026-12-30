@@ -4189,7 +4189,6 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 		} else {
 			if ($vb_dryrun) {
 				$this->postError(799, _t('Cannot do dry run save when in transaction. Try again without setting a transaction.'), "BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()");				
-				
 				return false;
 			}
 		}
@@ -4282,6 +4281,11 @@ class BundlableLabelableBaseModelWithAttributes extends LabelableBaseModelWithAt
 							if(is_null($vs_v)) {
 								// fall back to simple field name intrinsic spec - still used for "mandatory" fields such as type_id and parent_id
 								$vs_v = $po_request->parameterExists("{$vs_f}") ? $po_request->getParameter("{$vs_f}", pString) : null;
+							}
+							if(!is_null($vs_v) && in_array($this->getFieldInfo($vs_f, 'FIELD_TYPE'), [FT_MEDIA, FT_FILE], true) && !caIsAcceptableMediaFieldValue($vs_v)) {
+								// A media or file field is set from an upload; a path given as a request value is read only when acceptable
+								$this->postError(1670, _t('Media must be uploaded, or chosen in your upload directory or in the import directory'), 'BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()');
+								break;
 							}
 							if(!is_null($vs_v)) { 
 								$this->set($vs_f, $vs_v);
@@ -5216,7 +5220,7 @@ if (!$batch) {
                                         $vs_original_name = array_pop($va_tmp);
                                     } elseif(preg_match("!^".($u = caGetUserDirectoryName($po_request->getUserID()))."/(.*)$!u", $va_values['tmp_name'], $m)) {
                                     	foreach($import_directory_paths as $p) {
-                                    		if(file_exists($vs_path = caSanitizeRelativeFilepath($m[1], $p))) {
+											if(($vs_path = caSanitizeRelativeFilepath($m[1], $p)) && file_exists($vs_path)) {
                                     			$vs_original_name = pathinfo($va_values['tmp_name'], PATHINFO_BASENAME);
                                     			break;
                                     		}
@@ -5282,20 +5286,30 @@ if (!$batch) {
                                     
                         			if ($vs_path = trim($vs_path)) {
                         				
-										$files = is_dir($vs_path) ? caGetDirectoryContentsAsList($vs_path) : [$vs_path];
+										$is_url = !$is_form_upload && isUrl($vs_path);
+										if (!$is_form_upload && !$is_url) {
+											// A path taken from the request must be, once resolved (".." and symbolic links), a file or a directory
+											// inside the import directory or the user's own upload directory: never a media volume or any other place
+											$vs_path = caResolveMediaImportPath($vs_path, ['user_id' => $po_request->getUserID(), 'allowRoot' => true]);
+										}
+										$files = (!$vs_path) ? [] : ((!$is_url && is_dir($vs_path)) ? caGetDirectoryContentsAsList($vs_path) : [$vs_path]);
+
 										foreach($files as $f) {
-											// Final check of path before import attempt
-											if (
-												!$is_form_upload
-												&&
-												((($is_url = isUrl($f)) && !$vb_allow_fetching_of_urls)
-												||
-												(!$is_url && !preg_match("!^(".join('|', array_map(function($v) { return preg_quote($v, '!'); }, $import_directory_paths)).")!", $f)))
-											) {
-												continue;
+											// Final check of path before import attempt (real path, checked again for each listed file)
+											if (!$is_form_upload) {
+												if ($is_url) {
+													if (!$vb_allow_fetching_of_urls) { continue; }
+												} elseif(!($f = caResolveMediaImportPath($f, ['user_id' => $po_request->getUserID()])) || !is_file($f)) {
+													continue;
+												}
 											}
 											if ($t_rep = $this->addRepresentation($f, $vn_rep_type_id, $vals['locale_id'] ?? null, $vals['status'] ?? null, $vals['access'] ?? null, null, array_merge($vals, ['name' => $vals['rep_label'] ?? null]), ['original_filename' => $vs_original_name, 'returnRepresentation' => true, 'centerX' => $vn_center_x, 'centerY' => $vn_center_y, 'type_id' => $vn_type_id, 'mapping_id' => $vn_object_representation_mapping_id])) {	// $vn_type_id = *relationship* type_id (as opposed to representation type)
-												@unlink($f);
+												// Only the uploaded temporary file, or a file of the import directory or of the user's own upload
+												// directory (real path checked right before removal), is removed once imported
+												if ($is_form_upload ? is_uploaded_file($f) : (!$is_url && ($r = caResolveMediaImportPath($f, ['user_id' => $po_request->getUserID()])) && is_file($r))) {
+													@unlink($is_form_upload ? $f : $r);
+												}
+
 											} else {
 												foreach($this->errors as $e) {
 													$po_request->addActionErrors(array(new ApplicationError(1100, _t('Could not add media: %1', $e->getErrorDescription()), "BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()", 'ca_object_representations', false,false)), $vs_bundle, 'general');
@@ -6317,7 +6331,15 @@ if (!$batch) {
                                 $vs_original_name = $va_values['name'];
                             }
                             if (!$vs_path) { continue; }
-                            
+                            // A path or URL taken from the request is read only when acceptable: uploaded file, file of the user's own
+                            // upload directory or of the import directory, allowed URL (see caGetAcceptableMediaSource())
+                            if (is_null($vs_checked_path = caGetAcceptableMediaSource($vs_path))) {
+                                $this->postError(1670, _t('Media must be uploaded, or chosen in your upload directory or in the import directory'), 'BundlableLabelableBaseModelWithAttributes->saveBundlesForScreen()');
+                                $po_request->addActionErrors($this->errors(), $vs_f, 'new_'.$va_matches[1]);
+                                continue;
+                            }
+                            $vs_path = $vs_checked_path;
+                          
                             $vs_title = trim($po_request->getParameter($vs_prefix_stub.'title_new_'.$va_matches[1], pString));	
                             $vs_caption = $po_request->getParameter($vs_prefix_stub.'caption_new_'.$va_matches[1], pString);
                             $vs_idno = $po_request->getParameter($vs_prefix_stub.'idno_new_'.$va_matches[1], pString);
@@ -6794,7 +6816,7 @@ if (!$batch) {
 		$pb_return_labels_as_array = (isset($options['returnLabelsAsArray']) && $options['returnLabelsAsArray']) ? true : false;
 		$pn_limit = (isset($options['limit']) && ((int)$options['limit'] > 0)) ? (int)$options['limit'] : 4000;
 		$pn_start = (isset($options['start']) && ((int)$options['start'] > 0)) ? (int)$options['start'] : 0;
-		
+
 
 		if (is_numeric($pm_rel_table_name_or_num)) {
 			if(!($vs_related_table_name = Datamodel::getTableName($pm_rel_table_name_or_num))) { return null; }

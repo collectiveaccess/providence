@@ -1422,7 +1422,17 @@ class BatchProcessor {
 		$vn_log_level = BatchProcessor::_logLevelStringToNumber($vs_log_level);
 
 		$check_file_extension = false;
-		if (!isURL($ps_source) && is_dir($ps_source)) {
+		
+		// A text source (query sent to an external service) is never looked for on disk
+		$source_is_text = (bool)caGetOption('sourceIsText', $pa_options, false);
+		if (!$source_is_text && !isURL($ps_source) && is_dir($ps_source)) {
+			if (caIsServingWebRequest() && !caResolveMediaImportPath($ps_source, ['user_id' => is_object($po_request) ? $po_request->getUserID() : null, 'allowRoot' => true])) {
+				// While a web request is served, only a directory of the import directory may be listed
+				$va_errors['general'] = ['idno' => "*", 'label' => "*", 'errors' => [_t('Source %1 is not in the import directory', $ps_source)], 'status' => 'ERROR'];
+				BatchProcessor::$s_import_error_list[] = _t('Source %1 is not in the import directory', $ps_source);
+				return false;
+			}
+
 			$va_sources = caGetDirectoryContentsAsList($ps_source, true, false, false, true);
 			$check_file_extension = true;
 		} else {
@@ -1431,8 +1441,9 @@ class BatchProcessor {
 		
 		$vn_file_num = 0;
 		foreach($va_sources as $vs_source) {
-			if(is_dir($vs_source)) { continue; }
-			if(file_exists($vs_source) && !is_readable($vs_source)) { continue; }
+			if(!$source_is_text && is_dir($vs_source)) { continue; }
+			if(!$source_is_text && file_exists($vs_source) && !is_readable($vs_source)) { continue; }
+
 			$vn_file_num++;
 			$t_importer = new ca_data_importers();
 			if (($ret = $t_importer->importDataFromSource($vs_source, $ps_importer, [

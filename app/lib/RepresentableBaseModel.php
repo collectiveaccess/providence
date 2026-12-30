@@ -585,7 +585,14 @@ class RepresentableBaseModel extends BundlableLabelableBaseModelWithAttributes {
 		if (!$allow_medialess_reps && !$ps_media_path) { return null; }
 		if (!($vn_id = $this->getPrimaryKey())) { return null; }
 		if (!$pn_locale_id) { $pn_locale_id = ca_locales::getDefaultCataloguingLocaleID(); }
-		
+
+		// While a web request is served the path may come from the request (see caGetAcceptableMediaSource()); checked
+		// first, so that the answer is the same whether a refused file exists or not
+		if($ps_media_path && is_null($ps_media_path = caGetAcceptableMediaSource($ps_media_path))) {
+			$this->postError(1670, _t("Media must be uploaded, or chosen in your upload directory or in the import directory"), "RepresentableBaseModel->addRepresentation()");
+			return false; 
+		}	
+			
 		$media_proc_opts = [];
 		
 		if(!$allow_medialess_reps && (!isUrl($ps_media_path) && (!file_exists($ps_media_path) || !is_readable($ps_media_path)))) { 
@@ -837,6 +844,13 @@ class RepresentableBaseModel extends BundlableLabelableBaseModelWithAttributes {
 	 */
 	public function editRepresentation($pn_representation_id, $ps_media_path, $pn_locale_id, $pn_status, $pn_access, $pb_is_primary=null, $pa_values=null, $pa_options=null) {
 		if (!($vn_id = $this->getPrimaryKey())) { return null; }
+
+		// While a web request is served the path may come from the request (see caGetAcceptableMediaSource()); checked
+		// first, so that the answer is the same whether a refused file exists or not
+		if($ps_media_path && is_null($ps_media_path = caGetAcceptableMediaSource($ps_media_path))) {
+			$this->postError(1670, _t("Media must be uploaded, or chosen in your upload directory or in the import directory"), "RepresentableBaseModel->editRepresentation()");
+			return false; 
+		}
 		if($ps_media_path && (!file_exists($ps_media_path) || !is_readable($ps_media_path))) { 
 			$this->postError(1670, _t("Media does not exist or is not readable"), "RepresentableBaseModel->editRepresentation()");
 			return false; 

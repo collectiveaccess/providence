@@ -106,6 +106,9 @@ class MetadataImportController extends ActionController {
 			}
 			foreach($va_file['name'] as $vn_i => $vs_name) {
 				try {
+					if(!caIsAcceptableUploadedFileName($vs_name)) {
+						throw new Exception(_t('Invalid file')); 
+					}
 					if ($t_importer = ca_data_importers::loadImporterFromFile($va_file['tmp_name'][$vn_i], $va_errors, ['logDirectory' => $this->request->config->get('batch_metadata_import_log_directory'), 'logLevel' => KLogger::INFO, 'originalFilename' => $vs_name])) {
 						$va_response['copied'][$vs_name] = true;
 						$vn_upload_count++;
@@ -179,9 +182,6 @@ class MetadataImportController extends ActionController {
 			'limitLogTo' => $this->request->getParameter("limitLogTo", pArray),
 			'dryRun' => $this->request->getParameter("dryRun", pInteger),
 			
-			'fileInput' => $this->request->getParameter("fileInput", pString), // where data is drawn from (uploaded file/import directory/GoogleDrive)
-			'fileImportPath' => $this->request->getParameter("fileImportPath", pString), // path relative to import directory when fileInput='import'
-			
 			'importAllDatasets' => (bool)$this->request->getParameter("importAllDatasets", pInteger), 
 			'originalFilename' => null,
 			
@@ -195,7 +195,7 @@ class MetadataImportController extends ActionController {
 		if ($vs_file_input = $this->request->getParameter("fileInput", pString)) {
 			$options['fileInput'] = $vs_file_input; 
 		}
-		if ($vs_file_import_path = $this->request->getParameter("fileImportPath", pString)) {
+		if (($vs_file_import_path = $this->request->getParameter("fileImportPath", pString))) {
 			$options['fileImportPath'] = $vs_file_import_path;
 		}
 		
@@ -218,7 +218,13 @@ class MetadataImportController extends ActionController {
 				break;
 			case 'import':	// from import directory
 				// The file must really be in the shared import directory ("..", symbolic links resolved)
-				if (!($source_file = caIsValidMediaImportDirectory((string)$options['fileImportPath'], ['allowFiles' => true])) || !is_file($source_file)) {
+				if (
+					!($source_file = caIsValidMediaImportDirectory((string)$options['fileImportPath'], ['allowFiles' => true, 'user_id' => $this->request->getUserID()])) 
+					|| 
+					!is_file($source_file)
+					|| 
+					!caIsAcceptableUploadedFileName(pathinfo($source_file, PATHINO_BASENAME))
+				) {
 					$this->notification->addNotification(_t("Specified import directory '%1' is not valid", (string)$options['fileImportPath']), __NOTIFICATION_TYPE_ERROR__);
 					return $this->Run();
 				}
@@ -231,22 +237,28 @@ class MetadataImportController extends ActionController {
 				// external service), the text, never looked for on disk
 				$o_reader = DataReaderManager::getDataReaderForFormat($options['inputFormat'], []);
 				$input_type = $o_reader ? $o_reader->getInputType() : __CA_DATA_READER_INPUT_FILE__;
+
 				if(isset($_FILES['sourceFile']['tmp_name']) && is_string($_FILES['sourceFile']['tmp_name']) && $_FILES['sourceFile']['tmp_name'] && ($input_type == __CA_DATA_READER_INPUT_FILE__)) {
 					if (!is_uploaded_file($_FILES['sourceFile']['tmp_name'])) {
 						$this->notification->addNotification(_t("No data specified"), __NOTIFICATION_TYPE_ERROR__);
 						return $this->Run();
 					}
+					$name = ($_FILES['sourceFile']['name'] ?? null) ? $_FILES['sourceFile']['name'] : $_FILES['sourceFile']['tmp_name'];
+					if(!caIsAcceptableUploadedFileName($name)) { 
+						$this->notification->addNotification(_t("Data file is invalid"), __NOTIFICATION_TYPE_ERROR__);
+						return $this->Run();
+					}
 					$options['sourceFile'] = $_FILES['sourceFile']['tmp_name'];
-					$options['sourceFileName'] = $_FILES['sourceFile']['name'] ? $_FILES['sourceFile']['name'] : $_FILES['sourceFile']['tmp_name'];
-				} elseif($options['sourceUrl'] && ($input_type == __CA_DATA_READER_INPUT_URL__)) {
+					$options['sourceFileName'] = $name;
+				} elseif(($options['sourceUrl'] ?? null) && ($input_type == __CA_DATA_READER_INPUT_URL__)) {
 					if (!caIsAcceptableDataSourceUrl($options['sourceUrl'])) {
 						$this->notification->addNotification(_t("Data URL is invalid: only an http or https URL of a public host is accepted"), __NOTIFICATION_TYPE_ERROR__);
 						return $this->Run();
 					}
 					$options['sourceFile'] = $options['sourceUrl'];
 					$options['sourceFileName'] = null;
-				} elseif($options['sourceText'] && ($input_type == __CA_DATA_READER_INPUT_TEXT__)) {
-					$options['sourceFile'] = $options['sourceText'];
+				} elseif(($options['sourceText'] ?? null) && ($input_type == __CA_DATA_READER_INPUT_TEXT__)) {
+					$options['sourceFile'] = (string)$options['sourceText'];
 					$options['sourceFileName'] = null;
 					$options['sourceIsText'] = true;
 				} else {
@@ -268,10 +280,15 @@ class MetadataImportController extends ActionController {
 			
 			if(empty($options['sourceIsText']) && !isURL($options['sourceFile']) && file_exists($options['sourceFile'])) {
 				// Copy upload tmp file to persistent tmp path
-				// TaskQueue handle will delete this file when it's done with it
-				if($ext = pathinfo($options['sourceFile'], PATHINFO_EXTENSION)) { $ext = '.'.$ext; }
-				@copy($options['sourceFile'], $new_path = __CA_TEMP_DIR__.'/caMetadataImportTmp_'.$entity_key.$ext);
-				$options['sourceFile'] = $new_path;
+				// TaskQueue handle will delete this file when it's done with it (and only this file: see
+				// caGetMetadataImportTmpFile()); the name is made of safe characters only
+				$ext = preg_replace('![^A-Za-z0-9]+!', '', (string)pathinfo($options['sourceFile'], PATHINFO_EXTENSION));
+				$ext = strlen($ext) ? '.'.substr($ext, 0, 16) : '';
+				$new_path = __CA_TEMP_DIR__.'/caMetadataImportTmp_'.preg_replace('![^A-Za-z0-9_\-]+!', '_', $entity_key).$ext;
+				if (!@copy($options['sourceFile'], $new_path)) {
+					$this->notification->addNotification(_t("Could not prepare data for background import"), __NOTIFICATION_TYPE_ERROR__);
+					return $this->Run();
+				}
 			}
 			
 			if (!$o_tq->addTask(

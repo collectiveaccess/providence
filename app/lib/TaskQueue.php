@@ -43,6 +43,21 @@ class TaskQueue extends BaseObject {
 	
 	static $tasks_added = 0;
 
+	/**
+	 * Task parameter recording where the task was created: TASK_ORIGIN_CLI when it was added on the command line
+	 * (caUtils, scripts), TASK_ORIGIN_REQUEST otherwise. Always set by addTask(), never taken from the caller.
+	 */
+	const TASK_ORIGIN_KEY = '__ca_task_origin';
+	const TASK_ORIGIN_CLI = 'cli';
+	const TASK_ORIGIN_REQUEST = 'request';
+
+	/**
+	 * Handlers whose parameters are built by the application only (paths of files it stored or copied, record ids,
+	 * configured mirrors, log entries), never taken from request values. Tasks of any other handler are processed with
+	 * the checks applied to web request values unless they were added on the command line (see processQueue()).
+	 */
+	static $handlers_without_request_values = ['mediaproc', 'mediaTranscription', 'ftpmirror', 'bulkLogger'];
+
 	# ---------------------------------------------------------------------------
 	/**
 	 * @param array $options Options include:
@@ -162,6 +177,11 @@ class TaskQueue extends BaseObject {
 		# Convert parameters to array if it is not one already
 		#
 		if (!is_array($parameters)) { $parameters = array($parameters); }
+		
+		// Record where the task comes from: values added while a web request is served (or while a task created by
+		// one is processed) keep the checks applied to request values when the task is processed
+		$parameters[self::TASK_ORIGIN_KEY] = caIsServingWebRequest() ? self::TASK_ORIGIN_REQUEST : self::TASK_ORIGIN_CLI;
+
 		$o_db = $this->getDb();
 		$o_db->query('
 			INSERT INTO ca_task_queue
@@ -175,6 +195,20 @@ class TaskQueue extends BaseObject {
 		}
 		TaskQueue::$tasks_added++;
 		return $o_db->getLastInsertID();
+	}
+	# ---------------------------------------------------------------------------
+	/**
+	 * Must the parameters of a task be processed with the checks applied to web request values? Yes, unless the
+	 * handler never takes request values (see $handlers_without_request_values) or the task was added on the command
+	 * line (origin recorded by addTask()). A task without a recorded origin is not trusted.
+	 *
+	 * @param string $handler
+	 * @param mixed $parameters Unserialized task parameters
+	 * @return bool
+	 */
+	static public function taskReplaysRequestValues(string $handler, $parameters) : bool {
+		if (in_array($handler, self::$handlers_without_request_values, true)) { return false; }
+		return !(is_array($parameters) && (($parameters[self::TASK_ORIGIN_KEY] ?? null) === self::TASK_ORIGIN_CLI));
 	}
 	# ---------------------------------------------------------------------------
 	/**
@@ -359,9 +393,23 @@ class TaskQueue extends BaseObject {
 					$this->unregisterProcess($proc_id);
 					return false;
 				}
-				
-				$start_time = $this->_microtime2float();
-				if ($report = $h->process($proc_parameters)) {
+
+				// Parameters of a task that was not added on the command line may come from a web request (a task without
+				// origin was added before the origin was recorded, or outside of addTask()): they are processed with the
+				// checks applied to request values, on behalf of the user who added the task
+				$replays_request_values = TaskQueue::taskReplaysRequestValues($proc_handler, $proc_parameters);
+				if (is_array($proc_parameters)) { unset($proc_parameters[self::TASK_ORIGIN_KEY]); }
+
+ 				$start_time = $this->_microtime2float();
+				if ($replays_request_values) {
+					caSetRequestValueContext(['user_id' => (int)$qr_tasks->get('user_id')]);
+				}
+				try {
+					$report = $h->process($proc_parameters);
+				} finally {
+					if ($replays_request_values) { caSetRequestValueContext(null); }
+				}
+				if ($report) {
 					$processed_count++;
 					$report['processing_time'] = sprintf('%6.3f', $this->_microtime2float() - $start_time);
 					
