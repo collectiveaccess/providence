@@ -72,10 +72,10 @@ class ReplicationService {
 			case 'getlogidfortimestamp':
 				$va_return = self::getLogIDForTimestamp($po_request);
 				break;
-			case 'applylog';
+			case 'applylog':
 				$va_return = self::applyLog($po_request);
 				break;
-			case 'dedup';
+			case 'dedup':
 				$va_return = self::dedup($po_request);
 				break;
 			case 'pushmedia':
@@ -478,7 +478,9 @@ class ReplicationService {
 		if(!isset($_FILES['file'])) {
 			throw new Exception(_t('No file specified'));
 		}
-
+		if(is_array($_FILES['file']['name'])) { 
+			throw new Exception(_t('Too many files'));
+		}
 		if(!($vs_checksum = $po_request->getParameter('url_checksum', pString))) {
 			throw new Exception(_t('No checksum specified'));
 		}
@@ -488,13 +490,20 @@ class ReplicationService {
 		if(!is_array($va_files)) { $va_files = []; }
 
 		$o_file_vols = new FileVolumes();
-		$vs_workspace_path = $o_file_vols->getVolumeInformation('workspace')['absolutePath'];
-		$vs_new_file_path = $vs_workspace_path . DIRECTORY_SEPARATOR . $_FILES['file']['name'];
-		
-		if(caUsesExcludedFileExtension($_FILES['file']['tmp_name'], $vs_new_file_path)) { 
-			throw new Exception(_t('Invalid file type'));
+		$workspace_path = $o_file_vols->getVolumeInformation('workspace')['absolutePath'];
+		if(!file_exists($workspace_path) || !is_writable($workspace_path) || !is_dir($workspace_path)) {
+			throw new Exception(_t('Directory is not available'));
 		}
-		if(!@rename($_FILES['file']['tmp_name'], $vs_new_file_path)) {
+		
+		$dest_filename = caEscapeFilenameForDownload($_FILES['files']['name']);
+		if(!caIsAcceptableUploadedFileName($dest_filename)) {
+			throw new Exception(_t('File name is invalid'));
+		}
+		$dest_path = "{$workspace_path}/{$dest_filename}";
+		if(!caResolveMediaPath($workspace_path, ['allowRoot' => true])) { 
+			throw new Exception(_t('Media path is invalid'));
+		}
+		if(!@rename($_FILES['file']['tmp_name'], $dest_path)) {
 			throw new Exception(_t('Could not move temporary file. Please check the permissions for the workspace directory.'));
 		}
 
@@ -506,7 +515,7 @@ class ReplicationService {
 				@unlink($vs_file);
 			}
 		}
-		$va_files[$vs_checksum] = $vs_new_file_path;
+		$va_files[$vs_checksum] = $dest_path;
 
 		$o_app_vars->setVar('pushMediaFiles', $va_files);
 		$o_app_vars->save();

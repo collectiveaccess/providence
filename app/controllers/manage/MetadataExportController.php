@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2013-2024 Whirl-i-Gig
+ * Copyright 2013-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -77,9 +77,16 @@ class MetadataExportController extends ActionController {
 				$va_file['tmp_name'] = [$va_file['tmp_name']];
 			}
 			foreach($va_file['name'] as $vn_i => $vs_name) {
-				if ($t_exporter = ca_data_exporters::loadExporterFromFile($va_file['tmp_name'][$vn_i], $va_errors)) {
-					$va_response['copied'][$vs_name] = true;
-				} else {
+				try {
+					if(!caIsAcceptableUploadedFileName($vs_name)) {
+						throw new Exception(_t('Invalid file')); 
+					}
+					if ($t_exporter = ca_data_exporters::loadExporterFromFile($va_file['tmp_name'][$vn_i], $va_errors)) {
+						$va_response['copied'][$vs_name] = true;
+					} else {
+						$va_response['skipped'][$vs_name] = true;
+					}
+				} catch(Exception $e) {
 					$va_response['skipped'][$vs_name] = true;
 				}
 			}

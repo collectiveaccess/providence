@@ -263,7 +263,7 @@ class MediaUploadManager {
      * Get list of users who have performed uploads
      *
      */
-    static public function getUserList(array $options=null) {
+    static public function getUserList(?array $options=null) {
        $db = new Db();
        $qr = $db->query("
 			SELECT DISTINCT u.user_id, u.user_name, u.fname, u.lname, u.email
@@ -282,7 +282,7 @@ class MediaUploadManager {
      * Get list of used session statuses
      *
      */
-    static public function getStatusList(array $options=null) {
+    static public function getStatusList(?array $options=null) {
        $db = new Db();
        $qr = $db->query("
 			SELECT DISTINCT s.status
@@ -295,7 +295,7 @@ class MediaUploadManager {
 	/**
 	 *
 	 */
-	static public function getCurrentUploadSessionCount(array $options=null) {
+	static public function getCurrentUploadSessionCount(?array $options=null) {
 		$params = [
 			'completed_on' => null,
 			'last_activity_on' => ['>', time() - 15],
@@ -307,7 +307,7 @@ class MediaUploadManager {
     /**
      *
      */
-	static public function connectionsAvailable(array $options=null) {
+	static public function connectionsAvailable(?array $options=null) {
 		$max_concurrent_uploads = Configuration::load()->get('media_uploader_max_concurrent_uploads');
 		
 		return (self::getCurrentUploadSessionCount() <= $max_concurrent_uploads);
@@ -377,7 +377,8 @@ class MediaUploadManager {
 			$log = caGetLogger();
 			$log->logInfo("Delete ".print_r($fileMeta, true));
 			
-			if(caUsesExcludedFileExtension($fp)) {
+			$dest_filename = caEscapeFilenameForDownload(pathinfo($fp, PATHINFO_BASENAME));
+			if(!caIsAcceptableUploadedFileName($dest_filename)  || !caIsValidMediaImportDirectory(pathinfo($fp, PATHINFO_DIRNAME), ['user_id' => $user_id, 'userDirectoryOnly' => true])) { 
 				@unlink($fileMeta['file_path']);
 				if($session) {
 					$session->setFile($fp, [
@@ -419,7 +420,26 @@ class MediaUploadManager {
 			if(isset($rel_path) && strlen($rel_path) && file_exists($fileMeta['file_path'])) {
 				$path = pathinfo($fileMeta['file_path'], PATHINFO_DIRNAME);
 				$name = pathinfo($fileMeta['file_path'], PATHINFO_BASENAME);
-
+				
+				// Validate relative path, file path and file name
+				if(
+					!caIsValidMediaImportDirectory($path, ['user_id' => $user_id, 'userDirectoryOnly' => true])
+					||
+					!caIsAcceptableUploadedFileName($name)
+					||
+					!caIsValidMediaImportDirectory($rel_path, ['user_id' => $user_id, 'userDirectoryOnly' => true])
+				) {
+					$session->setFile($fp, [
+						'bytes_received' => 0, 'total_bytes' => $fileMeta['size'],
+						'completed_on' => _t('now'), 'last_activity_on' => _t('now'), 
+						'error_code' => 4000
+					]);
+					
+					$session->updateStats();
+					self::updateStorageStats($user_id, $session, $fileMeta);
+					return;
+				}
+				
 				$rel_path_proc = [];
 				foreach(preg_split('!/!', $rel_path) as $rel_path_dir) {
 					if(strlen($rel_path_dir = preg_replace('![^A-Za-z0-9\-_]+!', '_', $rel_path_dir))) {
@@ -429,9 +449,22 @@ class MediaUploadManager {
 						$new_dir_count++;
 					}
 				}
-				$name_proc = self::_partialToFinalPath($fileMeta['file_path'], ['nameOnly' => true]);
-				@rename($fileMeta['file_path'], "{$path}/".join("/", $rel_path_proc)."/{$name_proc}");
-			} else {
+				$dest_filename = self::_partialToFinalPath($fileMeta['file_path'], ['nameOnly' => true]);
+				$dest_path = "{$path}/".join("/", $rel_path_proc);
+				
+				if(!caIsAcceptableUploadedFileName($dest_filename) || !caIsValidMediaImportDirectory($dest_path, ['user_id' => $user_id, 'userDirectoryOnly' => true])) { 
+					$session->setFile($fp, [
+						'bytes_received' => 0, 'total_bytes' => $fileMeta['size'],
+						'completed_on' => _t('now'), 'last_activity_on' => _t('now'), 
+						'error_code' => 4000
+					]);
+					
+					$session->updateStats();
+					self::updateStorageStats($user_id, $session, $fileMeta);
+					return;
+				}
+				@rename($fileMeta['file_path'], "{$dest_path}/{$dest_filename}");
+			} elseif(caIsValidMediaImportDirectory($fp, ['user_id' => $user_id, 'userDirectoryOnly' => true])) {
 				@rename($fileMeta['file_path'], $fp);
 			}
 			
@@ -466,7 +499,7 @@ class MediaUploadManager {
     /**
      *
      */
-    static private function _partialToFinalPath(string $filepath, array $options=null) : string {
+    static private function _partialToFinalPath(string $filepath, ?array $options=null) : string {
     	$basepath = pathinfo($filepath, PATHINFO_DIRNAME);
     	$basename = pathinfo($filepath, PATHINFO_BASENAME);
     	
