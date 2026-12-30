@@ -874,13 +874,6 @@ class RequestHTTP extends Request {
 			$pa_options["dont_redirect_to_welcome"] = true;
 		}
 		
-		$credentials_from_http_auth = false;
-		if(isset($_SERVER['PHP_AUTH_USER']) && !$pa_options["user_name"]) {
-			$pa_options["user_name"] = $_SERVER['PHP_AUTH_USER'];
-			$pa_options["password"] = $_SERVER['PHP_AUTH_PW'];
-			$credentials_from_http_auth = true;
-		}
-		
 		$vb_login_successful = false;
 		if (!$pa_options["user_name"]) {		// no incoming login
 			//
@@ -987,7 +980,7 @@ class RequestHTTP extends Request {
 			} elseif ($pa_options["user_name"]) {
 				// Password was accepted; a second factor is needed. Requests that can't show the
 				// verification form (services, HTTP basic auth) can't log in with a password at all.
-				if ($credentials_from_http_auth || $pa_options['no_headers'] || (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__)) {
+				if ($pa_options['no_headers'] || (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__)) {
 					caLogEvent('LOGF', "Rejected password-only login for '{$user_name}': two-factor authentication is turned on for this user; IP=".RequestHTTP::ip(), 'Auth');
 					$vb_login_successful = false;
 				} else {
