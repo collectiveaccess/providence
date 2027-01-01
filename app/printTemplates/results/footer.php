@@ -51,6 +51,7 @@ if($this->getVar('param_showSearchTermInFooter')) {
 
 	switch($this->getVar('PDFRenderer')) {
 		case 'domPDF':
+		case 'weasyprint':
 ?>
 			<div id='footer'>
 				<?= $footer; ?>
