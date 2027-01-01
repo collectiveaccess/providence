@@ -53,6 +53,10 @@
 	content: counter(page, decimal);
 }
 
+#header .headerImg {
+    width: 300px;
+}
+
 .body { 
 	font-family: "DejaVuSans";
 	z-index: 30000;
