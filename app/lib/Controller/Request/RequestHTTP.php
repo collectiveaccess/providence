@@ -156,13 +156,15 @@ class RequestHTTP extends Request {
 		# create session
 		$vs_app_name = $this->config->get("app_name");
 
-		// @todo: REMOVE IN FUTURE VERSION
-		// JSON API (deprecated)
-		// restore session from token for service requests
-		if(($this->ops_script_name=="service.php") && isset($_GET['authToken']) && (strlen($_GET['authToken']) > 0)) {
-			$vs_token = preg_replace("/[^a-f0-9]/", "", $_GET['authToken']); // sanitize
-
-			$this->session_id = Session::restoreFromServiceAuthToken($vs_token, $vs_app_name);
+		if((bool)trim($this->config->get('rest_services_enabled'))) { 
+			// @todo: REMOVE IN FUTURE VERSION
+			// JSON API (deprecated)
+			// restore session from token for service requests
+			if(($this->ops_script_name=="service.php") && isset($_GET['authToken']) && (strlen($_GET['authToken']) > 0)) {
+				$vs_token = preg_replace("/[^a-f0-9]/", "", $_GET['authToken']); // sanitize
+	
+				$this->session_id = Session::restoreFromServiceAuthToken($vs_token, $vs_app_name);
+			}
 		}
 
 		// plain old session
@@ -192,21 +194,23 @@ class RequestHTTP extends Request {
 		
 		$this->ops_request_method = (isset($_SERVER["REQUEST_METHOD"]) ? $_SERVER["REQUEST_METHOD"] : null);
 		
-		// @todo: REMOVE IN FUTURE VERSION
-		// JSON API (deprecated)
-		/* allow authentication via URL for web service API like so: http://user:pw@example.com/ */
 		if(in_array($this->ops_script_name, ["service", "service.php"])) {
 			$this->ops_raw_post_data = file_get_contents("php://input");
 
-			if($_SERVER["PHP_AUTH_USER"] && $_SERVER["PHP_AUTH_PW"]){
-				$this->doAuthentication(array(
-					'noPublicUsers' => true,
-					"no_headers" => true,
-					"dont_redirect" => true,
-					"options" => array(),
-					"user_name" => $_SERVER["PHP_AUTH_USER"],
-					"password" => $_SERVER["PHP_AUTH_PW"],
-				));
+			if((bool)trim($this->config->get('rest_services_enabled'))) { 				
+				// @todo: REMOVE IN FUTURE VERSION
+				// JSON API (deprecated)
+				/* allow authentication via URL for web service API like so: http://user:pw@example.com/ */
+				if($_SERVER["PHP_AUTH_USER"] && $_SERVER["PHP_AUTH_PW"]){
+					$this->doAuthentication(array(
+						'noPublicUsers' => true,
+						"no_headers" => true,
+						"dont_redirect" => true,
+						"options" => array(),
+						"user_name" => $_SERVER["PHP_AUTH_USER"],
+						"password" => $_SERVER["PHP_AUTH_PW"],
+					));
+				}
 			}
 		}
 		
