@@ -1,4 +1,4 @@
-# README: Providence version 2.0.14
+# README: Providence version 2.0.15
 
 ### About CollectiveAccess
 
@@ -8,19 +8,19 @@ A web-based suite of applications providing a framework for management, descript
 
 CollectiveAccess is freely available under the open source GNU Public License version 3, meaning that it is free to download, use and share without licensing restrictions.
 
-### About CollectiveAccess 2.0.14
+### About CollectiveAccess 2.0.15
 
 This version of CollectiveAccess is compatible with PHP versions 8.4, 8.5 and 8.6. It cannot be run with PHP versions prior to 8.4. 
 
-Version 2.0.14 provides security fixes and minor improvements:
+Version 2.0.15 provides important security fixes and minor improvements:
 
-* You can now set the `__CA_TRUST_PROXY__` constant in `setup.php` to trust reverse proxies to report correct user IP addresses. As of 2.0.14 you must enumerate the proxies used in `request_ip_trusted_proxies` setting, otherwise the reported IP (which will be for the reverse proxy, not the user) will be used. Setting `__CA_TRUST_PROXY__` allows for the pre-2.0.14 behavior where all proxies are implicitly trusted to report truthfully and the addresses they report are used as-provided. 
-* The display template debugger now requires administrative access.
-* User password-related user fields are no longer accessible in display templates. Previous to this version, it was possible to include passwords and user preference settings in a display template, potentially disclosing sensitive data.
-* An obsolete GraphQL endpoint for submission of data via an now-unsupported client application was removed.
-* IIIF image manifests are no longer served unless user is logged in.
-* Now enforce site page (content management) editor actions (create, edit, delete). They had previously been ignored.
-* Now enforce object editor actions when creating components. They had previously been ignored.
+* Added `ignoreType` option to data importer `collectionSplitter` data refinery.
+* Added support for Weasyprint (https://weasyprint.org) for generation of PDF output. Weasyprint is now the preferred PDF generator, with DOMPDF as the fallback if Weasyprint is not available. The previous preferred PDF generator, wkhtmltopdf, has been deprecated and will only be used if `use_pdf_renderer` in `app.conf` is specifically set to the value "wkhtmltopdf". wkhtmltopdf is no longer developed, has security issues and should no longer be used unless absolutely necessary. 
+* Introduced additional checks to prevent upload of potentially dangerous files by logged in users.
+* Introduced additional checks to prevent potential reading and writing of arbitrary files on the server by logged in users.
+* Remove obsolete support for login using HTTP basic authentication.
+* Remove obsolete support for upload of KML files to georeference metadata elements.
+* Added missing CSRF checks for several handlers.
 
 
 ### What's New in 2.0
