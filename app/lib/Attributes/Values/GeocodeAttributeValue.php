@@ -36,7 +36,6 @@ require_once(__CA_LIB_DIR__.'/Configuration.php');
 require_once(__CA_LIB_DIR__.'/Attributes/Values/IAttributeValue.php');
 require_once(__CA_LIB_DIR__.'/Attributes/Values/AttributeValue.php');
 require_once(__CA_LIB_DIR__.'/Configuration.php');
-require_once(__CA_LIB_DIR__.'/Parsers/KmlParser.php');
 require_once(__CA_LIB_DIR__.'/BaseModel.php');	// we use the BaseModel field type (FT_*) and display type (DT_*) constants
 require_once(__CA_LIB_DIR__.'/GeographicMap.php');
 
@@ -409,37 +408,7 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 		
 		$geocoder_type = caGetOption('geocoderType', $options, null);
 		
-		$str_value = null;
-		if (is_array($value) && !is_null($checked_value = caGetAcceptableMediaSource($ps_value, $media_source_options)) && ($checked_value['tmp_name'] ?? null)) {		// KML file upload
-			$o_kml = new KmlParser($checked_value['tmp_name']);
-			$placemarks = $o_kml->getPlacemarks();
-			$features = [];
-			foreach($placemarks as $placemark) {
-				$coords = [];
-				switch($placemark['type'] ?? null) {
-					case 'POINT':
-						$coords[] = $placemark['latitude'].','.$placemark['longitude'];
-						break;
-					case 'PATH':
-						foreach($placemark['coordinates'] as $coordinate) {
-							$coords[] = $coordinate['latitude'].','.$coordinate['longitude'];
-						}	
-						break;
-				}
-				if (sizeof($coords)) {
-					$features[] = join(';', $coords);
-				}
-			}
-			
-			if (sizeof($features)) {
-				$str_value = '['.join(':', $features).']';
-			} else {
-				$str_value = '';
-			}
-		} elseif(is_string($value) && (strlen($value) > 0)) {
-			$str_value = $value;
-		}
-		$str_value = trim(preg_replace("![\t\n\r]+!", ' ', $str_value));
+		$str_value = trim(preg_replace("![\t\n\r]+!", ' ', (is_string($value) && (strlen($value) > 0)) ? $value : null));
 		
 		if (!trim($str_value)) {
 			if ($settings['mustNotBeBlank']) {
@@ -450,7 +419,6 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 			}
 		}
 		
-
 		// is it direct input (decimal lat, decimal long)?
 		if(
 			preg_match("!^([^\[]*)[\[]{1}([\d,\-\.;~]+)[\]]{0,1}$!", $str_value, $matches)
