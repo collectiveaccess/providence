@@ -436,6 +436,8 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 			} else {
 				$str_value = '';
 			}
+		} elseif(is_string($value) && (strlen($value) > 0)) {
+			$str_value = $value;
 		}
 		$str_value = trim(preg_replace("![\t\n\r]+!", ' ', $str_value));
 		
