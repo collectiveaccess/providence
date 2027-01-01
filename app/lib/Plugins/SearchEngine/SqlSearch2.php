@@ -891,6 +891,7 @@ class WLPlugSearchEngineSqlSearch2 extends BaseSearchPlugin implements IWLPlugSe
 	 	$field_lc = mb_strtolower($field);
 	 	$field_elements = explode('.', $field_lc);
 	 	if (in_array($field_elements[0], ['created', 'modified', _t('created'), _t('modified')])) {
+		    if(in_array($this->_getAnchorMode($text), ['EXACT', 'CONTAINS'], true)) { $text = mb_substr($text, 1); }
 	 		if (!$this->tep->parse($text)) { return []; }
 	 		$range = $this->tep->getUnixTimestamps();
 			$user_id = null;
