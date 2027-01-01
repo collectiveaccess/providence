@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014-2023 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -32,7 +32,8 @@
  * ----------------------------------------------------------------------
  */
 switch($this->getVar('PDFRenderer')) {
-	case 'domPDF'
+	case 'domPDF':
+	case 'weasyprint':
 ?>
 <div id='header'>
 	<link type="text/css" href="<?= $this->getVar('base_path'); ?>/pdf.css" rel="stylesheet" />
