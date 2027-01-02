@@ -3042,7 +3042,8 @@ class BaseModelWithAttributes extends BaseModel implements ITakesAttributes {
 						if(!is_array($va_val)) { continue; }
 						$va_val['locale_id'] = ($vn_locale_id) ? $vn_locale_id : $g_ui_locale_id;
 
-						$t_dupe->addAttribute($va_val, $vs_element_code);
+						// Media and file values are read back from the media volumes (internal copy, not a value from the request)
+						$t_dupe->addAttribute($va_val, $vs_element_code, null, ['allowMediaFromVolumes' => true]);
 					}
 				}
 			}

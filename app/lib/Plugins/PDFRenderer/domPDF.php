@@ -76,8 +76,8 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	/**
 	 * Render HTML formatted string as a PDF
 	 *
-	 * @param string $ps_content A fully-formed HTML document to render as a PDF
-	 * @param array $pa_options Options include:
+	 * @param string $content A fully-formed HTML document to render as a PDF
+	 * @param array $options Options include:
 	 *		stream = Output the rendered PDF directly to the response [Default=false]
 	 *		filename = The filename to set the PDF to when streams [Default=export_results.pdf]
 	 *		writeFile = File path to write PDF to. [Default=false]
@@ -85,8 +85,8 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	 * @return string The rendered PDF content
 	 * @seealso domPDF::renderFile()
 	 */
-	public function render($ps_content, $pa_options=null) {
-		$this->renderer->load_html($ps_content);
+	public function render(string $content, ?array $options=null) {
+		$this->renderer->load_html($content);
 		
 		try {
 			$this->renderer->render();
@@ -96,12 +96,12 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 			return null;
 		}
 		
-		if (caGetOption('stream', $pa_options, false)) {
-			$this->renderer->stream(caGetOption('filename', $pa_options, 'export_results.pdf'));
+		if (caGetOption('stream', $options, false)) {
+			$this->renderer->stream(caGetOption('filename', $options, 'export_results.pdf'));
 		}
 		
 		$output = $this->renderer->output();
-		if($path = caGetOption('writeFile', $pa_options, false)) {
+		if($path = caGetOption('writeFile', $options, false)) {
 			file_put_contents($path, $output);
 		}
 		
@@ -111,8 +111,8 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	/**
 	 * Render HTML file as a PDF
 	 *
-	 * @param string $ps_file_path Path to fully-formed HTML file to render as a PDF
-	 * @param array $pa_options Options include:
+	 * @param string $file_path Path to fully-formed HTML file to render as a PDF
+	 * @param array $options Options include:
 	 *		stream = Output the rendered PDF directly to the response [Default=false]
 	 *		filename = The filename to set the PDF to when streams [Default=export_results.pdf]
 	 *		writeFile = File path to write PDF to. [Default=false]
@@ -120,8 +120,8 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	 * @return string The rendered PDF content
 	 * @seealso domPDF::render()
 	 */
-	public function renderFile($ps_file_path, $pa_options=null) {
-		$this->renderer->load_html_file($ps_file_path);
+	public function renderFile(string $file_path, ?array $options=null) {
+		$this->renderer->load_html_file($file_path);
 		
 		try {
 			$this->renderer->render();
@@ -131,12 +131,12 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 			return null;
 		}
 		
-		if (caGetOption('stream', $pa_options, false)) {
-			$this->renderer->stream(caGetOption('filename', $pa_options, 'output.pdf'));
+		if (caGetOption('stream', $options, false)) {
+			$this->renderer->stream(caGetOption('filename', $options, 'output.pdf'));
 		}
 		
 		$output = $this->renderer->output();
-		if($path = caGetOption('writeFile', $pa_options, false)) {
+		if($path = caGetOption('writeFile', $options, false)) {
 			file_put_contents($path, $output);
 		}
 		
@@ -151,7 +151,7 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	 *
 	 * @return bool True on success, false if parameters are invalid
 	 */
-	public function setPage($size, $orientation, $margin_top=0, $margin_right=0, $margin_bottom=0, $margin_left=0) {
+	public function setPage(string $size, string $orientation, $margin_top=0, $margin_right=0, $margin_bottom=0, $margin_left=0) {
 		if (PDFRenderer::isCustomPageSize($size)){
 			if(!is_array($s = PDFRenderer::getPageSize($size, 'px', $orientation))) {
 				throw new ApplicationException(_t('Invalid page size %1', $size));
@@ -171,19 +171,15 @@ class WLPlugPDFRendererdomPDF Extends BasePDFRendererPlugin Implements IWLPlugPD
 	public function checkStatus() {
 		$status = parent::checkStatus();
 		
-		$config = Configuration::load();
-		$use = $config->get('use_pdf_renderer');
+		$use_renderer = caUsePDFRenderer();
 		
-		$wkhtmltopdf = ((!strlen($use) || (strtolower($use) === 'wkhtmltopdf')) && caWkhtmltopdfInstalled());
-		$dompdf = (!strlen($use) || (strtolower($use) === 'dompdf'));
-		
-		if (!$wkhtmltopdf) {
-			$status['available'] = $dompdf;
+		if ($use_renderer === 'dompdf') {
+			$status['available'] = true;
 		} else {
 			$status['available'] = false;
-			if ($wkhtmltopdf) {
+			if ($use_renderer) {
 				$status['unused'] = true;
-				$status['warnings'][] = _t("Didn't load because wkhtmltopdf is available and preferred");
+				$status['warnings'][] = _t("Didn't load because %1 is available and preferred", $use_renderer);
 			} 
 		}
 		

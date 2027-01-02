@@ -626,6 +626,10 @@ function caGetUserDirectoryName($user=null) {
 	if (!$user && is_object($g_request) && $g_request->isLoggedIn()) {
 		$user = $g_request->getUserID();
 	}
+	if (!$user && ($context = caGetRequestValueContext())) {
+		// Queued task created by a web request: the user who created it
+		$user = $context['user_id'];
+	}
 	$t_user = new ca_users($user);
 	if ($t_user) {
 		$user_name = preg_replace("![^A-Za-z0-9\-_]+!", "_", $t_user->get('user_name'));
@@ -737,3 +741,239 @@ function caIsValidMediaUploadMode(string $mode, ?array $options=null) : bool {
 	return in_array($mode, $available_modes, true);
 }
 # ------------------------------------------------------
+/**
+ * Is a URL given in a request acceptable as a remote source: a plain http or https URL (no other scheme, no
+ * credentials) whose host is, or only resolves to, public addresses? IPv6 literals ("[...]") are not accepted.
+ * Redirections are checked when the URL is fetched (see caFetchFileFromUrl()).
+ *
+ * @param string $url
+ * @return bool
+ */
+function caIsAcceptableDataSourceUrl(string $url) : bool {
+	if (!isURL($url, ['strict' => true, 'schemes' => ['http', 'https']])) { return false; }
+	if (!is_array($parts = parse_url($url)) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) { return false; }
+	if (isset($parts['user']) || isset($parts['pass']) || !($host = ($parts['host'] ?? null))) { return false; }
+	if (!caIsAcceptableDataSourcePort($parts)) { return false; }
+	return caIsPublicNetworkHost($host);
+}
+# ---------------------------------------
+/**
+ * Is a host name or IP address public: every address it resolves to is outside loopback, private, link-local and
+ * reserved ranges ?
+ *
+ * @param string $host
+ * @return bool
+ */
+function caIsPublicNetworkHost(string $host) : bool {
+	return !is_null(caGetPublicNetworkHostAddress($host));
+}
+# ----------------------------------------
+/**
+ * Is the port of a URL acceptable for an outgoing request: 80 for http, 443 for https (given or implied), or a port
+ * listed in the configuration (outgoing_request_allowed_ports in app.conf; default: none)?
+ *
+ * @param array $parts URL parts, as returned by parse_url()
+ * @return bool
+ */
+function caIsAcceptableDataSourcePort(array $parts) : bool {
+	$scheme = strtolower((string)($parts['scheme'] ?? ''));
+	$port = isset($parts['port']) ? (int)$parts['port'] : (($scheme === 'https') ? 443 : (($scheme === 'http') ? 80 : 0));
+	if ((($scheme === 'http') && ($port === 80)) || (($scheme === 'https') && ($port === 443))) { return true; }
+	$allowed = Configuration::load()->get('outgoing_request_allowed_ports');
+	if (!is_array($allowed)) { $allowed = preg_split('![\s,;]!', (string)$allowed, -1, PREG_SPLIT_NO_EMPTY); }
+	return ($port > 0) && in_array($port, array_map('intval', $allowed), true);
+}
+# ----------------------------------------
+/**
+ * Return one address of a public host (see caIsPublicNetworkHost()), to connect to the address that was checked,
+ * or null if the host is not public.
+ *
+ * @param string $host
+ * @return string|null
+ */
+function caGetPublicNetworkHostAddress(string $host) : ?string {
+	$host = trim($host, '[]');
+	if (filter_var($host, FILTER_VALIDATE_IP)) {
+		$addresses = [$host];
+	} else {
+		$addresses = [];
+		if (is_array($v4 = @gethostbynamel($host))) { $addresses = $v4; }
+		if (function_exists('dns_get_record') && is_array($v6 = @dns_get_record($host, DNS_AAAA))) {
+			foreach($v6 as $r) { if (isset($r['ipv6'])) { $addresses[] = $r['ipv6']; } }
+		}
+	}
+	if (!sizeof($addresses)) { return null; }
+	foreach($addresses as $a) {
+	}
+	return $addresses[0];
+}
+# ----------------------------------------
+/**
+ * May a value taken from the request or from imported data be set on an intrinsic media or file field? Always outside
+ * a web request (command line); while a web request is served, only an empty value, a file uploaded with the request,
+ * an allowed URL or a file of the import directory or of the user's own upload directory (see
+ * caGetAcceptableMediaSource()).
+ *
+ * @param mixed $value
+ * @return bool
+ */
+function caIsAcceptableMediaFieldValue($value) : bool {
+	if (!caIsServingWebRequest()) { return true; }
+	if (is_null($value) || ($value === '') || ($value === false)) { return true; }
+	if (!is_string($value)) { return false; }
+	return !is_null(caGetAcceptableMediaSource($value));
+}
+# ---------------------------------------
+/**
+ * Return the id of the user of the current web request (or of the user who created the queued task whose request
+ * values are processed, see caSetRequestValueContext()), or null.
+ *
+ * @return int|null
+ */
+function caGetImportRequestUserID() : ?int {
+	global $g_request;
+	if (is_object($g_request) && $g_request->isLoggedIn()) { return (int)$g_request->getUserID(); }
+	return ($context = caGetRequestValueContext()) ? $context['user_id'] : null;
+}
+# ---------------------------------------
+/**
+ * Is a web request being served, or are values taken from a web request being replayed? File paths and URLs given as
+ * media or file values are then untrusted, since they may come from the request (see caGetAcceptableMediaSource()).
+ * On the command line (caUtils, scripts) they are trusted, as before, except while a queued task whose parameters came
+ * from a web request is processed (see caSetRequestValueContext() and TaskQueue::processQueue()).
+ *
+ * @return bool
+ */
+function caIsServingWebRequest() : bool {
+	return !in_array(PHP_SAPI, ['cli', 'phpdbg', 'embed'], true) || !is_null(caGetRequestValueContext());
+}
+# ---------------------------------------
+/**
+ * Mark the start or the end of the processing of values taken from a web request outside of that request (a queued
+ * task created while a web request was served). While the context is set, caIsServingWebRequest() is true, so that
+ * the checks applied to request values apply to the replayed values, on behalf of the user who created the task.
+ *
+ * @param array|null $context Null to end the context, or an array with:
+ *		user_id = The user who created the task: only this user's own upload directory is accepted. [Default is null]
+ * @return void
+ */
+function caSetRequestValueContext(?array $context) : void {
+	global $g_ca_request_value_context;
+	$g_ca_request_value_context = is_array($context) ? ['user_id' => ((int)($context['user_id'] ?? 0)) ?: null] : null;
+}
+# ---------------------------------------
+/**
+ * Return the context set by caSetRequestValueContext(), or null when no replayed request values are processed.
+ *
+ * @return array|null
+ */
+function caGetRequestValueContext() : ?array {
+	global $g_ca_request_value_context;
+	return is_array($g_ca_request_value_context ?? null) ? $g_ca_request_value_context : null;
+}
+# ---------------------------------------
+/**
+ * Return the real path of a temporary data file created for a queued metadata import (caMetadataImportTmp_* directly
+ * in the application temporary directory), or null for any other path. Symbolic links and "..", resolved by
+ * realpath(), must not lead outside of the temporary directory.
+ *
+ * @param mixed $path
+ * @return string|null
+ */
+function caGetMetadataImportTmpFile($path) : ?string {
+	if (!is_string($path) || ($path === '') || (strpos($path, "\0") !== false) || preg_match('!^[A-Za-z][A-Za-z0-9.\-]:!', $path)) { return null; }
+	if (!defined('__CA_TEMP_DIR__') || !($tmp_dir = realpath(__CA_TEMP_DIR__)) || ($tmp_dir === '/')) { return null; }
+	if (!($real = realpath($path)) || !is_file($real) || is_link($path)) { return null; }
+	if (dirname($real) !== $tmp_dir) { return null; }
+	if (!preg_match('!^caMetadataImportTmp_[A-Za-z0-9_\-](\.[A-Za-z0-9]{1,16})?$!', basename($real))) { return null; }
+	return $real;
+}
+# ---------------------------------------
+/**
+ * Check a media or file source (path, "~user/..." path, URL or uploaded file array) before its content is read into
+ * a media or file field. On the command line the value is returned unchanged. While a web request is served:
+ *		- an array must describe a file uploaded with the current request (is_uploaded_file());
+ *		- a URL is accepted only as described for caIsAcceptableMediaSourceUrl();
+ *		- a path is accepted only as described for caResolveMediaSourcePath(), and is replaced by its real path.
+ *
+ * @param mixed $value
+ * @param array $options Options include:
+ *		user_id = User whose upload directory is accepted. [Default is the user of the current request]
+ *		mediaVolumes = See caResolveMediaSourcePath(). [Default is false]
+ * @return mixed The value to use, or null if it must not be read
+ */
+function caGetAcceptableMediaSource($value, ?array $options=null) {
+	if (!caIsServingWebRequest()) { return $value; }
+	if (is_array($value)) {
+		return (isset($value['tmp_name']) && is_string($value['tmp_name']) && is_uploaded_file($value['tmp_name'])) ? $value : null;
+	}
+	if (!is_string($value) || !strlen($value)) { return null; }
+	if (preg_match('!^[A-Za-z][A-Za-z0-9.\-]:!', $value)) {
+		// URL or stream wrapper (php://, phar://, file://, data:, zip://, glob://...)
+		return caIsAcceptableMediaSourceUrl($value) ? $value : null;
+	}
+	return caResolveMediaSourcePath($value, $options);
+}
+# ---------------------------------------
+/**
+ * Return the real path (realpath(): "..", "." and symbolic links resolved) of a local file whose content may be read
+ * as a media or file value while a web request is served, or null. Accepted: a file uploaded with the current request;
+ * a file inside the upload directory of the current user (absolute path, or "~user/..." relative to the upload root:
+ * never the directory of another user); a file inside the shared import directory; and, only with the mediaVolumes
+ * option, a file inside a configured media or file volume. Directories, stream wrappers and NUL bytes are refused.
+ *
+ * @param string $path
+ * @param array $options Options include:
+ *		user_id = User whose upload directory is accepted. [Default is the user of the current request]
+ *		mediaVolumes = Also accept files stored in the media and file volumes. Only for internal callers that copy media
+ *		               already stored by the application (record duplication, attribute copy, merge); never set it for
+ *		               a value taken from the request. [Default is false]
+ * @return string|null
+ */
+function caResolveMediaSourcePath(string $path, ?array $options=null) : ?string {
+	global $g_request;
+	if (($path === '') || (strpos($path, "\0") !== false) || preg_match('!^[A-Za-z][A-Za-z0-9.\-]:!', $path)) { return null; }
+	if (is_uploaded_file($path)) { return $path; }
+
+	if (!($user_id = caGetOption('user_id', $options, null)) && is_object($g_request) && $g_request->isLoggedIn()) {
+		$user_id = $g_request->getUserID();
+	}
+	if (!$user_id && ($context = caGetRequestValueContext())) {
+		$user_id = $context['user_id'];
+	}
+	if (preg_match('!^~[^/]*/!', $path)) {
+		// "~user/..." form: only the current user's own directory
+		if (!$user_id || (strpos($path, caGetUserDirectoryName($user_id).'/') !== 0) || !($root = caGetUserMediaUploadPath())) { return null; }
+		$path = "{$root}/{$path}";
+	}
+	if (!($real = realpath($path)) || !is_file($real)) { return null; }
+
+	if (caResolveMediaImportPath($real, ['user_id' => $user_id])) { return $real; }
+
+	// Media volumes: only for internal callers copying media already stored by the application (duplication, merge),
+	// never for a value taken from the request
+	if (!caGetOption('mediaVolumes', $options, false)) { return null; }
+	$volumes = [];
+	if (class_exists('MediaVolumes') && is_array($info = MediaVolumes::load()->getAllVolumeInformation())) { $volumes = array_merge($volumes, $info); }
+	if (class_exists('FileVolumes') && is_array($info = FileVolumes::load()->getAllVolumeInformation())) { $volumes = array_merge($volumes, array_values($info)); }
+	foreach($volumes as $vol) {
+		if (!is_array($vol) || !($p = ($vol['absolutePath'] ?? null)) || !($root = realpath($p)) || ($root === '/')) { continue; }
+		if (strpos($real, $root.'/') === 0) { return $real; }
+	}
+	return null;
+}
+# ---------------------------------------
+/**
+ * May media be fetched from a URL given while a web request is served? Only when fetching of remote media is enabled
+ * (allow_fetching_of_media_from_remote_urls), for a plain http or https URL whose host is, or only resolves to, public
+ * addresses (no loopback, private, link-local or reserved address: no access to internal services).
+ * Note: redirections followed while fetching are not checked here.
+ *
+ * @param string $url
+ * @return bool
+ */
+function caIsAcceptableMediaSourceUrl(string $url) : bool {
+	if (!(bool)Configuration::load()->get('allow_fetching_of_media_from_remote_urls')) { return false; }
+	return caIsAcceptableDataSourceUrl($url);
+}
+# ---------------------------------------

@@ -70,6 +70,22 @@ class WLPlugTaskQueueHandlermetadataImport Extends WLPlug Implements IWLPlugTask
 	# 
 	# Returns 1 on success, 0 on error
 	public function process($parameters) {
+		$source_is_text = !empty($parameters['sourceIsText']);
+		if (caIsServingWebRequest() && !$source_is_text) {
+			// Source of a task added by a web request: only the temporary copy made when the task was added, or a URL
+			// that is still acceptable (checked again: the host may resolve differently now)
+			$source = $parameters['sourceFile'] ?? null;
+			if (is_string($source) && isURL($source) && preg_match('!^https?://!i', $source)) {
+				if (!caIsAcceptableDataSourceUrl($source)) {
+					$this->error->setError(1970, _t('Data URL is invalid: only an http or https URL of a public host is accepted'), 'metadataImport->process()');
+					return false;
+				}
+			} elseif (!caGetMetadataImportTmpFile($source)) {
+				$this->error->setError(1970, _t('Data source is not a file prepared for this import'), 'metadataImport->process()');
+				return false;
+			}
+		}
+		
 		$resp = new ResponseHTTP();
 		$req = new RequestHTTP($resp, array('simulateWith' => array(
 				'POST' => $parameters['values'],
@@ -98,9 +114,10 @@ class WLPlugTaskQueueHandlermetadataImport Extends WLPlug Implements IWLPlugTask
 				//print "PROCESSING ROW $file_number/$rows_complete/$message/$num_processed/$total_rows/$num_error\n";
 			}])
 		);
-		// Clean up data file
-		if(file_exists($parameters['sourceFile'])) { @unlink($parameters['sourceFile']); }
-		
+		// Clean up the temporary copy of the data made when the task was added; nothing else is ever deleted (a text
+		// source or a URL is not a file, and any other path belongs to someone else)
+		if (!$source_is_text && ($tmp_file = caGetMetadataImportTmpFile($parameters['sourceFile'] ?? null))) { @unlink($tmp_file); }
+				
 		return $report;
 	}
 	# --------------------------------------------------------------------------------

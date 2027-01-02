@@ -156,13 +156,15 @@ class RequestHTTP extends Request {
 		# create session
 		$vs_app_name = $this->config->get("app_name");
 
-		// @todo: REMOVE IN FUTURE VERSION
-		// JSON API (deprecated)
-		// restore session from token for service requests
-		if(($this->ops_script_name=="service.php") && isset($_GET['authToken']) && (strlen($_GET['authToken']) > 0)) {
-			$vs_token = preg_replace("/[^a-f0-9]/", "", $_GET['authToken']); // sanitize
-
-			$this->session_id = Session::restoreFromServiceAuthToken($vs_token, $vs_app_name);
+		if((bool)trim($this->config->get('rest_services_enabled'))) { 
+			// @todo: REMOVE IN FUTURE VERSION
+			// JSON API (deprecated)
+			// restore session from token for service requests
+			if(($this->ops_script_name=="service.php") && isset($_GET['authToken']) && (strlen($_GET['authToken']) > 0)) {
+				$vs_token = preg_replace("/[^a-f0-9]/", "", $_GET['authToken']); // sanitize
+	
+				$this->session_id = Session::restoreFromServiceAuthToken($vs_token, $vs_app_name);
+			}
 		}
 
 		// plain old session
@@ -192,21 +194,23 @@ class RequestHTTP extends Request {
 		
 		$this->ops_request_method = (isset($_SERVER["REQUEST_METHOD"]) ? $_SERVER["REQUEST_METHOD"] : null);
 		
-		// @todo: REMOVE IN FUTURE VERSION
-		// JSON API (deprecated)
-		/* allow authentication via URL for web service API like so: http://user:pw@example.com/ */
 		if(in_array($this->ops_script_name, ["service", "service.php"])) {
 			$this->ops_raw_post_data = file_get_contents("php://input");
 
-			if($_SERVER["PHP_AUTH_USER"] && $_SERVER["PHP_AUTH_PW"]){
-				$this->doAuthentication(array(
-					'noPublicUsers' => true,
-					"no_headers" => true,
-					"dont_redirect" => true,
-					"options" => array(),
-					"user_name" => $_SERVER["PHP_AUTH_USER"],
-					"password" => $_SERVER["PHP_AUTH_PW"],
-				));
+			if((bool)trim($this->config->get('rest_services_enabled'))) { 				
+				// @todo: REMOVE IN FUTURE VERSION
+				// JSON API (deprecated)
+				/* allow authentication via URL for web service API like so: http://user:pw@example.com/ */
+				if($_SERVER["PHP_AUTH_USER"] && $_SERVER["PHP_AUTH_PW"]){
+					$this->doAuthentication(array(
+						'noPublicUsers' => true,
+						"no_headers" => true,
+						"dont_redirect" => true,
+						"options" => array(),
+						"user_name" => $_SERVER["PHP_AUTH_USER"],
+						"password" => $_SERVER["PHP_AUTH_PW"],
+					));
+				}
 			}
 		}
 		
@@ -874,13 +878,6 @@ class RequestHTTP extends Request {
 			$pa_options["dont_redirect_to_welcome"] = true;
 		}
 		
-		$credentials_from_http_auth = false;
-		if(isset($_SERVER['PHP_AUTH_USER']) && !$pa_options["user_name"]) {
-			$pa_options["user_name"] = $_SERVER['PHP_AUTH_USER'];
-			$pa_options["password"] = $_SERVER['PHP_AUTH_PW'];
-			$credentials_from_http_auth = true;
-		}
-		
 		$vb_login_successful = false;
 		if (!$pa_options["user_name"]) {		// no incoming login
 			//
@@ -987,7 +984,7 @@ class RequestHTTP extends Request {
 			} elseif ($pa_options["user_name"]) {
 				// Password was accepted; a second factor is needed. Requests that can't show the
 				// verification form (services, HTTP basic auth) can't log in with a password at all.
-				if ($credentials_from_http_auth || $pa_options['no_headers'] || (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__)) {
+				if ($pa_options['no_headers'] || (defined('__CA_IS_SERVICE_REQUEST__') && __CA_IS_SERVICE_REQUEST__)) {
 					caLogEvent('LOGF', "Rejected password-only login for '{$user_name}': two-factor authentication is turned on for this user; IP=".RequestHTTP::ip(), 'Auth');
 					$vb_login_successful = false;
 				} else {

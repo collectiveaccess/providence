@@ -2839,12 +2839,9 @@ class BaseEditorController extends ActionController {
 			foreach($_FILES as $k => $info) {
 				if(!is_array($info) || !array_key_exists('tmp_name', $info) || !strlen($info['tmp_name'])) { continue; }
 				
-				$dest_filename = isset($info['name']) ? $info['name'] : pathinfo($info['tmp_name'], PATHINFO_FILENAME);
+				$dest_filename = caEscapeFilenameForDownload(isset($info['name']) ? $info['name'] : pathinfo($info['tmp_name'], PATHINFO_FILENAME));
 				if(!caIsAcceptableUploadedFileName($dest_filename)) {
 					continue;
-				}
-				if(caUsesExcludedFileExtension($dest_filename)) { 
-					continue; 
 				}
 				$dest_path = "{$user_dir}/{$dest_filename}";
 				if(!caIsValidMediaImportDirectory($dest_path, ['user_id' => $user_id, 'userDirectoryOnly' => true])) { 

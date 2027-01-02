@@ -28,12 +28,7 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU Public License version 3
  *
  * ----------------------------------------------------------------------
- */
-
-  /**
-    *
-    */ 
-    
+ */  
 include_once(__CA_LIB_DIR__."/Plugins/IWLPlugGeographicMap.php");
 include_once(__CA_LIB_DIR__."/Plugins/GeographicMap/BaseGeographicMapPlugin.php");
 
@@ -376,12 +371,8 @@ $vs_buf .= "
 		$vs_element .= 		'<div class="mapSearchBox">';
 		$vs_element .=				'<input type="text" class="mapSearchText" name="searchtext"  id="{fieldNamePrefix}'.$pa_element_info['element_id'].'_{n}" size="60" value="'._t('Search for geographic location').'..." autocomplete="off"/>';
 		$vs_element .=				'<div class="mapSearchSuggest"></div>';
-		$vs_element .=				'<a href="#" class="button">'._t('Upload KML file').' &rsaquo;</a>';
 		$vs_element .= 		'</div>';
 		$vs_element .= 	'</div>';
-		$vs_element .=		'<div class="mapKMLInput" style="display: none;">';
-		$vs_element .=			_t("Select KML or KMZ file").': <input type="file" name="{fieldNamePrefix}'.$pa_element_info['element_id'].'_{n}"/><a href="#" class="button">'._t('Use map').' &rsaquo;</a>';
-		$vs_element .=		'</div>';
 		$vs_element .=		'<div class="map" style="width:695px; height:300px;"></div>';
 		$vs_element .= 		'<script type="text/javascript">';
 				$vs_element .= 		"jQuery(document).ready(function() {

@@ -1144,6 +1144,12 @@ class EditController extends \GraphQLServices\GraphQLServiceController {
 						if($skip_intrinsics) { break; }
 						$v = $delete ? null : ((is_array($b['values']) && sizeof($b['values'])) ? array_shift($b['values']) : $b['value'] ?? null);
 						if(is_array($v)) { $v = $v['value'] ?? null; }
+						if(in_array($instance->getFieldInfo($bundle_name, 'FIELD_TYPE'), [FT_MEDIA, FT_FILE], true) && !caIsAcceptableMediaFieldValue($v)) {
+							// A media or file path given in the request must designate a file of the import directory or of the
+							// user's own upload directory, or an allowed URL (see caGetAcceptableMediaSource())
+							$errors[] = Error\error($idno, Error\toGraphQLError(1670), _t('Media must be uploaded, or chosen in your upload directory or in the import directory'), $bundle_name);
+							break;
+						}
 						$instance->set($bundle_name, $v, ['allowSettingOfTypeID' => true]);
 						if(!$intrinsics_only) { $rc = $instance->update(); }
 					} elseif($instance->hasElement($bundle_name) && !$intrinsics_only) {

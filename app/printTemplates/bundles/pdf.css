@@ -52,6 +52,10 @@
     content: counter(page, decimal);
 }
 
+#header .headerImg {
+    width: 300px;
+}
+
 #body { 
     z-index: 30000;
     position: relative;

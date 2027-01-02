@@ -410,6 +410,62 @@ function caWkhtmltopdfInstalled($ps_wkhtmltopdf_path=null, $options=null) {
 }
 # ------------------------------------------------------------------------------------------------
 /**
+ * Detects if weasyprint (http://www.weasyprint.org) is installed in the given path.
+ *
+ * @param string $weasyprint_path path to weasyprint executable
+ * @param array $options Options include:
+ *		noCache = Don't cached path value. [Default is false]
+ *
+ * @return mixed Path to executable if installed, false if not installed
+ */
+function caWeasyprintInstalled($weasyprint_path=null, $options=null) {
+	//if (!caGetOption('noCache', $options, defined('__CA_DONT_CACHE_EXTERNAL_APPLICATION_PATHS__')) && CompositeCache::contains("mediahelper_weasyprint_installed", "mediaPluginInfo")) { return CompositeCache::fetch("mediahelper_weasyprint_installed", "mediaPluginInfo"); }
+	if(!$weasyprint_path) { $weasyprint_path = caGetExternalApplicationPath('weasyprint'); }
+	
+	if (!trim($weasyprint_path) || (preg_match("/[^\/A-Za-z0-9\.:]+/", $weasyprint_path)) || !@is_readable($weasyprint_path)) { 
+		CompositeCache::save("mediahelper_weasyprint_installed", false, "mediaPluginInfo");
+		return false; 
+	}
+	
+	if (!@is_readable($weasyprint_path)) { 
+		CompositeCache::save("mediahelper_weasyprint_installed", false, "mediaPluginInfo");
+		return false; 
+	}
+	if ((caGetOSFamily() == OS_WIN32) && $weasyprint_path){ 
+		CompositeCache::save("mediahelper_weasyprint_installed", $weasyprint_path, "mediaPluginInfo");
+		return $weasyprint_path; 
+	} // don't try exec test on Windows
+	
+	caExec($weasyprint_path." --version > /dev/null 2> /dev/null", $output, $return);
+	$ret = (($return == 0) || ($return == 1));
+	CompositeCache::save("mediahelper_weasyprint_installed", $weasyprint_path, "mediaPluginInfo");
+	
+	return $ret ? $weasyprint_path : false;
+}
+# ------------------------------------------------------------------------------------------------
+/**
+ * Returns instance of PDF preferred PDF renderer
+ *
+ * @param array $options Options include:
+ *		noCache = Don't cached path value. [Default is false]
+ *
+ * @return mixed Path to executable if installed, false if not installed
+ */
+function caUsePDFRenderer(?array $options=null) : string {	
+	$config = Configuration::load();
+	$use = $config->get('use_pdf_renderer');
+	
+	if(($weasyprint_installed = caWeasyprintInstalled(null, $options)) && (!$use || ($use === 'weasyprint'))) {
+		return 'weasyprint';
+	}
+	if(($wkhtmltopdf_installed = caWkhtmltopdfInstalled(null, $options)) && ($use === 'wkhtmltopdf')) {
+		return 'wkhtmltopdf';
+	}
+	
+	return 'dompdf';
+}
+# ------------------------------------------------------------------------------------------------
+/**
  * Detects if youtube-dl (http://www.youtube-dl.org) is installed in the given path.
  *
  * @param string $youtube_dl_path path to youtube-dl executable

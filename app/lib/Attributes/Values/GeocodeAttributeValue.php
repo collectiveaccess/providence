@@ -36,7 +36,6 @@ require_once(__CA_LIB_DIR__.'/Configuration.php');
 require_once(__CA_LIB_DIR__.'/Attributes/Values/IAttributeValue.php');
 require_once(__CA_LIB_DIR__.'/Attributes/Values/AttributeValue.php');
 require_once(__CA_LIB_DIR__.'/Configuration.php');
-require_once(__CA_LIB_DIR__.'/Parsers/KmlParser.php');
 require_once(__CA_LIB_DIR__.'/BaseModel.php');	// we use the BaseModel field type (FT_*) and display type (DT_*) constants
 require_once(__CA_LIB_DIR__.'/GeographicMap.php');
 
@@ -409,36 +408,9 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 		
 		$geocoder_type = caGetOption('geocoderType', $options, null);
 		
-		if (is_array($value) && ($value['_uploaded_file'] ?? null)) {		// KML file upload
-			$o_kml = new KmlParser($value['_uploaded_file']);
-			$placemarks = $o_kml->getPlacemarks();
-			$features = [];
-			foreach($placemarks as $placemark) {
-				$coords = [];
-				switch($placemark['type'] ?? null) {
-					case 'POINT':
-						$coords[] = $placemark['latitude'].','.$placemark['longitude'];
-						break;
-					case 'PATH':
-						foreach($placemark['coordinates'] as $coordinate) {
-							$coords[] = $coordinate['latitude'].','.$coordinate['longitude'];
-						}	
-						break;
-				}
-				if (sizeof($coords)) {
-					$features[] = join(';', $coords);
-				}
-			}
-			
-			if (sizeof($features)) {
-				$value = '['.join(':', $features).']';
-			} else {
-				$value = '';
-			}
-		}
-		$value = trim(preg_replace("![\t\n\r]+!", ' ', $value));
+		$str_value = trim(preg_replace("![\t\n\r]+!", ' ', (is_string($value) && (strlen($value) > 0)) ? $value : null));
 		
-		if (!trim($value)) {
+		if (!trim($str_value)) {
 			if ($settings['mustNotBeBlank']) {
 				$this->postError(1970, _t('Address or georeference was blank.'), 'GeocodeAttributeValue->parseValue()');
 				return false;
@@ -447,12 +419,11 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 			}
 		}
 		
-
 		// is it direct input (decimal lat, decimal long)?
 		if(
-			preg_match("!^([^\[]*)[\[]{1}([\d,\-\.;~]+)[\]]{0,1}$!", $value, $matches)
+			preg_match("!^([^\[]*)[\[]{1}([\d,\-\.;~]+)[\]]{0,1}$!", $str_value, $matches)
 			||
-			preg_match("!^([^\[]*)[\[]{1}([^\]]+)[\]]{1}$!", $value, $matches)
+			preg_match("!^([^\[]*)[\[]{1}([^\]]+)[\]]{1}$!", $str_value, $matches)
 		) {
 
 			$feature_list = preg_split("/[:]+/", $matches[2]);
@@ -507,7 +478,7 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 				'value_decimal1' => $first_lat,		// latitude
 				'value_decimal2' => $first_long		// longitude
 			];	
-		} elseif(preg_match("!^([\-]{0,1}[\d]{1,3})[\D]+([\d]{1,2})[\D]+([\d\.]+)[^NSEW]+([NSEW]{1})[\D]+([\-]{0,1}[\d]{1,3})[\D]+([\d]{1,2})[\D]+([\d\.]+)[^NSEW]+([NSEW]{1})!", $value, $matches)) {
+		} elseif(preg_match("!^([\-]{0,1}[\d]{1,3})[\D]+([\d]{1,2})[\D]+([\d\.]+)[^NSEW]+([NSEW]{1})[\D]+([\-]{0,1}[\d]{1,3})[\D]+([\d]{1,2})[\D]+([\d\.]+)[^NSEW]+([NSEW]{1})!", $str_value, $matches)) {
 			// Catch EXIFtool georefs (Ex. 53 deg 25' 56.40" 113 deg 54' 55.20")
 			$first_lat = caGISminutesToSignedDecimal(join(' ', array_slice($matches, 0, 4)));
 			$first_long = caGISminutesToSignedDecimal(join(' ', array_slice($matches, 5, 4)));
@@ -518,7 +489,7 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 				'value_decimal1' => $first_lat,	
 				'value_decimal2' => $first_long
 			];	
-		} elseif($value = preg_replace("!\[[\d,\-\.]+\]!", "", $value)) {
+		} elseif($str_value = preg_replace("!\[[\d,\-\.]+\]!", "", $str_value)) {
 			$geocoder = new \Geocoder\ProviderAggregator();
 			$client  = new \GuzzleHttp\Client();
 			
@@ -545,15 +516,15 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 				$chain = new \Geocoder\Provider\Chain\Chain($provider_list);
 				$geocoder->registerProvider($chain);
 				
-				$result = $geocoder->geocodeQuery(GeocodeQuery::create($value));
+				$result = $geocoder->geocodeQuery(GeocodeQuery::create($str_value));
 				
 				try {
 					if(!$result || !$result->first()){
-						$this->postError(1970, _t('Could not geocode address "%1"', $value), 'GeocodeAttributeValue->parseValue()');
+						$this->postError(1970, _t('Could not geocode address "%1"', $str_value), 'GeocodeAttributeValue->parseValue()');
 						return false;
 					}
 				} catch(\Geocoder\Exception\CollectionIsEmpty $e) {
-					$this->postError(1970, _t('Could not geocode address "%1"', $value), 'GeocodeAttributeValue->parseValue()');
+					$this->postError(1970, _t('Could not geocode address "%1"', $str_value), 'GeocodeAttributeValue->parseValue()');
 					return false;
 				}
 				
@@ -576,7 +547,7 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 	
 				if($lat && $long) {
 					$res = [
-						'value_longtext1' => $value,
+						'value_longtext1' => $str_value,
 						'value_longtext2' => $lat.','.$long,
 						'value_decimal1' => $lat,
 						'value_decimal2' => $long,
@@ -601,7 +572,7 @@ class GeocodeAttributeValue extends AttributeValue implements IAttributeValue {
 					} 
 					return $res;
 				} else {
-					$this->postError(1970, _t('Could not geocode address "%1"', $value), 'GeocodeAttributeValue->parseValue()');
+					$this->postError(1970, _t('Could not geocode address "%1"', $str_value), 'GeocodeAttributeValue->parseValue()');
 					return false;
 				}
 			}

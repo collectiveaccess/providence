@@ -1873,6 +1873,19 @@ class BaseModel extends BaseObject {
 						$va_matches = null;
 						
 						$vm_value = html_entity_decode($vm_value);
+						
+						// While a web request is served, a URL, a stream wrapper or a "~user/..." value may come from the request:
+						// it is used only if accepted by caGetAcceptableMediaSource() (local paths are checked by the callers that take
+						// them from a request: attribute values, representations)
+						if (
+							is_string($vm_value) && caIsServingWebRequest()
+							&&
+							(preg_match('!^[A-Za-z][A-Za-z0-9+.\-]+:!', $vm_value) || (!file_exists($vm_value) && (isURL($vm_value) || preg_match('!^~!', $vm_value))))
+							&&
+							is_null(caGetAcceptableMediaSource($vm_value))
+						) {
+							return false;
+						}
 						if (
 							is_string($vm_value) 
 							&& 
@@ -4752,7 +4765,8 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 						}
 					}
 					
-					if(caUsesExcludedFileExtension($this->_SET_FILES[$ps_field]['tmp_name'] ?? null, $this->_SET_FILES[$ps_field]['original_filename'] ?? null)) { 
+					$name = $this->_SET_FILES[$ps_field]['original_filename'] ?? null;
+					if(!caIsAcceptableUploadedFileName($name)) { 
 						$this->postError(1605, _t("File type is not allowed"),"BaseModel->_processMedia()", $this->tableName().'.'.$ps_field);
 						return false;	
 					}
@@ -6066,7 +6080,7 @@ if ((!isset($pa_options['dontSetHierarchicalIndexing']) || !$pa_options['dontSet
 				if(!is_array($properties = $ff->getProperties())) { $properties = array(); }
 				
 				if (($properties['dangerous'] ?? 0) > 0) { $vn_dangerous = 1; }
-				if(caUsesExcludedFileExtension($ffname, $this->_SET_FILES[$field]['original_filename'] ?? null)) { 
+				if((!$this->_SET_FILES[$field]['original_filename'] ?? null) || !caIsAcceptableUploadedFileName($this->_SET_FILES[$field]['original_filename'])) { 
 					$this->postError(1605, _t("File type is not allowed"),"BaseModel->_processFiles()", $this->tableName().'.'.$field);
 					return false;	
 				}

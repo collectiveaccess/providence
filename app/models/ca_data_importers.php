@@ -3378,7 +3378,9 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 						if($va_field_info['FIELD_TYPE'] == FT_MEDIA) {
 							$va_opts['original_filename'] = basename($va_mandatory_field_values[$vs_mandatory_field]);
 						}
-						if(!$t_subject->set($vs_mandatory_field, $va_mandatory_field_values[$vs_mandatory_field], $va_opts)) {
+						if(in_array($va_field_info['FIELD_TYPE'], [FT_MEDIA, FT_FILE], true) && !caIsAcceptableMediaFieldValue($va_mandatory_field_values[$vs_mandatory_field])) {
+							$this->logImportError(_t('Media must be uploaded, or chosen in your upload directory or in the import directory'), array_merge($va_log_import_error_opts, ['bundle' => $vs_mandatory_field, 'notes' => _t('While setting mandatory field')]));
+						} elseif(!$t_subject->set($vs_mandatory_field, $va_mandatory_field_values[$vs_mandatory_field], $va_opts)) {
 							$this->logImportError(join("; ", $t_subject->getErrors()), array_merge($va_log_import_error_opts, ['bundle' => $vs_mandatory_field, 'notes' => _t('While setting mandatory field')]));
 						}
 					}
@@ -3651,6 +3653,13 @@ class ca_data_importers extends BundlableLabelableBaseModelWithAttributes {
 												
 												$vs_content = (is_array($va_element_content) && array_key_exists($vs_element, $va_element_content)) ? $va_element_content[$vs_element] : 
 																	(!is_array($va_element_content) ? $va_element_content : null);
+												if(in_array($va_field_info['FIELD_TYPE'], [FT_MEDIA, FT_FILE], true) && !caIsAcceptableMediaFieldValue($vs_content)) {
+													// While a web request is served, a media path read from the data must designate a file of the
+													// import directory or of the user's own upload directory
+													$this->logImportError(_t('Media must be uploaded, or chosen in your upload directory or in the import directory'), array_merge($va_log_import_error_opts, ['bundle' => $vs_element, 'notes' => null]));
+													continue(2);
+												}
+
 												$t_subject->set($vs_element, $vs_content, $va_opts);
 												if ($vs_error = DataMigrationUtils::postError($t_subject, _t("[%1] Could not set intrinsic %2 to %3:", $vs_idno, $vs_element, $t_subject->tableName()), __CA_DATA_IMPORT_ERROR__, array('dontOutputLevel' => true, 'dontPrint' => true))) {
 													$this->logImportError($vs_error, array_merge($va_log_import_error_opts, ['bundle' => $vs_element, 'notes' => null]));

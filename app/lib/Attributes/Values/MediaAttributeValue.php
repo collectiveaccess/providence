@@ -314,25 +314,62 @@ class MediaAttributeValue extends AttributeValue implements IAttributeValue {
 		$media_prefix = caGetOption('mediaPrefix', $pa_options, null);
 		$config = Configuration::load();
 		
-		if(!is_array($ps_value) || (isset($ps_value['tmp_name']))) {
-			if(is_array($ps_value) && ($ps_value['tmp_name'] === '__CLEAR__')) {
-				return array(
-					'value_blob' => '__CLEAR__',
-					'value_longtext2' => '__CLEAR__',
-					'value_decimal1' => null,
-					'value_decimal2' => null,
-					'_media' => true
-				);
-			}
+		$is_web_request = caIsServingWebRequest();
+		// A value given as an array describes one file: a nested or non-string tmp_name (forged request) is refused
+		// with an error, and never passed on to file functions
+		if (is_array($ps_value) && isset($ps_value['tmp_name']) && !is_string($ps_value['tmp_name'])) {
+			$this->postError(1970, _t('%1: the file must be uploaded, or chosen in your upload directory or in the import directory', $pa_element_info['displayLabel'] ?? ''), 'MediaAttributeValue->parseValue()');
+			return false;
+		}
+		// Request to clear the media (master): handled before the checks below, which refuse array values during web requests
+		if(is_array($ps_value) && ($ps_value['tmp_name'] === '__CLEAR__')) {
+			return array(
+				'value_blob' => '__CLEAR__',
+				'value_longtext2' => '__CLEAR__',
+				'value_decimal1' => null,
+				'value_decimal2' => null,
+				'_media' => true
+			);
+		}
+		if(
+			(!is_array($ps_value) || (isset($ps_value['tmp_name'])))
+			&&
+			// While a web request is served, names leading out of the upload directories are not searched for
+			// (and, for a value given as an array, which only an upload or internal code may legitimately produce, no search at all)
+			!($is_web_request && (is_array($ps_value) || !is_string($ps_value) || caMediaImportPathHasTraversal($ps_value) || preg_match('!^[A-Za-z][A-Za-z0-9+.\-]+:!', $ps_value)))
+		) {
 			foreach(caGetAvailableMediaUploadPaths() as $d) {
+				// While a web request is served, the prefix set in the import mapping must stay inside the directory searched
+				if ($is_web_request && $media_prefix && !caResolveMediaImportPath($d.$media_prefix, ['allowRoot' => true, 'user_id' => caGetImportRequestUserID()])) { continue; }
+
 				$va_files = caBatchFindMatchingMedia($d.$media_prefix, is_array($ps_value) ? $ps_value['tmp_name'] : $ps_value, ['matchMode' => caGetOption('matchMode', $pa_options,'FILE_NAME'), 'matchType' => caGetOption('matchType', $pa_options, null), 'log' => caGetOption('log', $pa_options, null)]);
 				foreach($va_files as $vs_file) {
 					if (preg_match("!(SynoResource|SynoEA)!", $vs_file)) { continue; } // skip Synology res files
+					// While a web request is served, a file found through a symbolic link leading out of the upload directories is ignored
+					if ($is_web_request && !caResolveMediaImportPath($vs_file, ['user_id' => caGetImportRequestUserID()])) { continue; }
 		
 					$ps_value = $vs_file;
 					break(2);
 				}
 			}
+		}
+		
+		$media_source_options = ['mediaVolumes' => (bool)caGetOption('allowMediaFromVolumes', $pa_options, false)];
+		if (
+			$is_web_request
+			&&
+			((is_string($ps_value) && ($ps_value !== '')) || (is_array($ps_value) && is_string($ps_value['tmp_name'] ?? null) && ($ps_value['tmp_name'] !== '')))
+			&&
+			is_null(caGetAcceptableMediaSource($ps_value, $media_source_options))
+		) {
+			// Refused source. The answer depends only on the form of the value, never on whether the designated file
+			// exists: a path, "~user/...", URL, stream wrapper or array is refused with an error; a bare name that was not
+			// found in the upload directories is ignored, as it always was
+			if (is_array($ps_value) || preg_match('!(/|\\\\|^~|^[A-Za-z][A-Za-z0-9+.\-]+:)!', $ps_value)) {
+				$this->postError(1970, _t('%1: the file must be uploaded, or chosen in your upload directory or in the import directory', $pa_element_info['displayLabel'] ?? ''), 'MediaAttributeValue->parseValue()');
+				return false;
+			}
+			$ps_value = null;
 		}
 		
 		if (
@@ -345,6 +382,15 @@ class MediaAttributeValue extends AttributeValue implements IAttributeValue {
 			(is_string($ps_value) && ($vb_is_user_media = preg_match("!^".caGetUserDirectoryName()."/!", $ps_value)))
 		) {
 			// got file
+			if ($is_web_request) {
+				// The value may come from the request: only a file uploaded with it, a file in the user's own upload directory,
+				// in the import directory, or an allowed URL, may be read; media volumes only for internal copies (see caGetAcceptableMediaSource())
+				if (is_null($checked_value = caGetAcceptableMediaSource($ps_value, $media_source_options))) {
+					$this->postError(1970, _t('%1: the file must be uploaded, or chosen in your upload directory or in the import directory', $pa_element_info['displayLabel'] ?? ''), 'MediaAttributeValue->parseValue()');
+					return false;
+				}
+				if (is_string($checked_value) && !$vb_is_user_media) { $ps_value = $checked_value; $vb_is_file_path = true; }	// "~user/..." form checked, kept as is
+			}
 			$vs_original_name = pathinfo(caGetOption('original_filename', $pa_options, null), PATHINFO_BASENAME);
 			if ($vb_is_user_media) {
 				$vb_is_file_path = true;

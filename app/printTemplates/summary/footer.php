@@ -7,7 +7,7 @@
  * ----------------------------------------------------------------------
  *
  * Software by Whirl-i-Gig (http://www.whirl-i-gig.com)
- * Copyright 2014-2023 Whirl-i-Gig
+ * Copyright 2014-2026 Whirl-i-Gig
  *
  * For more information visit http://www.CollectiveAccess.org
  *
@@ -45,6 +45,7 @@ $footer .= "</tr></table>";
 
 switch($this->getVar('PDFRenderer')) {
 	case 'domPDF':
+	case 'weasyprint':
 ?>
 <div id='footer'>
 	<?= $footer; ?>

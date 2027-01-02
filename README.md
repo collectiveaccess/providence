@@ -25,7 +25,6 @@ CollectiveAccess version 2.1 offers a wide range of new and improved features an
 * Improved support for logical expressions in display templates, imports and reports.
 * Support for restriction of delete privileges by record type.
 
-
 * ... and many many bug fixes and improvements ...
 
 ### Installation
