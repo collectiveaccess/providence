@@ -374,9 +374,6 @@ class MediaUploadManager {
 			
 			$fp = self::_partialToFinalPath($fileMeta['file_path']);
 			
-			$log = caGetLogger();
-			$log->logInfo("Delete ".print_r($fileMeta, true));
-			
 			$dest_filename = caEscapeFilenameForDownload(pathinfo($fp, PATHINFO_BASENAME));
 			if(!caIsAcceptableUploadedFileName($dest_filename)  || !caIsValidMediaImportDirectory(pathinfo($fp, PATHINFO_DIRNAME), ['user_id' => $user_id, 'userDirectoryOnly' => true])) { 
 				@unlink($fileMeta['file_path']);
@@ -419,15 +416,13 @@ class MediaUploadManager {
 			$rel_path = $fileMeta['metadata']['relativePath'];
 			if(isset($rel_path) && strlen($rel_path) && file_exists($fileMeta['file_path'])) {
 				$path = pathinfo($fileMeta['file_path'], PATHINFO_DIRNAME);
-				$name = pathinfo($fileMeta['file_path'], PATHINFO_BASENAME);
+				$dest_filename = self::_partialToFinalPath($fileMeta['file_path'], ['nameOnly' => true]);
 				
 				// Validate relative path, file path and file name
 				if(
 					!caIsValidMediaImportDirectory($path, ['user_id' => $user_id, 'userDirectoryOnly' => true])
 					||
-					!caIsAcceptableUploadedFileName($name)
-					||
-					!caIsValidMediaImportDirectory($rel_path, ['user_id' => $user_id, 'userDirectoryOnly' => true])
+					!caIsAcceptableUploadedFileName($dest_filename)
 				) {
 					$session->setFile($fp, [
 						'bytes_received' => 0, 'total_bytes' => $fileMeta['size'],
@@ -444,7 +439,9 @@ class MediaUploadManager {
 				foreach(preg_split('!/!', $rel_path) as $rel_path_dir) {
 					if(strlen($rel_path_dir = preg_replace('![^A-Za-z0-9\-_]+!', '_', $rel_path_dir))) {
 						$rel_path_proc[] = $rel_path_dir;
-						if(file_exists("{$path}/".join("/", $rel_path_proc))) { continue; }
+						$rp = "{$path}/".join("/", $rel_path_proc);
+						if(caFilePathHasTraversal($rp)) { continue; }
+						if(file_exists($rp)) { continue; }
 						@mkdir("{$path}/".join("/", $rel_path_proc));
 						$new_dir_count++;
 					}
@@ -464,7 +461,7 @@ class MediaUploadManager {
 					return;
 				}
 				@rename($fileMeta['file_path'], "{$dest_path}/{$dest_filename}");
-			} elseif(caIsValidMediaImportDirectory($fp, ['user_id' => $user_id, 'userDirectoryOnly' => true])) {
+			} elseif(caIsValidMediaImportDirectory(pathinfo($fp, PATHINFO_DIRNAME), ['user_id' => $user_id, 'userDirectoryOnly' => true])) {
 				@rename($fileMeta['file_path'], $fp);
 			}
 			
