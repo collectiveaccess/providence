@@ -419,7 +419,7 @@ function caWkhtmltopdfInstalled($ps_wkhtmltopdf_path=null, $options=null) {
  * @return mixed Path to executable if installed, false if not installed
  */
 function caWeasyprintInstalled($weasyprint_path=null, $options=null) {
-	//if (!caGetOption('noCache', $options, defined('__CA_DONT_CACHE_EXTERNAL_APPLICATION_PATHS__')) && CompositeCache::contains("mediahelper_weasyprint_installed", "mediaPluginInfo")) { return CompositeCache::fetch("mediahelper_weasyprint_installed", "mediaPluginInfo"); }
+	if (!caGetOption('noCache', $options, defined('__CA_DONT_CACHE_EXTERNAL_APPLICATION_PATHS__')) && CompositeCache::contains("mediahelper_weasyprint_installed", "mediaPluginInfo")) { return CompositeCache::fetch("mediahelper_weasyprint_installed", "mediaPluginInfo"); }
 	if(!$weasyprint_path) { $weasyprint_path = caGetExternalApplicationPath('weasyprint'); }
 	
 	if (!trim($weasyprint_path) || (preg_match("/[^\/A-Za-z0-9\.:]+/", $weasyprint_path)) || !@is_readable($weasyprint_path)) { 
